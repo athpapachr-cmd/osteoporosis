@@ -230,7 +230,8 @@
     if (s && s.later) footer.append(basicRow("", s.later + (s.later === 1 ? " χειρουργείο" : " χειρουργεία") + " μετά το επταήμερο", "", "Άνοιγμα", go("surgery"), {footer:true,focusKey:"surgery-later"}));
     const requestCount = state.calls?.count;
     footer.append(basicRow("", "Αιτήματα ασθενών", Number.isInteger(requestCount) ?
-      requestCount + (requestCount === 1 ? " εκκρεμές" : " εκκρεμή") : "", "Άνοιγμα",
+      requestCount + (requestCount === 1 ? " εκκρεμές" : " εκκρεμή") +
+      (state.calls.uncertain ? " · " + state.calls.uncertain + " για επιβεβαίωση" : "") : "", "Άνοιγμα",
       () => nav().calls?.(), {footer:true,focusKey:"calls"}));
     const sources = [["Χειρουργεία", s], ["RF", state.rf], ["Εκθέσεις", state.reports], ["Υποχρεώσεις", state.tasks], ["Αιτήματα", state.calls]];
     const loading = sources.filter(([,value]) => value === undefined).map(([label]) => label);
@@ -314,7 +315,7 @@
           !["known_reception_requests", "ambiguous_identity"].includes(d.coverage) ||
           !(d.coverage === "ambiguous_identity" ? d.unhandled_count === null :
             Number.isInteger(d.unhandled_count) && d.unhandled_count >= 0)) throw Error("invalid");
-      return {count: d.unhandled_count};
+      return {count: d.unhandled_count ?? d.actionable_count, uncertain: d.uncertain_count || 0};
     }, epoch, load);
   }
   function receiveSurgery(detail) {

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/cockpit/styles.css" />
   <link rel="stylesheet" href="/static/cockpit/clinical-workspace.css" />
   <link rel="stylesheet" href="/static/cockpit/doctor-shell.css?v=saved-visit-layout-20261127" />
-  <link rel="stylesheet" href="/static/cockpit/patient-requests.css?v=patient-requests-20261211" />
+  <link rel="stylesheet" href="/static/cockpit/patient-requests.css?v=request-attention-20261211" />
   <link rel="stylesheet" href="/static/cockpit/clinical-inbox.css?v=icloud-triage-20261031" />
   <link rel="stylesheet" href="/static/cockpit/shared-nav.css" />
   <script src="/static/cockpit/start-page.js?v=20261112"></script>
@@ -651,13 +651,14 @@ ENCOUNTER DETAIL
       </div>
     </header>
     <div id="patientRequestsFilters" class="pr-filters" role="group" aria-label="Κατηγορία αιτημάτων"></div>
+    <div id="patientRequestsCalendar" class="pr-source" role="status"></div>
     <p id="patientRequestsStatus" class="pr-status" role="status"></p>
     <div id="patientRequestsList"></div>
   </dialog>
-  <script src="/static/cockpit/patient-requests.js?v=patient-requests-20261211" defer></script>
-  <script src="/static/cockpit/doctor-shell.js?v=patient-requests-20261211" defer></script>
+  <script src="/static/cockpit/patient-requests.js?v=request-attention-20261211" defer></script>
+  <script src="/static/cockpit/doctor-shell.js?v=request-attention-20261211" defer></script>
   <script src="/static/cockpit/home-agenda.js?v=quiet-home-20261119" defer></script>
-  <script src="/static/cockpit/home-attention.js?v=patient-requests-20261211" defer></script>
+  <script src="/static/cockpit/home-attention.js?v=request-attention-20261211" defer></script>
   <script src="/static/cockpit/shared-nav.js" defer></script>
 </body>
 </html>

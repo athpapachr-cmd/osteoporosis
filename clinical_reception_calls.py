@@ -146,8 +146,15 @@ class ReceptionRequest(BaseModel):
     phone: str = Field(max_length=40)
     logged_at: str = Field(max_length=64)
     summary: str = Field(max_length=700)
-    types: list[Literal["prescription", "referral", "results", "medication", "documents",
+    types: list[Literal["osteoporosis", "prescription", "referral", "results", "medication", "documents",
                         "appointment", "callback", "message"]] = Field(min_length=1, max_length=3)
+    narrative: str = Field(default="", max_length=5000)
+    original: str = Field(default="", max_length=5000)
+    legacy_notice: StrictBool = False
+    transfer_notice: StrictBool = False
+    delivery_issue: StrictBool = False
+    incomplete_booking: StrictBool = False
+    repeat: int = Field(default=0, ge=0)
     urgent: StrictBool
     booking_confirmed: StrictBool
     handled: StrictBool | None
@@ -156,6 +163,8 @@ class ReceptionRequest(BaseModel):
 class ReceptionRequestCount(BaseModel):
     source: Literal["reception_requests"]
     coverage: Literal["ambiguous_identity", "known_reception_requests"]
+    actionable_count: int | None = Field(default=None, ge=0, strict=True)
+    uncertain_count: int | None = Field(default=None, ge=0, strict=True)
     unhandled_count: int | None = Field(ge=0, strict=True)
 
 
@@ -163,20 +172,64 @@ class ReceptionRequests(ReceptionRequestCount):
     requests: list[ReceptionRequest]
 
 
-async def _requests_source(key: str, *, count_only=False, action=None) -> dict:
+class RequestBooking(BaseModel):
+    uid: str = Field(min_length=1, max_length=160)
+    start: datetime
+    end: datetime
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    clinic: str = Field(max_length=80)
+    reason: str = Field(max_length=1000)
+    future: StrictBool
+
+
+class RequestMatch(BaseModel):
+    bookings: list[RequestBooking]
+    possible: StrictBool
+    reference_issue: str = Field(max_length=200)
+    duplicate_days: list[str]
+
+
+class ScheduleCheck(BaseModel):
+    todo_id: str = Field(pattern=r"^schedule_check_[a-f0-9]{64}$")
+    name: str = Field(max_length=220)
+    day: str
+    bookings: list[RequestBooking] = Field(min_length=2)
+    handled: StrictBool
+
+
+class PossibleScheduleGroup(BaseModel):
+    name: str = Field(max_length=220)
+    day: str
+    count: int = Field(ge=2)
+
+
+class RequestCalendar(BaseModel):
+    possible_groups: list[PossibleScheduleGroup]
+    checks: list[ScheduleCheck]
+    matches: dict[str, RequestMatch]
+    coverage_start: str
+    coverage_end: str
+    fetched_at: datetime
+
+
+async def _requests_source(key: str, *, count_only=False, action=None, calendar=False) -> dict:
     headers = {"X-Cockpit-Calls-Key": key, "Accept": "application/json"}
     try:
-        async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
-            if action is None:
+        async with httpx.AsyncClient(timeout=12.0 if calendar else 5.0, follow_redirects=False) as client:
+            if calendar and action is None:
+                reply = await client.get(_REQUESTS_URL + "/context", headers=headers)
+            elif action is None:
                 reply = await client.get(_REQUESTS_URL, params={"count_only": str(count_only).lower()},
                                          headers=headers)
             else:
-                reply = await client.post(_REQUESTS_URL + "/handled", json=action.model_dump(), headers=headers)
+                reply = await client.post(_REQUESTS_URL + ("/context/handled" if calendar else "/handled"), json=action.model_dump(), headers=headers)
         if action is not None and reply.status_code == 404:
             raise HTTPException(409, "Reception request changed")
         if reply.status_code != 200 or len(reply.content) > _MAX_BYTES:
             raise ValueError("Invalid Reception requests response")
         data = reply.json()
+        if calendar and action is None:
+            return RequestCalendar.model_validate(data).model_dump(mode="json")
         if action is not None:
             if not isinstance(data, dict) or data.get("todo_id") != action.todo_id or data.get("handled") is not action.handled:
                 raise ValueError("Invalid Reception request receipt")
@@ -236,6 +289,16 @@ def build_reception_calls_router() -> APIRouter:
     async def requests(response: Response, count_only: bool = False) -> dict:
         response.headers["Cache-Control"] = "private, no-store"
         return await _requests_source(_settings(), count_only=count_only)
+
+    @router.get("/requests/context", dependencies=[Depends(_require_clinical_key)])
+    async def request_calendar(response: Response) -> dict:
+        response.headers["Cache-Control"] = "private, no-store"
+        return await _requests_source(_settings(), calendar=True)
+
+    @router.post("/requests/context/handled", dependencies=[Depends(_require_clinical_key)])
+    async def calendar_handled(body: SetRequestHandled, response: Response) -> dict:
+        response.headers["Cache-Control"] = "private, no-store"
+        return await _requests_source(_settings(), action=body, calendar=True)
 
     @router.post("/requests/handled", dependencies=[Depends(_require_clinical_key)])
     async def request_handled(body: SetRequestHandled, response: Response) -> dict:

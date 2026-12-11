@@ -218,3 +218,30 @@ def test_handled_write_requires_explicit_action_and_source_confirmation(client, 
     assert response.status_code == 200
     assert response.json() == {"handled": True}
     assert sent == [("local-test-reception-key", "td_RM-test")]
+
+
+def test_calendar_context_is_optional_scoped_and_excludes_private_booking_fields(client, monkeypatch):
+    actual_client = httpx.AsyncClient
+    key = {"X-Clinical-Key": "local-test-clinical-key"}
+    path = "/clinical/reception-calls/requests/context"
+    slot = {"uid": "synthetic", "start": "2026-12-22T09:00:00Z", "end": "2026-12-22T09:20:00Z",
+            "day": "2026-12-22", "clinic": "limassol", "reason": "Synthetic", "future": True,
+            "phone": "MUST-NOT-LEAK"}
+    data = {"matches": {}, "checks": [{"todo_id": "schedule_check_" + "b" * 64, "name": "Synthetic Person",
+            "day": "2026-12-22", "bookings": [slot, {**slot, "uid":"second"}], "handled": False}],
+            "possible_groups": [], "coverage_start": "2026-12-10", "coverage_end": "2027-01-11",
+            "fetched_at": "2026-12-11T09:00:00Z"}
+    def upstream(request):
+        assert request.headers["X-Cockpit-Calls-Key"] == "local-test-reception-key"
+        assert request.url.path.startswith("/private/cockpit/reception-requests/context")
+        if request.method == "POST":
+            return httpx.Response(200, json={"todo_id": data["checks"][0]["todo_id"], "handled": True})
+        return httpx.Response(200, json=data)
+    monkeypatch.setattr(calls.httpx, "AsyncClient", lambda **kwargs:
+                        actual_client(transport=httpx.MockTransport(upstream), **kwargs))
+    assert client.get(path).status_code == 401
+    response = client.get(path, headers=key)
+    assert response.status_code == 200 and "MUST-NOT-LEAK" not in response.text
+    assert response.headers["Cache-Control"] == "private, no-store"
+    action = {"todo_id": data["checks"][0]["todo_id"], "handled": True}
+    assert client.post(path + "/handled", headers=key, json=action).json() == action
