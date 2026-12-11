@@ -31,7 +31,7 @@ const fixtures = {
   reports: {cases:[{patient_name:"Συνθετική Έκθεση",writing_started_date:"2026-11-17",report_sent_date:null},
     {patient_name:"Χωρίς Αίτημα",writing_started_date:null,report_sent_date:null,visit_date:"2026-09-01"}],has_more:false},
   tasks: {items:[{patient_id:"patient-1",patient_name:"Συνθετικός Ασθενής",description:"Ιδιωτικό όνομα Συνθετικός",pending_id:"task-1",status:"open",review_date:"2026-11-17"}]},
-  calls: {source:"reception_dashboard",is_unread_count:false,coverage:"available_call_log_max_200",unhandled_count:2}
+  calls: {source:"reception_requests",coverage:"known_reception_requests",unhandled_count:2}
 };
 let mode = "bootstrap-pending";
 function fetch(url) {
@@ -77,7 +77,8 @@ async function run() {
   output = text(target);
   assert.match(output, /Συνθετικός Rf/); assert.match(output, /Μερική κάλυψη/);
   assert.match(output, /Συνθετική Έκθεση Σε σύνταξη/); assert.doesNotMatch(output, /Χωρίς Αίτημα/);
-  assert.match(output, /Ιδιωτικό όνομα/); assert.match(output, /2/);
+  assert.match(output, /Ιδιωτικό όνομα/); assert.match(output, /Αιτήματα ασθενών.*2 εκκρεμή/);
+  assert.ok(requests.includes("/clinical/reception-calls/requests?count_only=true"));
   const privacy = buttons(target).find(b => b.attributes["aria-label"] === "Απόκρυψη ονομάτων εδώ");
   privacy.focus(); privacy.click();
   assert.equal(document.activeElement.attributes["aria-label"], "Εμφάνιση ονομάτων εδώ");

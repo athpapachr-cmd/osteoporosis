@@ -1,9 +1,31 @@
 """Offline tests of the scoped Reception call projection and explicit handling."""
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+import httpx
 import pytest
 
 import clinical_reception_calls as calls
+
+
+def test_requests_use_same_scoped_key_and_verify_id_and_desired_state(client, monkeypatch):
+    actual_client = httpx.AsyncClient
+    endpoint = "/clinical/reception-calls/requests"
+    receipt = {"todo_id": "td_synthetic", "handled": False}
+
+    def upstream(request):
+        assert request.headers["X-Cockpit-Calls-Key"] == "local-test-reception-key"
+        assert request.url.host == "ortho-reception-backend-v2.onrender.com"
+        assert request.url.path == "/private/cockpit/reception-requests/handled"
+        return httpx.Response(200, json=receipt)
+
+    monkeypatch.setattr(calls.httpx, "AsyncClient", lambda **kwargs:
+                        actual_client(transport=httpx.MockTransport(upstream), **kwargs))
+    action = {"todo_id": "td_synthetic", "handled": False}
+    assert client.post(endpoint + "/handled", json=action).status_code == 401
+    key = {"X-Clinical-Key": "local-test-clinical-key"}
+    assert client.post(endpoint + "/handled", headers=key, json=action).json() == action
+    receipt["todo_id"] = "td_different"
+    assert client.post(endpoint + "/handled", headers=key, json=action).status_code == 503
 
 
 def source_snapshot(rows, *, count=None, coverage="available_call_log_max_200"):

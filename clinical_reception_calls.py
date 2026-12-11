@@ -13,10 +13,11 @@ from typing import Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 _SOURCE_URL = "https://ortho-reception-backend-v2.onrender.com/private/cockpit/reception-calls"
 _HANDLED_URL = _SOURCE_URL + "/handled"
+_REQUESTS_URL = "https://ortho-reception-backend-v2.onrender.com/private/cockpit/reception-requests"
 _MAX_BYTES = 2_000_000
 _MAX_ROWS = 200
 
@@ -134,6 +135,68 @@ class SetHandledRequest(BaseModel):
     handled: Literal[True]
 
 
+class SetRequestHandled(BaseModel):
+    todo_id: str = Field(min_length=1, max_length=220)
+    handled: StrictBool
+
+
+class ReceptionRequest(BaseModel):
+    todo_id: str | None = Field(max_length=220)
+    name: str = Field(max_length=220)
+    phone: str = Field(max_length=40)
+    logged_at: str = Field(max_length=64)
+    summary: str = Field(max_length=700)
+    types: list[Literal["prescription", "referral", "results", "medication", "documents",
+                        "appointment", "callback", "message"]] = Field(min_length=1, max_length=3)
+    urgent: StrictBool
+    booking_confirmed: StrictBool
+    handled: StrictBool | None
+
+
+class ReceptionRequestCount(BaseModel):
+    source: Literal["reception_requests"]
+    coverage: Literal["ambiguous_identity", "known_reception_requests"]
+    unhandled_count: int | None = Field(ge=0, strict=True)
+
+
+class ReceptionRequests(ReceptionRequestCount):
+    requests: list[ReceptionRequest]
+
+
+async def _requests_source(key: str, *, count_only=False, action=None) -> dict:
+    headers = {"X-Cockpit-Calls-Key": key, "Accept": "application/json"}
+    try:
+        async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
+            if action is None:
+                reply = await client.get(_REQUESTS_URL, params={"count_only": str(count_only).lower()},
+                                         headers=headers)
+            else:
+                reply = await client.post(_REQUESTS_URL + "/handled", json=action.model_dump(), headers=headers)
+        if action is not None and reply.status_code == 404:
+            raise HTTPException(409, "Reception request changed")
+        if reply.status_code != 200 or len(reply.content) > _MAX_BYTES:
+            raise ValueError("Invalid Reception requests response")
+        data = reply.json()
+        if action is not None:
+            if not isinstance(data, dict) or data.get("todo_id") != action.todo_id or data.get("handled") is not action.handled:
+                raise ValueError("Invalid Reception request receipt")
+            return action.model_dump()
+        payload = (ReceptionRequestCount if count_only else ReceptionRequests).model_validate(data)
+        if (payload.unhandled_count is None) != (payload.coverage == "ambiguous_identity"):
+            raise ValueError("Incomplete Reception request count")
+        if isinstance(payload, ReceptionRequests):
+            ids = [row.todo_id for row in payload.requests if row.todo_id]
+            if (len(ids) != len(set(ids)) or any(
+                not _timestamp(row.logged_at) or (row.handled is None) != (row.todo_id is None)
+                for row in payload.requests
+            ) or (payload.unhandled_count is not None and
+                  sum(row.handled is False for row in payload.requests) != payload.unhandled_count)):
+                raise ValueError("Inconsistent Reception request identities")
+        return payload.model_dump()
+    except (httpx.HTTPError, ValueError, TypeError):
+        raise HTTPException(503, "Reception requests unavailable") from None
+
+
 def build_reception_calls_router() -> APIRouter:
     router = APIRouter(prefix="/clinical/reception-calls", tags=["clinical-reception-calls"])
 
@@ -168,5 +231,15 @@ def build_reception_calls_router() -> APIRouter:
         key = _settings()
         await _set_handled(key, body.todo_id)
         return {"handled": True}
+
+    @router.get("/requests", dependencies=[Depends(_require_clinical_key)])
+    async def requests(response: Response, count_only: bool = False) -> dict:
+        response.headers["Cache-Control"] = "private, no-store"
+        return await _requests_source(_settings(), count_only=count_only)
+
+    @router.post("/requests/handled", dependencies=[Depends(_require_clinical_key)])
+    async def request_handled(body: SetRequestHandled, response: Response) -> dict:
+        response.headers["Cache-Control"] = "private, no-store"
+        return await _requests_source(_settings(), action=body)
 
     return router
