@@ -228,11 +228,14 @@
     if (s && s.undated) footer.append(basicRow("", s.undated + (s.undated === 1 ? " χειρουργείο" : " χειρουργεία") + " χωρίς ημερομηνία", "", "Άνοιγμα", go("surgery"), {footer:true,focusKey:"surgery-undated"}));
     if (s && s.invalid) footer.append(basicRow("", s.invalid + (s.invalid === 1 ? " χειρουργείο" : " χειρουργεία") + " με μη έγκυρη ημερομηνία", "", "Άνοιγμα", go("surgery"), {footer:true,focusKey:"surgery-invalid"}));
     if (s && s.later) footer.append(basicRow("", s.later + (s.later === 1 ? " χειρουργείο" : " χειρουργεία") + " μετά το επταήμερο", "", "Άνοιγμα", go("surgery"), {footer:true,focusKey:"surgery-later"}));
-    if (state.calls && state.calls.count > 0) footer.append(basicRow("", state.calls.count + (state.calls.count === 1 ? " κλήση" : " κλήσεις") + " χωρίς σήμανση διεκπεραίωσης", "", "Άνοιγμα", () => nav().calls?.(), {footer:true,focusKey:"calls"}));
-    const sources = [["Χειρουργεία", s], ["RF", state.rf], ["Εκθέσεις", state.reports], ["Υποχρεώσεις", state.tasks], ["Κλήσεις", state.calls]];
+    const requestCount = state.calls?.count;
+    footer.append(basicRow("", "Αιτήματα ασθενών", Number.isInteger(requestCount) ?
+      requestCount + (requestCount === 1 ? " εκκρεμές" : " εκκρεμή") : "", "Άνοιγμα",
+      () => nav().calls?.(), {footer:true,focusKey:"calls"}));
+    const sources = [["Χειρουργεία", s], ["RF", state.rf], ["Εκθέσεις", state.reports], ["Υποχρεώσεις", state.tasks], ["Αιτήματα", state.calls]];
     const loading = sources.filter(([,value]) => value === undefined).map(([label]) => label);
     const missing = sources.filter(([,value]) => value === null).map(([label]) => label);
-    if (state.calls && state.calls.count === null) missing.push("Αριθμός κλήσεων");
+    if (state.calls && state.calls.count === null) missing.push("Αριθμός αιτημάτων");
     if (loading.length) footer.append(node("p", "ha-note", "Φόρτωση: " + loading.join(", ") + "."));
     if (missing.length) footer.append(node("p", "ha-warning", "Μη διαθέσιμο: " + missing.join(", ") + ". Δεν σημαίνει ότι δεν υπάρχουν εκκρεμότητες."));
     if (state.tasks && !state.tasks.actionsAvailable) footer.append(node("p", "ha-warning", "Η ταυτότητα ορισμένων υποχρεώσεων δεν επιβεβαιώθηκε· το άνοιγμα λεπτομερειών δεν είναι διαθέσιμο."));
@@ -242,7 +245,6 @@
     if (partial.length) footer.append(node("p", "ha-warning", "Μερική κάλυψη: " + partial.join(", ") + ". Άνοιξε τις αντίστοιχες λίστες."));
     const coverage = [];
     if (state.tasks) coverage.push("έως 100 πρόσφατες υποχρεώσεις");
-    if (state.calls) coverage.push("έως 200 καταγεγραμμένες κλήσεις");
     if (coverage.length) {
       const details=node("details","ha-coverage");details.append(node("summary","", "ⓘ Κάλυψη"),node("p","ha-note","Η προβολή περιλαμβάνει " + coverage.join(" και ") + "."));footer.append(details);
     }
@@ -307,10 +309,11 @@
       const active = d.items.filter(x => ["open", "awaiting_patient", "awaiting_result"].includes(x.status));
       return {items: active, actionsAvailable: active.every(x => typeof x.patient_id === "string" && !!x.patient_id.trim() && !!x.pending_id.trim())};
     }, epoch, load);
-    void loadSource("calls", "/clinical/reception-calls/peek", d => {
-      if (!d || d.source !== "reception_dashboard" || d.is_unread_count !== false ||
-          !["available_call_log_max_200", "ambiguous_call_identity"].includes(d.coverage) ||
-          !(d.unhandled_count === null || (Number.isInteger(d.unhandled_count) && d.unhandled_count >= 0 && d.unhandled_count <= 200))) throw Error("invalid");
+    void loadSource("calls", "/clinical/reception-calls/requests?count_only=true", d => {
+      if (!d || d.source !== "reception_requests" ||
+          !["known_reception_requests", "ambiguous_identity"].includes(d.coverage) ||
+          !(d.coverage === "ambiguous_identity" ? d.unhandled_count === null :
+            Number.isInteger(d.unhandled_count) && d.unhandled_count >= 0)) throw Error("invalid");
       return {count: d.unhandled_count};
     }, epoch, load);
   }

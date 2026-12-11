@@ -341,6 +341,8 @@
       }
       content.append(newLink("Όλες οι κλήσεις και ο χειρισμός τους",dashboard,
         "Το dashboard του γραμματέα παραμένει η μοναδική πηγή κατάστασης."));
+      if(window.CockpitPatientRequests && window.CockpitSynthetic!==true)
+        content.append(action("Αιτήματα ασθενών","Εκκρεμή και διεκπεραιωμένα αιτήματα",showPatientRequests));
     }catch(error){
       if(!activePeek("calls",ticket))return;
       content.replaceChildren();
@@ -1435,6 +1437,11 @@
   window.addEventListener("hashchange",openOfficeCasesRoute);
   openIcloudRoute();
   openOfficeCasesRoute();
+  function showPatientRequests() {
+    if (!window.CockpitPatientRequests || window.CockpitSynthetic===true) return;
+    close();
+    void window.CockpitPatientRequests.open();
+  }
   window.CockpitHomeAttentionNavigation = {
     cases(tab, id) {
       showLibrary("cases", true);
@@ -1442,7 +1449,10 @@
       else window.CockpitOfficeCases?.selectTab?.(tab);
     },
     obligations(id) { showObligations(id); },
-    calls() { openPanel("calls", buttons.calls); }
+    calls() {
+      if (window.CockpitPatientRequests && window.CockpitSynthetic!==true) showPatientRequests();
+      else openPanel("calls", buttons.calls);
+    }
   };
   loadRfAttention();
 })();
