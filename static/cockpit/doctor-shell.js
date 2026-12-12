@@ -4,6 +4,7 @@
   // Read-only Cockpit shell. Appointment content comes from the EXISTING
   // protected clinical calendar; summaries or unread counts are never invented.
   const $ = id => document.getElementById(id);
+  const requestsPage = "/static/cockpit/patient-requests/";
   const buttons = {day: $("doctorDateButton"), calls: $("doctorCallsButton"), inbox: $("doctorInboxButton"),
     tasks: $("doctorTasksButton"), notion: $("doctorNotionButton"), actions: $("doctorActionsButton")};
   const popover = $("doctorPopover"), content = $("doctorPopoverContent");
@@ -341,8 +342,8 @@
       }
       content.append(newLink("Όλες οι κλήσεις και ο χειρισμός τους",dashboard,
         "Το dashboard του γραμματέα παραμένει η μοναδική πηγή κατάστασης."));
-      if(window.CockpitPatientRequests && window.CockpitSynthetic!==true)
-        content.append(action("Αιτήματα ασθενών","Εκκρεμή και διεκπεραιωμένα αιτήματα",showPatientRequests));
+      if(window.CockpitSynthetic!==true)
+        content.append(newLink("Αιτήματα ασθενών", requestsPage, "Εκκρεμή και διεκπεραιωμένα αιτήματα"));
     }catch(error){
       if(!activePeek("calls",ticket))return;
       content.replaceChildren();
@@ -1437,11 +1438,6 @@
   window.addEventListener("hashchange",openOfficeCasesRoute);
   openIcloudRoute();
   openOfficeCasesRoute();
-  function showPatientRequests() {
-    if (!window.CockpitPatientRequests || window.CockpitSynthetic===true) return;
-    close();
-    void window.CockpitPatientRequests.open();
-  }
   window.CockpitHomeAttentionNavigation = {
     cases(tab, id) {
       showLibrary("cases", true);
@@ -1450,7 +1446,7 @@
     },
     obligations(id) { showObligations(id); },
     calls() {
-      if (window.CockpitPatientRequests && window.CockpitSynthetic!==true) showPatientRequests();
+      if (window.CockpitSynthetic!==true) window.location.assign(requestsPage);
       else openPanel("calls", buttons.calls);
     }
   };

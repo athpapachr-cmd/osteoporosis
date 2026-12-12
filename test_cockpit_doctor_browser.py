@@ -390,7 +390,9 @@ def exercise_reception_call_peek(page, width, call_source):
     phone.click()
     expect(popover).to_be_visible()
     expect(phone).to_have_attribute("aria-expanded", "true")
-    expect(links).to_have_count(3)
+    expect(links).to_have_count(4)
+    expect(links.get_by_text("Αιτήματα ασθενών")).to_be_visible()
+    expect(links.last).to_have_attribute("href", "/static/cockpit/patient-requests/")
     expect(links.first).to_have_attribute("href", dashboard)
     expect(links.first).to_have_attribute("rel", "noopener noreferrer")
     expect(content).to_contain_text("<img src=x onerror=alert(1)>")
@@ -1196,7 +1198,8 @@ def browser_suite(width, screenshot_name):
         }"""), "shared toolbar overflows the viewport or is not sticky"
         page.locator("#ceGlobalShortcuts").click()
         expect(page.locator("#ceGlobalShortcutsPanel")).to_be_visible()
-        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 11
+        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 12
+        assert page.locator('#ceGlobalShortcutsPanel a[href="/static/cockpit/patient-requests/"]').count() == 1
         assert page.locator("#ceGlobalShortcutsPanel a[href=\"/static/cockpit/#icloud-mail\"]").count() == 1
         assert page.locator("#ceGlobalShortcutsPanel a[href=\"/static/cockpit/#office-cases\"]").count() == 1
         panel = page.locator("#ceGlobalShortcutsPanel").bounding_box()

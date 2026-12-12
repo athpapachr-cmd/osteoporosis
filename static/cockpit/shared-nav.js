@@ -5,6 +5,7 @@
   const ROOT = "/static/cockpit/";
   const shortcuts = [
     ["Ημέρα μου", "/static/cockpit/?view=day"],
+    ["Αιτήματα ασθενών", "/static/cockpit/patient-requests/"],
     ["Εισερχόμενα ασθενών", "/static/cockpit/#icloud-mail"],
     ["Περιστατικά ιατρείου", "/static/cockpit/#office-cases"],
     ["Εβδομαδιαίο ημερολόγιο", "/static/clinical-calendar/"],
@@ -62,6 +63,7 @@
     shortcutPanel.setAttribute("aria-label", "Συντομεύσεις");
     shortcutPanel.append(element("h2", "", "Άνοιγμα λειτουργίας"));
     shortcuts.forEach(([label, url]) => {
+      if (url === "/static/cockpit/patient-requests/" && window.CockpitSynthetic === true) return;
       const a = element("a", "ce-global-shortcut");
       a.href = url;
       a.append(document.createTextNode(label), element("span", "", "›"));

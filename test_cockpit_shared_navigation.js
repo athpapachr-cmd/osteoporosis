@@ -7,6 +7,7 @@ const vm = require('vm');
 
 const entrypoints = [
   'static/cockpit/index.html',
+  'static/cockpit/patient-requests/index.html',
   'static/cockpit/visit-capture/index.html',
   'static/clinical-calendar/index.html',
   'static/baseline-audit/index.html',
@@ -18,9 +19,10 @@ const entrypoints = [
 ];
 for (const path of entrypoints) {
   const content = fs.readFileSync(path, 'utf8');
-  assert(content.includes('src="/static/cockpit/shared-nav.js"'), path + ': missing shared navigation');
+  assert(/src="\/static\/cockpit\/shared-nav\.js(?:\?[^"]+)?"/.test(content), path + ': missing shared navigation');
   assert(content.includes('href="/static/cockpit/shared-nav.css"'), path + ': missing shared style');
-  const eligible = path === 'static/cockpit/index.html' || path === 'static/clinical-calendar/index.html';
+  const eligible = path === 'static/cockpit/index.html' || path === 'static/clinical-calendar/index.html' ||
+    path === 'static/cockpit/patient-requests/index.html';
   assert.strictEqual(content.includes('src="/static/cockpit/start-page.js?v=20261112"'), eligible,
     path + ': start-page bootstrap eligibility mismatch');
 }
@@ -113,9 +115,10 @@ assert.strictEqual(get('ceSetHome').textContent,'Ορισμός ως αρχικ�
   await get('ceGlobalShortcuts').fire('click');
   assert.strictEqual(panel.hidden,false);
   const anchors = panel.children.filter(el=>el.tag==='a');
-  assert.strictEqual(anchors.length,11);
+  assert.strictEqual(anchors.length,12);
   assert(anchors.some(a=>a.href==='/static/cockpit/#icloud-mail'));
   assert(anchors.some(a=>a.href==='/static/cockpit/#office-cases'));
+  assert(anchors.some(a=>a.href==='/static/cockpit/patient-requests/'));
   assert(anchors.every(x=>x.href?.startsWith('/')));
   assert(anchors.some(a=>a.href==='/clinical/clinic-utilities/rf'));
   assert(anchors.some(a=>a.href==='/static/clinical-calendar/'));
