@@ -336,6 +336,23 @@ function canCheckChart(row) {
   return row.handled !== null && !context(row)?.possible && bookingsFor(row).length > 0;
 }
 
+function planDecision(fact) {
+  const sources = {heidi_today: "Heidi", gesy_today: "ΓεΣΥ σήμερα", gesy_previous: "ΓεΣΥ προηγούμενο",
+    dia_summary: "Σύνοψη Dia", clinician_edit: "Ιατρική καταγραφή"};
+  const certainty = {certain: "", uncertain: "Αβέβαιο", conflicting: "Αντικρουόμενα στοιχεία"};
+  const verification = {source_stated: "Καταγραφή από πηγή", clinician_confirmed: ""};
+  const roles = Array.isArray(fact.source_roles) ?
+    fact.source_roles.slice(0, 3).map(role => Object.hasOwn(sources, role) ? sources[role] : "Μη προσδιορισμένη πηγή") : [];
+  const labels = [
+    Object.hasOwn(certainty, fact.certainty) ? certainty[fact.certainty] : "Βεβαιότητα μη διαθέσιμη",
+    Object.hasOwn(verification, fact.verification) ? verification[fact.verification] : "Επαλήθευση μη διαθέσιμη",
+    roles.length ? "Πηγή · " + roles.join(", ") : ""
+  ].filter(Boolean);
+  const item = el("li", fact.text);
+  if (labels.length) item.append(el("small", labels.join(" · "), "hint"));
+  return item;
+}
+
 async function loadPlan(row, pane, active, signal) {
   pane.textContent = "Έλεγχος σύνδεσης με τον φάκελο…";
   try {
@@ -366,7 +383,7 @@ async function loadPlan(row, pane, active, signal) {
     const decisions = (plan?.decisions || []).filter(fact => typeof fact?.text === "string" && fact.text.trim());
     if (decisions.length) {
       const list = el("ul");
-      for (const fact of decisions) list.append(el("li", fact.text));
+      for (const fact of decisions) list.append(planDecision(fact));
       pane.append(list);
     } else pane.append(el("p", "Δεν υπάρχει καταγεγραμμένο πλάνο."));
     const chart = link("Φάκελος", bookingHref(linked.slot), "btn", "folder");

@@ -68,7 +68,8 @@ def exercise(browser, width):
             patient_id = "other-test" if booking == second and state["different_chart"] else "patient-test-id"
             return route.fulfill(json={"mode": "chart_linked", "patient_id": patient_id,
                 "booking": {"booking_uid": body["booking_uid"], "start_at": booking["start"]},
-                "latest_visit": {"date": "2026-12-01", "decisions": [{"text": "Καταγεγραμμένο πλάνο δοκιμής"}]}})
+                "latest_visit": {"date": "2026-12-01", "decisions": [{"text": "Καταγεγραμμένο πλάνο δοκιμής",
+                    "certainty": "uncertain", "verification": "source_stated", "source_roles": ["heidi_today"]}]}})
         if path in [SOURCE + "/handled", SOURCE + "/context/handled"]:
             body = route.request.post_data_json
             mutations.append((path, body))
@@ -103,6 +104,7 @@ def exercise(browser, width):
 
     message.get_by_role("button", name="Πλάνο").click()
     expect(message.locator(".pane")).to_contain_text("Καταγεγραμμένο πλάνο δοκιμής")
+    expect(message.locator(".pane li small")).to_have_text("Αβέβαιο · Καταγραφή από πηγή · Πηγή · Heidi")
     chart = message.locator(".pane").get_by_role("link", name="Φάκελος", exact=False)
     expect(chart).to_have_attribute("href", "/static/cockpit/?booking=cal.com%3Aslot-a&booking_date=2026-12-22")
     assert len(chart_reads) == 2 and all(r["target_date"] == first["day"] for r in chart_reads)
