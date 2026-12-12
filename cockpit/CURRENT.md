@@ -8,7 +8,7 @@ Implementation and focused validation complete. Independent R2 closure passed on
 
 [PR #331](https://github.com/athpapachr-cmd/osteoporosis/pull/331) opened at `a872232eb34f717e95a07b60321c3f02533e74e4` against `9da7da0d9ad12c3e3f1308489ba74f5b8d6c9e6a`. All 16 reported hosted checks passed on that head, including the canonical guard, worklist Chromium smoke and visit capture regressions. The authorized squash merge and automatic Render deployment are next.
 
-[PR #331](https://github.com/athpapachr-cmd/osteoporosis/pull/331) squash `7d70e4eb705f3fd040cf4f8610204f9e07f9e535` matches checked tree `918f81e0f2be2c8e264a46bbe3bd034fa61a2b79`. The existing Render service started [dep-dceelb8u01pc73d6269g](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dceelb8u01pc73d6269g) for that commit. Await live status and production verification.
+[PR #331](https://github.com/athpapachr-cmd/osteoporosis/pull/331) squash `7d70e4eb705f3fd040cf4f8610204f9e07f9e535` matches checked tree `918f81e0f2be2c8e264a46bbe3bd034fa61a2b79`. The existing Render service deployed [dep-dceelb8u01pc73d6269g](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dceelb8u01pc73d6269g) for that commit. Render reports live on the exact commit since 2026-12-12 08:35 Cyprus time. Verify installed assets and authenticated read-only behavior.
 
 ## 11 December 2026 · Patient request attention and calendar review installed
 
