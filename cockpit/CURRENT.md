@@ -1,3 +1,11 @@
+## 12 December 2026 · Standalone patient requests page · implementation active
+
+The Product Owner approved the full-size interactive prototype and authorized integration with production sources and installation after final checks. Scope owner `codex/patient-requests-page-20261212`, based on `9da7da0d9ad12c3e3f1308489ba74f5b8d6c9e6a`. The standalone page replaces the request modal and keeps the separate call peek. Use the existing protected Reception queue, calendar findings and independent completion routes. The optional plan and chart action reuse the existing clinician-confirmed booking link and fresh booking read. No change to schema, source ownership, classification, or authoritative writes. Check the identity presentation independently before wiring it, then verify the full candidate before the approved installation.
+
+Independent pre-code review passed for the chart seam. Require exact current booking UID and start plus one common clinician-linked patient across all relevant slots before showing the signed plan. Reopen through the existing booking brief so the link is revalidated on navigation. Withhold the plan for uncertain, partial or conflicting evidence.
+
+Implementation and focused validation complete. Independent R2 closure passed on runtime/test commit `d90e1d24f90567f82e4306c9dde50753ce209339` after restoring the plan’s uncertainty, verification and source labels and preserving the visible specific call lead. The focused set passed 29 tests, the updated worklist test passed in desktop and mobile widths, and the Doctor Shell Chromium smoke passed at desktop, half width and mobile. Hosted PR checks and the authorized release are next.
+
 ## 11 December 2026 · Patient request attention and calendar review installed
 
 [Cockpit #329](https://github.com/athpapachr-cmd/osteoporosis/pull/329) is live at `16d8cda9d95077d4f33f1edc6abb00693c585310` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dce46nrbc2fs73bsa4vg). [Reception #274](https://github.com/athpapachr-cmd/ortho-reception-backend-v2/pull/274) is live at `24715894c2011a0323f4f04b064e3100c8ac8030` on [Render](https://dashboard.render.com/web/srv-d5rsvj14tr6s738bp67g/deploys/dep-dce458etlv9c73dki8fg). Independent paired reviews and final hosted checks passed. The published Cockpit assets matched the reviewed release.

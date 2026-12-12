@@ -24,6 +24,7 @@ on:
       - "test_cockpit_icloud_ui.js"
       - "test_cockpit_shared_navigation.js"
       - "test_cockpit_doctor_browser.py"
+      - "test_cockpit_patient_requests_browser.py"
       - "test_cockpit_unified_home.js"
       - "test_g4_workspace_ergonomics.js"
       - ".github/workflows/cockpit-home-tests.yml"
@@ -50,6 +51,7 @@ on:
       - "test_cockpit_icloud_ui.js"
       - "test_cockpit_shared_navigation.js"
       - "test_cockpit_doctor_browser.py"
+      - "test_cockpit_patient_requests_browser.py"
       - "test_cockpit_unified_home.js"
       - "test_g4_workspace_ergonomics.js"
       - ".github/workflows/cockpit-home-tests.yml"
@@ -100,7 +102,7 @@ jobs:
       - name: Chromium desktop and half-width user-experience smoke
         run: |
           python test_cockpit_doctor_browser.py
-          pytest -q test_cockpit_home_agenda_browser.py
+          pytest -q test_cockpit_home_agenda_browser.py test_cockpit_patient_requests_browser.py
       - name: Publish synthetic visual smoke screenshots
         if: always()
         uses: actions/upload-artifact@v4

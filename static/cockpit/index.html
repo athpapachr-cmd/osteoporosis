@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="/static/cockpit/styles.css" />
   <link rel="stylesheet" href="/static/cockpit/clinical-workspace.css" />
   <link rel="stylesheet" href="/static/cockpit/doctor-shell.css?v=saved-visit-layout-20261127" />
-  <link rel="stylesheet" href="/static/cockpit/patient-requests.css?v=request-attention-20261211" />
   <link rel="stylesheet" href="/static/cockpit/clinical-inbox.css?v=icloud-triage-20261031" />
   <link rel="stylesheet" href="/static/cockpit/shared-nav.css" />
   <script src="/static/cockpit/start-page.js?v=20261112"></script>
@@ -639,26 +638,9 @@ ENCOUNTER DETAIL
   <script src="/static/cockpit/clinical-inbox.js?v=one-tap-source-review-20261024" defer></script>
   <script src="/static/cockpit/icloud-triage.js?v=triage-coverage-20261101" defer></script>
   <script src="/static/cockpit/icloud-inbox.js?v=home-experience-20261113" defer></script>
-  <dialog id="patientRequestsDialog" class="patient-requests" aria-labelledby="patientRequestsTitle">
-    <header class="pr-header">
-      <div class="pr-title">
-        <h2 id="patientRequestsTitle">Αιτήματα ασθενών</h2>
-        <span id="patientRequestsCount" class="pr-count" aria-live="polite"></span>
-      </div>
-      <div>
-        <button id="patientRequestsHistory" type="button" aria-pressed="false"></button>
-        <button id="patientRequestsClose" type="button">Κλείσιμο</button>
-      </div>
-    </header>
-    <div id="patientRequestsFilters" class="pr-filters" role="group" aria-label="Κατηγορία αιτημάτων"></div>
-    <div id="patientRequestsCalendar" class="pr-source" role="status"></div>
-    <p id="patientRequestsStatus" class="pr-status" role="status"></p>
-    <div id="patientRequestsList"></div>
-  </dialog>
-  <script src="/static/cockpit/patient-requests.js?v=request-attention-20261211" defer></script>
-  <script src="/static/cockpit/doctor-shell.js?v=patient-requests-20261211" defer></script>
+  <script src="/static/cockpit/doctor-shell.js?v=standalone-requests-20261212" defer></script>
   <script src="/static/cockpit/home-agenda.js?v=quiet-home-20261119" defer></script>
   <script src="/static/cockpit/home-attention.js?v=request-attention-20261211" defer></script>
-  <script src="/static/cockpit/shared-nav.js" defer></script>
+  <script src="/static/cockpit/shared-nav.js?v=standalone-requests-20261212" defer></script>
 </body>
 </html>

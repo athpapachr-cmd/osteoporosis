@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Αιτήματα ασθενών · Clinical Cockpit</title>
+  <link rel="stylesheet" href="/static/cockpit/patient-requests.css?v=standalone-20261212">
+  <link rel="stylesheet" href="/static/cockpit/shared-nav.css">
+  <script src="/static/cockpit/start-page.js?v=20261112" defer></script>
+  <script src="/static/cockpit/shared-nav.js?v=standalone-requests-20261212" defer></script>
+  <script src="/static/cockpit/patient-requests.js?v=standalone-20261212" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/static/cockpit/?view=day" aria-label="Clinical Cockpit · Ημέρα μου">
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" fill="currentColor" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/><path stroke="#086760" stroke-width="1.7" d="M3 12h5l2-4 3.2 8 2-4H21"/></svg></span>
+      Clinical Cockpit
+    </a>
+    <nav aria-label="Κύριες λειτουργίες">
+      <a href="/static/cockpit/?view=day"><span data-icon="home"></span>Ημέρα μου</a>
+      <a href="/static/cockpit/patient-requests/" aria-current="page"><span data-icon="inbox"></span>Αιτήματα</a>
+    </nav>
+    <div class="navright">
+      <button class="iconbtn" id="refresh" type="button" title="Ανανέωση αιτημάτων" aria-label="Ανανέωση αιτημάτων"><span data-icon="reset"></span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap pr-page">
+  <div id="work">
+    <div class="titlebar">
+      <h1 tabindex="-1">Αιτήματα ασθενών</h1>
+      <div class="tools">
+        <label class="search"><span data-icon="search"></span><input id="query" type="search" aria-label="Αναζήτηση αιτημάτων" placeholder="Όνομα, τηλέφωνο ή θέμα" autocomplete="off"><kbd>/</kbd></label>
+        <label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Ταξινόμηση μέσα σε κάθε προτεραιότητα"><option value="groups">Ανά κατηγορία</option><option value="recent">Νεότερα πρώτα</option><option value="oldest">Παλαιότερα πρώτα</option><option value="name">Αλφαβητικά</option></select><span data-icon="down"></span></label>
+      </div>
+    </div>
+    <div class="tools-sticky" id="toolbar">
+    <div class="subbar">
+      <div id="views" class="switch" role="group" aria-label="Κατάσταση"></div>
+      <div class="meta"><span data-icon="calendarCheck"></span><span id="calendar-status" role="status"></span></div>
+    </div>
+    <div id="categories" class="filters" role="group" aria-label="Κατηγορία"></div>
+    <label class="mobile-filter">Κατηγορία<span class="sort"><select id="mobileCategory" aria-label="Κατηγορία"></select><span data-icon="down"></span></span></label>
+    <div class="cols" id="columns" aria-hidden="true"><span>ΑΣΘΕΝΗΣ · ΕΠΙΚΟΙΝΩΝΙΑ</span><span>ΑΙΤΗΜΑ Ή ΕΥΡΗΜΑ</span><span>ΗΜΕΡΟΛΟΓΙΟ</span><span>ΕΠΟΜΕΝΗ ΕΝΕΡΓΕΙΑ</span></div>
+    </div>
+    <div id="source-status" class="pr-source-status" role="status"></div>
+    <div id="list"></div>
+    <div class="footer"><span id="results" role="status"></span></div>
+  </div>
+</main>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
