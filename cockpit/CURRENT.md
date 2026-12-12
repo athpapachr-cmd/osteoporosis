@@ -6,6 +6,10 @@ Independent pre-code review passed for the chart seam. Require exact current boo
 
 Implementation and focused validation complete. Independent R2 closure passed on runtime/test commit `d90e1d24f90567f82e4306c9dde50753ce209339` after restoring the plan’s uncertainty, verification and source labels and preserving the visible specific call lead. The focused set passed 29 tests, the updated worklist test passed in desktop and mobile widths, and the Doctor Shell Chromium smoke passed at desktop, half width and mobile. Hosted PR checks and the authorized release are next.
 
+[PR #331](https://github.com/athpapachr-cmd/osteoporosis/pull/331) opened at `a872232eb34f717e95a07b60321c3f02533e74e4` against `9da7da0d9ad12c3e3f1308489ba74f5b8d6c9e6a`. All 16 reported hosted checks passed on that head, including the canonical guard, worklist Chromium smoke and visit capture regressions. The authorized squash merge and automatic Render deployment are next.
+
+[PR #331](https://github.com/athpapachr-cmd/osteoporosis/pull/331) squash `7d70e4eb705f3fd040cf4f8610204f9e07f9e535` matches checked tree `918f81e0f2be2c8e264a46bbe3bd034fa61a2b79`. The existing Render service started [dep-dceelb8u01pc73d6269g](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dceelb8u01pc73d6269g) for that commit. Await live status and production verification.
+
 ## 11 December 2026 · Patient request attention and calendar review installed
 
 [Cockpit #329](https://github.com/athpapachr-cmd/osteoporosis/pull/329) is live at `16d8cda9d95077d4f33f1edc6abb00693c585310` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dce46nrbc2fs73bsa4vg). [Reception #274](https://github.com/athpapachr-cmd/ortho-reception-backend-v2/pull/274) is live at `24715894c2011a0323f4f04b064e3100c8ac8030` on [Render](https://dashboard.render.com/web/srv-d5rsvj14tr6s738bp67g/deploys/dep-dce458etlv9c73dki8fg). Independent paired reviews and final hosted checks passed. The published Cockpit assets matched the reviewed release.
