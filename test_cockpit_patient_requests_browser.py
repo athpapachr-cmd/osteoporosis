@@ -96,7 +96,7 @@ def exercise(browser, width):
     expect(schedule.locator(".pane")).to_contain_text("11:20")
     expect(schedule.locator(".pane a").first).to_have_attribute("target", "_blank")
     message = page.locator("article").filter(has_text="Έλεγχος πορίσματος")
-    expect(message.locator(".topic")).to_have_text("Έλεγχος πορίσματος <img src=x onerror=alert(1)>.")
+    expect(message.locator(".request > .topic")).to_have_text("Έλεγχος πορίσματος <img src=x onerror=alert(1)>.")
     message.get_by_role("button", name="Σύνοψη κλήσης").click()
     expect(message.locator(".pane")).to_contain_text("Αρχικό μήνυμα.")
     assert chart_reads == []
