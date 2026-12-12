@@ -34,6 +34,9 @@ const views = new Map([
   ["open", "Εκκρεμή"], ["attention", "Χρειάζεται προσοχή"],
   ["identity", "Για ταυτοποίηση"], ["done", "Διεκπεραιωμένα"]
 ]);
+const genericSummaries = new Set([
+  "Αίτημα επικοινωνίας", "Αίτημα τηλεφωνικής επικοινωνίας", "Εκκρεμές αίτημα ραντεβού"
+]);
 const actions = {
   osteoporosis: "Έλεγξε τι ζητήθηκε για τη θεραπεία και αν υπάρχει σχετική επίσκεψη.",
   prescription: "Έλεγξε την τελευταία συνταγή και πότε τη χρειάζεται ο ασθενής.",
@@ -405,7 +408,9 @@ function article(row) {
   const topic = el("div", "", "cell request");
   topic.append(el("span", "Αίτημα ή εύρημα", "label"));
   const issues = findings(row);
-  const lead = row.legacy_notice ? "Πιθανή ειδοποίηση αναπάντητης σύνδεσης με τον γιατρό" : row.summary;
+  const firstSentence = row.narrative?.match(/^.{1,240}?[.!;;](?=\s|$)/su)?.[0];
+  const lead = row.legacy_notice ? "Πιθανή ειδοποίηση αναπάντητης σύνδεσης με τον γιατρό" :
+    genericSummaries.has(row.summary) && firstSentence ? firstSentence : row.summary;
   if (issues.length) topic.append(el("strong", issues.join(" · "), "topic"));
   if (!row.scheduleCheck) topic.append(el(issues.length ? "p" : "strong", lead || "Δεν καταγράφηκε αίτημα.", issues.length ? "" : "topic"));
   if (row.legacy_notice || row.transfer_notice) {

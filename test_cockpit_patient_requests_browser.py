@@ -36,8 +36,9 @@ def exercise(browser, width):
     common = {"phone": "+357 00 210 902", "logged_at": "2026-12-11T12:15:00+02:00",
               "urgent": False, "booking_confirmed": False, "repeat": 0}
     visit = {**common, "todo_id": "request-a-test-id", "name": "Συνθετική Παππά", "types": ["results"],
-             "summary": "Έλεγχος πορίσματος <img src=x onerror=alert(1)>", "handled": False,
-             "narrative": "Πλήρες κείμενο επικοινωνίας.", "original": "Αρχικό μήνυμα."}
+             "summary": "Αίτημα τηλεφωνικής επικοινωνίας", "handled": False,
+             "narrative": "Έλεγχος πορίσματος <img src=x onerror=alert(1)>. Πλήρες κείμενο επικοινωνίας.",
+             "original": "Αρχικό μήνυμα."}
     unknown = {**common, "todo_id": None, "name": "Άγνωστος καλών", "types": ["callback"],
                "summary": "Αίτημα τηλεφωνικής επικοινωνίας", "handled": None}
     first, second = slot("slot-a", "09:40"), slot("slot-b", "11:20")
@@ -95,6 +96,7 @@ def exercise(browser, width):
     expect(schedule.locator(".pane")).to_contain_text("11:20")
     expect(schedule.locator(".pane a").first).to_have_attribute("target", "_blank")
     message = page.locator("article").filter(has_text="Έλεγχος πορίσματος")
+    expect(message.locator(".topic")).to_have_text("Έλεγχος πορίσματος <img src=x onerror=alert(1)>.")
     message.get_by_role("button", name="Σύνοψη κλήσης").click()
     expect(message.locator(".pane")).to_contain_text("Αρχικό μήνυμα.")
     assert chart_reads == []
