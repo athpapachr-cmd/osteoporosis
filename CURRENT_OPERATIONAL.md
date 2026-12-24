@@ -1,3 +1,13 @@
+## Clinical-first inbox · implementation tested
+
+Protected, reversible worklist check and restore use existing mailbox preferences. Clinical and uncertain messages remain active until explicitly checked. Filter before pagination, prioritize clinical rows within the loaded page and refresh the unread day preview. Existing manual choices and signed Pending navigation retained. No schema, privilege, provider or clinical write.
+
+Local synthetic suite 139 passed, one PostgreSQL parameter inapplicable to a SQLite-only lock test. Fixed navigation losing the existing rule undo control by separating notices. Updated the shortcut expectation while preserving the explicit All route. Final focused rerun 14 passed, three JS suites and independent doctor browser smoke passed. Synthetic SQLite/PostgreSQL and desktop/mobile checks covered a second tab, reload, restore, alias isolation and stale revisions. Pending independent implementation review, hosted checks and installation.
+
+## Clinical-first inbox · R2 design PASS
+
+a65296b1f1f25845b286550547f31cadfd71ee1d independently approved. Separate explicit check and restore from category/rule undo. Require exact mailbox, message, epoch and revision, preserve old receipt hashes, filter before page limits, refresh previews and other tabs. Implement and test within the existing scope.
+
 ## Clinical-first inbox · scoped design
 
 2026-12-24 · Fresh main d02140eb62807c7f5c73136c0a7ffddc543cd3aa, #340 live and #341 closed. Guided consultation and review programme unchanged. Scoped writer codex/clinical-mail-reviewed-20261224 owns iCloud sorting, preference and UI surfaces, directly affected day preview, tests and records. PO approved clinical-first inbox, reversible checked state and installation after gates. No other active writer. No changes to patient identity, signed records, obligations, scheduling or Voice.

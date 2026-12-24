@@ -89,6 +89,20 @@ class Change(BaseModel):
         return self
 
 
+class CheckedChange(BaseModel):
+    """Mailbox worklist preference, never a clinical attestation."""
+    model_config = ConfigDict(extra="forbid")
+    operation_id: UUID
+    expected_revision: int = Field(ge=0, le=2**53 - 2, strict=True)
+    kind: Literal["check", "restore"]
+    mailbox_key: str = Field(pattern=r"^[a-f0-9]{64}$")
+    item_id: str = Field(pattern=_ID.pattern)
+
+
+def is_checked(state, scope, item_id):
+    return message_key(scope, item_id) in state.get("checked", {})
+
+
 def _hash(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
                                      separators=(",", ":")).encode()).hexdigest()
@@ -122,6 +136,11 @@ def read_preferences(engine, scope):
                     or len(state["receipts"]) > MAX_RECEIPTS):
                 raise unavailable()
             try:
+                checked = state.get("checked", {})
+                if (not isinstance(checked, dict) or len(checked) > MAX_OVERRIDES
+                        or any(not re.fullmatch(r"[a-f0-9]{64}", k) or v is not True
+                               for k, v in checked.items())):
+                    raise ValueError()
                 for value in state["overrides"].values():
                     if value["category"] not in ("clinical", "administrative", "other", "review"):
                         raise ValueError()
@@ -183,7 +202,10 @@ def mutate(engine, scope, validity, change, qualify):
     payload = change.model_dump(mode="json")
     # Preserve canonical hashes of pre-coverage pending operations and receipts.
     # Explicit false and legacy omission are identical; true is a material delta.
-    if payload["rule"] is not None and payload["rule"]["apply_existing"] is False:
+    if isinstance(change, CheckedChange) and (
+            change.mailbox_key != scope or change.item_id.split("-")[0] != validity):
+        raise HTTPException(409, "Mailbox changed")
+    if payload.get("rule") is not None and payload["rule"]["apply_existing"] is False:
         payload["rule"].pop("apply_existing")
     payload_hash = _hash(payload)
     op_id = str(change.operation_id)
@@ -197,9 +219,17 @@ def mutate(engine, scope, validity, change, qualify):
         raise HTTPException(409, "Preferences changed; reload before saving")
     now = datetime.now(timezone.utc)
     inverse = {"override": None, "rule": None}
-    if change.kind == "undo":
+    if isinstance(change, CheckedChange):
+        qualify(change.item_id, False)
+        checked = state.setdefault("checked", {})
+        key = message_key(scope, change.item_id)
+        if change.kind == "check":
+            checked[key] = True
+        else:
+            checked.pop(key, None)
+    elif change.kind == "undo":
         previous = next((r for r in state["receipts"] if r["id"] == str(change.undo_id)), None)
-        if not previous or previous["revision"] != revision or previous["kind"] == "undo":
+        if not previous or previous["revision"] != revision or previous["kind"] in ("undo", "check", "restore"):
             raise HTTPException(409, "Undo superseded by another change")
         for field, collection in (("override", "overrides"), ("rule", "rules")):
             value = previous["inverse"][field]
@@ -247,7 +277,8 @@ def mutate(engine, scope, validity, change, qualify):
     new_revision = revision + 1
     state["receipts"] = (state["receipts"] + [{"id": op_id, "hash": payload_hash,
         "revision": new_revision, "kind": change.kind, "inverse": inverse}])[-MAX_RECEIPTS:]
-    if (len(state["overrides"]) > MAX_OVERRIDES or len(state["rules"]) > MAX_RULES
+    if (len(state.get("checked", {})) > MAX_OVERRIDES
+            or len(state["overrides"]) > MAX_OVERRIDES or len(state["rules"]) > MAX_RULES
             or len(json.dumps(state, ensure_ascii=False).encode()) > MAX_BYTES):
         raise HTTPException(409, "Preference capacity reached; nothing saved")
     try:
@@ -288,7 +319,7 @@ def build_preferences_router(engine):
         return _read(result)
 
     @router.post("")
-    def write(change: Change, request: Request, response: Response):
+    def write(change: Change | CheckedChange, request: Request, response: Response):
         _origin(request)
         response.headers["Cache-Control"] = "private, no-store"
         def result(mail, validity, alias):

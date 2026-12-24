@@ -68,3 +68,11 @@ html:not(.desk-ready) .shell:has(#doctorMainView) #visitWorkspaceHome{visibility
  .ce-bar .ce-global-button{padding-inline:4px;font-size:12px}
  .ce-bar .ce-global-actions,.ce-links{gap:1px}
 }
+
+.desk-mail-review{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;padding:12px;border-radius:10px;background:#edf7f4;color:#244c49;font-size:14px;line-height:1.45}
+.desk-mail-review span{flex:1 1 190px}
+.desk-mail-review .desk-mail-check{background:#08675e;color:white;border:1px solid #08675e;min-height:42px;padding:8px 16px;font-weight:650}
+.desk-mail-review .desk-mail-check:hover{background:#054c46}
+.desk-mail-review .desk-mail-check:disabled{opacity:.6}
+.desk-tag.desk-checked{background:#e8eff4;color:#294a63;margin-right:6px}
+#doctorIcloudReviewNotice:not(:empty){font-weight:600;color:#174943;margin-block:8px}

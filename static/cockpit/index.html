@@ -14,7 +14,7 @@
   <script src="/static/cockpit/start-page.js?v=20261112"></script>
   <link rel="stylesheet" href="/static/cockpit/clinical-day.css" />
   <link rel="stylesheet" href="/static/cockpit/patients-v2.css?v=unified-20261224" />
-  <link rel="stylesheet" href="/static/cockpit/clinic-desk.css?v=desk1" />
+  <link rel="stylesheet" href="/static/cockpit/clinic-desk.css?v=inbox2" />
 
 </head>
 <body>
@@ -305,12 +305,14 @@ ENCOUNTER DETAIL
       <p class="clinical-inbox-banner">Κύρια εισερχόμενα iCloud προς τη διεύθυνση του ιατρείου (Προς / Κοινοποίηση). Δεν καλύπτονται άλλοι φάκελοι ή κρυφοί παραλήπτες. Η ταξινόμηση δεν καταγράφει παραλαβή ή ιατρική αξιολόγηση.</p>
       <div class="clinical-inbox-tools" role="group" aria-label="Προβολή email">
         <button data-icloud-view="clinical" class="doctor-command-button" type="button" aria-pressed="true">Κλινικά</button>
+        <button data-icloud-view="checked" class="doctor-command-button" type="button" aria-pressed="false">Ελεγμένα</button>
         <button data-icloud-view="administrative" class="doctor-command-button" type="button" aria-pressed="false">Οργάνωση και λοιπά</button>
         <button data-icloud-view="all" class="doctor-command-button" type="button" aria-pressed="false">Όλα τα email</button>
         <button id="doctorIcloudRules" class="doctor-command-button" type="button">Προσωπικοί κανόνες</button>
         <button id="doctorIcloudInboxReload" class="doctor-command-button" type="button">Ανανέωση</button>
       </div>
       <p id="doctorIcloudInboxState" role="status" aria-live="polite"></p>
+      <div id="doctorIcloudReviewNotice" role="status"></div>
       <p id="doctorIcloudInboxShown"></p>
       <div id="doctorIcloudPageSummary" class="inbox-page-summary" aria-live="polite" hidden></div>
       <div id="deskMailTypes" class="desk-filter" role="group" aria-label="Θέμα email στην τρέχουσα σελίδα"></div>
@@ -640,15 +642,15 @@ ENCOUNTER DETAIL
   <script src="/static/cockpit/office-cases.js?v=home-attention-20261118" defer></script>
   <script src="/static/cockpit/patient-chart.js?v=unified-20261224" defer></script>
   <script src="/static/cockpit/patient-entry.js?v=chart-continuity-20261018" defer></script>
-  <script src="/static/cockpit/clinic-desk.js?v=desk1" defer></script>
+  <script src="/static/cockpit/clinic-desk.js?v=inbox2" defer></script>
   <script src="/static/cockpit/obligations-view.js?v=desk1" defer></script>
   <script src="/static/cockpit/clinical-inbox.js?v=one-tap-source-review-20261024" defer></script>
-  <script src="/static/cockpit/icloud-triage.js?v=triage-coverage-20261101" defer></script>
-  <script src="/static/cockpit/icloud-inbox.js?v=desk1" defer></script>
-  <script src="/static/cockpit/doctor-shell.js?v=desk1" defer></script>
+  <script src="/static/cockpit/icloud-triage.js?v=inbox2" defer></script>
+  <script src="/static/cockpit/icloud-inbox.js?v=inbox2" defer></script>
+  <script src="/static/cockpit/doctor-shell.js?v=inbox2" defer></script>
   <script src="/static/cockpit/home-agenda.js?v=quiet-home-20261119" defer></script>
   <script src="/static/cockpit/shared-nav.js?v=desk1" defer></script>
-  <script src="/static/cockpit/clinical-day.js?v=desk1" defer></script>
+  <script src="/static/cockpit/clinical-day.js?v=inbox2" defer></script>
   <script src="/static/cockpit/home-attention.js?v=request-attention-20261211" defer></script>
   <script src="/static/cockpit/patients-v2.js?v=desk1" defer></script>
 </body>
