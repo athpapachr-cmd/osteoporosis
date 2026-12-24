@@ -279,13 +279,21 @@
         const source=e.source||e.id;
         const original=values.get(source)?.original||e.proposal||e.text;
         values.set(source,{...e,source,original,advice:originals.get(questionKey(original))});
-        seen.add(questionKey(e.text));seen.add(questionKey(original));
       }
       const rows=[...values.values()];
+      // Only a root decision and its current wording can cover a pending question.
+      for(const row of rows){
+        seen.add(questionKey(row.original));
+        if(row.kind!=='dismiss')seen.add(questionKey(row.text));
+      }
       for(const [key,advice] of originals)if(!seen.has(key))rows.push({kind:'pending',text:advice.text,advice});
       return rows;
     }
-    const kept=()=>questions().filter(x=>x.kind==='keep');
+    function kept(){
+      const unique=new Map();
+      for(const x of questions())if(x.kind==='keep')unique.set(questionKey(x.text),x);
+      return [...unique.values()];
+    }
     const show=(k)=>{tab=k;paint();tabs.scrollIntoView({block:'nearest'});};
     const compatible=s=>s.patient_id===id&&s.visit===(latest?.encounter_id||'')&&s.revision===(latest?.revision||0);
     const reload=()=>{desired=tab;window.CockpitStoredChart.open(id);};
@@ -295,6 +303,10 @@
     }
     async function save(change){
       if(!valid()||!state||busy)return;
+      if(change.kind==='keep'&&kept().some(x=>x.source!==change.source&&questionKey(x.text)===questionKey(change.text))){
+        status.textContent='Αυτό το σημείο είναι ήδη επιλεγμένο. Δεν έγινε δεύτερη καταχώριση.';
+        return;
+      }
       busy=true;paint();
       try{
         const result=await api(path,{request_id:crypto.randomUUID(),version:state.version,visit:state.visit,revision:state.revision,...change});

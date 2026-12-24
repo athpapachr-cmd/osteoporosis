@@ -278,13 +278,20 @@ def new_questions(candidate, state, suggestions):
         return value.rstrip("?;").rstrip()
 
     seen = {key(x.text) for x in grounded_heidi_visit_focus(candidate)}
+    choices = {}
     for event in state["entries"]:
         if (event["visit"], event["revision"]) != (state["visit"], state["revision"]):
             continue
         if event["kind"] == "ai_review":
             seen.update(key(x["text"]) for x in event["suggestions"])
         elif event["kind"] in ("keep", "dismiss", "restore"):
-            seen.update(key(event.get(k, "")) for k in ("text", "proposal"))
+            root = event["source"] or event["id"]
+            original = choices[root][0] if root in choices else key(event["proposal"] or event["text"])
+            choices[root] = original, event
+    for original, latest in choices.values():
+        seen.add(original)
+        if latest["kind"] != "dismiss":
+            seen.add(key(latest["text"]))
     items = []
     for item in suggestions:
         identity = key(item.text)

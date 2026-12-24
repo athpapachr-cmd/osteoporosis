@@ -10,6 +10,12 @@ Independent R2 design PASS on a098234. Implementation in progress. Verify full o
 
 Implementation and local checks complete. 4/4 patient workspace tests including synthetic 2 + 3, lost response and refresh, repeated checks, edit/dismiss/restore, desktop and mobile, explicit reminders only, unchanged signed visit and stale revision rejection. 55/55 related CP1, CP2, visit amendment, patient entry and appointment chart checks passed. No live chart access. Next: independent review of the submitted commit and hosted checks.
 
+PR #338, 9ec6295d173968e4f368d0273810f67b6343a1ea on a098234. Independent post-code review and hosted checks requested. No deployment yet.
+
+Independent post-code review on 9ec6295 blocked on P2. A transient edit matching another question could suppress it after another edit. Repeated manual keeps could duplicate reminders. Correct the reduction and verify both cases before release.
+
+P2 correction implemented on #338. Use only root identity and current active text after folding decisions. Prevent duplicate keeps and deduplicate existing reminders. 4/4 targeted workspace tests passed with A to B to C and duplicate selection checks added. Awaiting independent closure and final hosted results.
+
 ## 24 December 2026 · Patients and unified chart installed · release closed
 
 [Cockpit #335](https://github.com/athpapachr-cmd/osteoporosis/pull/335) is live at `d60e25d92ca382999b15503a218821a7ce11b31e` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmdmb942hec73e94q3g) since 08:44:55 UTC. [#336](https://github.com/athpapachr-cmd/osteoporosis/pull/336) records the one-time provisioning. The temporary network rule was removed and the four prior rules were verified after reload.
