@@ -1,0 +1,251 @@
+"""Clinician-only projections and append-only adjuncts to the signed record."""
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal
+from zoneinfo import ZoneInfo
+import hmac
+
+from fastapi import Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field, UUID4
+from sqlalchemy import Column, DateTime, JSON, String, UniqueConstraint, func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from clinical_data import (
+    ClinicalBase, ClinicalPendingORM, EncounterORM, LabSnapshotORM, PatientORM,
+    SYNTHETIC_161_PATIENT_IDS, utcnow,
+)
+from clinical_pending_one_tap import actor_for
+from clinical_visit_amendments import digest
+
+ZONE = ZoneInfo("Asia/Nicosia")
+TEST_IDS = (*SYNTHETIC_161_PATIENT_IDS, "cockpit-cp1-test")
+ACTIVE = ("open", "awaiting_patient", "awaiting_result")
+STATUSES = ("completed", "amended")
+
+
+class ChartEntry(ClinicalBase):
+    __tablename__ = "clinical_chart_entries_v2"
+    __table_args__ = (UniqueConstraint("patient_id", "base_version"),)
+    id = Column(String, primary_key=True)
+    patient_id = Column(String, nullable=False, index=True)
+    base_version = Column(String, nullable=False)
+    actor = Column(String, nullable=False)
+    body = Column(JSON, nullable=False)
+    created_at = Column(DateTime, nullable=False)
+
+
+class Entry(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    request_id: UUID4
+    version: str = Field(pattern=r"^[a-f0-9]{64}$")
+    kind: Literal["call", "task", "done", "review", "keep", "dismiss", "restore",
+                  "measurement", "assessment"]
+    text: str = Field(default="", max_length=2000)
+    proposal: str = Field(default="", max_length=2000)
+    source: str = Field(default="", max_length=180)
+    visit: str = Field(default="", max_length=180)
+    revision: int = Field(default=0, ge=0, strict=True)
+    day: date | None = None
+    unit: str = Field(default="", max_length=32)
+    value: str = Field(default="", pattern=r"^-?[0-9]{1,8}([.][0-9]{1,6})?$")
+    origin: Literal["", "Εργαστήριο", "Πόρισμα", "Αναφορά ασθενούς", "Ιατρείο"] = ""
+    waiting: Literal["", "Ασθενής", "Κέντρο", "Γραμματεία", "Συνάδελφος"] = ""
+
+
+def real(patient):
+    return patient.patient_id not in TEST_IDS and not (patient.demographics_json or {}).get("synthetic_scenario")
+
+
+def entries(db, pid):
+    return list(db.scalars(select(ChartEntry).where(ChartEntry.patient_id == pid)
+                           .order_by(ChartEntry.created_at, ChartEntry.id)))
+
+
+def entry_view(row):
+    return dict(row.body, id=row.id, at=row.created_at.replace(tzinfo=timezone.utc).isoformat())
+
+
+def snapshot(db, pid, lock=False):
+    def read(stmt):
+        return db.scalars(stmt.with_for_update() if lock else stmt)
+
+    latest = read(select(EncounterORM).where(
+        EncounterORM.patient_id == pid, EncounterORM.status.in_(STATUSES)
+    ).order_by(EncounterORM.encounter_date.desc(), EncounterORM.created_at.desc(),
+               EncounterORM.id.desc()).limit(1)).first()
+    labs = list(read(select(LabSnapshotORM).where(LabSnapshotORM.patient_id == pid)
+                     .order_by(LabSnapshotORM.lab_date, LabSnapshotORM.id)))
+    history = entries(db, pid)
+    signed = (latest.payload_json or {}).get("_visit_capture_v1") or {} if latest else {}
+    visit = latest.id if latest else ""
+    rev = signed.get("revision", 0)
+    results = [{"id": x.id, "date": x.lab_date, "values": x.values_json or {},
+                "stamp": digest([x.id, x.updated_at, x.values_json])} for x in labs]
+    version = digest([pid, visit, rev, [r["stamp"] for r in results], [e.id for e in history]])
+    return dict(patient_id=pid, version=version, visit=visit, revision=rev,
+                labs=results, entries=[entry_view(r) for r in history])
+
+
+def validate(body, state):
+    if body.version != state["version"] or (body.visit, body.revision) != (state["visit"], state["revision"]):
+        raise HTTPException(409, "Refresh chart")
+    kind = body.kind
+    prior = {r["id"]: r for r in state["entries"]}
+    if kind != "done" and not body.text:
+        raise HTTPException(422, "Missing text")
+    if body.proposal and kind != "keep":
+        raise HTTPException(422, "Unexpected proposal")
+    if kind == "review" and not body.visit:
+        raise HTTPException(409, "No visit")
+    if kind == "measurement":
+        if not (body.value and body.unit and body.day and body.origin and len(body.text) <= 100
+                and date(1900, 1, 1) <= body.day <= datetime.now(ZONE).date()):
+            raise HTTPException(422, "Invalid measurement")
+    elif body.value or body.unit or body.origin:
+        raise HTTPException(422, "Invalid fields")
+    if kind == "assessment":
+        if not any(body.source == lab["stamp"] for lab in state["labs"]) and (
+                prior.get(body.source, {}).get("kind") != "measurement"):
+            raise HTTPException(409, "Measurement changed")
+    elif kind == "done":
+        if prior.get(body.source, {}).get("kind") != "task" or any(
+                r["kind"] == "done" and r["source"] == body.source for r in prior.values()):
+            raise HTTPException(409, "Task changed")
+    elif kind in ("keep", "dismiss", "restore"):
+        if body.source and not any(
+            r["kind"] in ("keep", "dismiss", "restore") and r["id"] == body.source
+            and r["visit"] == body.visit and r["revision"] == body.revision for r in prior.values()
+        ):
+            raise HTTPException(409, "Reminder changed")
+    elif body.source:
+        raise HTTPException(422, "Unexpected reference")
+
+
+def registry(db):
+    result = {}
+    for p in db.scalars(select(PatientORM).where(PatientORM.patient_id.not_in(TEST_IDS))):
+        if not real(p):
+            continue
+        d = p.demographics_json or {}
+        result[p.patient_id] = dict(id=p.patient_id, name=d.get("full_name") or d.get("name") or "Χωρίς όνομα",
+                                    dob=d.get("dob"), phone=str(d.get("phone") or "")[-4:], tasks=[])
+    # One row per patient, no individual chart fetches or draft fields.
+    rank = func.row_number().over(partition_by=EncounterORM.patient_id, order_by=(
+        EncounterORM.encounter_date.desc(), EncounterORM.created_at.desc(), EncounterORM.id.desc()))
+    ranked = select(EncounterORM.id, rank.label("n")).where(EncounterORM.status.in_(STATUSES)).subquery()
+    for v in db.scalars(select(EncounterORM).join(ranked, ranked.c.id == EncounterORM.id).where(ranked.c.n == 1)):
+        if v.patient_id not in result:
+            continue
+        signed = (v.payload_json or {}).get("_visit_capture_v1") or {}
+        c = signed.get("candidate") or {} if signed.get("signed") else {}
+        result[v.patient_id].update(last=v.encounter_date, reason=(c.get("reason_for_visit") or {}).get("text"),
+                                    next_day=(c.get("next_contact") or {}).get("when"))
+    for t in db.scalars(select(ClinicalPendingORM).where(ClinicalPendingORM.status.in_(ACTIVE))):
+        if t.patient_id in result:
+            result[t.patient_id]["tasks"].append(dict(id=t.id, text=t.description, status=t.status,
+                due=t.review_date, owner=(t.external_dependency_json or {}).get("actor"), kind=t.item_type))
+    extra = {}
+    closed = set()
+    for e in db.scalars(select(ChartEntry).where(ChartEntry.body["kind"].as_string().in_(("task", "done")))):
+        if e.patient_id not in result:
+            continue
+        if e.body["kind"] == "done":
+            closed.add((e.patient_id, e.body["source"]))
+        else:
+            extra[e.patient_id, e.id] = e.body
+    for (pid, key), t in extra.items():
+        if (pid, key) not in closed:
+            result[pid]["tasks"].append(dict(id=key, text=t["text"], personal=True,
+                due=t.get("day"), status="awaiting_result" if t.get("waiting") else "open", owner=t.get("waiting")))
+    return list(result.values())
+
+
+def attach_patients(router, engine, protected):
+    def doctor(request: Request, response: Response):
+        response.headers["Cache-Control"] = "private, no-store"
+        return actor_for(request, None)
+
+    secured = [*protected, Depends(doctor)]
+
+    @router.get("/patients-v2", dependencies=secured)
+    def patients_v2():
+        with Session(engine) as db:
+            return registry(db)
+
+    @router.get("/patients-v2/agenda", dependencies=secured)
+    async def patient_agenda(tomorrow: bool = False, actor=Depends(doctor)):
+        from clinical_visit_brief import (
+            _fresh_schedule, _record_access, _chart_reference, BookingPatientLinkORM, NAMESPACE,
+        )
+        from clinical_calendar import ClinicalAppointmentClassificationORM
+        day = datetime.now(ZONE).date() + timedelta(days=int(tomorrow))
+        schedule = await _fresh_schedule(day)
+        pairs = [(r.uid if r.uid.startswith("cal.com:") else "cal.com:" + r.uid, r)
+                 for r in schedule.appointments]
+        counts = Counter(uid for uid, _ in pairs)
+        slots = []
+        with Session(engine) as db:
+            for uid, item in pairs:
+                if not item.start_at.tzinfo or not item.end_at.tzinfo or item.end_at <= item.start_at:
+                    raise HTTPException(503, "Unqualified agenda")
+                if item.start_at.astimezone(ZONE).date() != day:
+                    continue
+                pid = None
+                if counts[uid] == 1 and item.uid.strip() and len(uid) <= 160 and item.patient_display_name.strip():
+                    link = db.get(BookingPatientLinkORM, (NAMESPACE, uid))
+                    if (link and link.state == "chart_linked" and link.evidence_type
+                            and hmac.compare_digest(link.evidence_type, _chart_reference(item.model_copy(update={"uid": uid})))):
+                        patient = db.get(PatientORM, link.patient_id)
+                        if patient and real(patient):
+                            pid = link.patient_id
+                            _record_access(db, actor, uid, "chart_link_read", "allowed", pid, link.revision)
+                label = db.get(ClinicalAppointmentClassificationORM, uid)
+                slots.append(dict(uid=uid, date=day, time=item.start_at.astimezone(ZONE).strftime("%H:%M"),
+                                  patient=pid, name=item.patient_display_name, reason=item.reason,
+                                  review=bool(label and label.visit_kind == "review"), ambiguous=counts[uid] != 1))
+            db.commit()
+        return dict(day=day, slots=sorted(slots, key=lambda x: x["time"]))
+
+    def patient_lock(db, pid, lock):
+        stmt = select(PatientORM).where(PatientORM.patient_id == pid)
+        patient = db.scalar(stmt.with_for_update() if lock else stmt)
+        if not patient or not real(patient):
+            raise HTTPException(404, "Patient unavailable")
+
+    @router.get("/patient/{pid}/workspace", dependencies=secured)
+    def read_workspace(pid: str):
+        with Session(engine) as db:
+            patient_lock(db, pid, False)
+            return snapshot(db, pid)
+
+    @router.post("/patient/{pid}/workspace", dependencies=secured)
+    async def append_workspace(pid: str, request: Request, actor=Depends(doctor)):
+        try:
+            raw = bytearray()
+            async for chunk in request.stream():
+                raw.extend(chunk)
+                if len(raw) > 16000:
+                    raise ValueError()
+            body = Entry.model_validate_json(bytes(raw))
+        except ValueError:
+            raise HTTPException(422, "Invalid entry") from None
+        key = str(body.request_id)
+        payload = body.model_dump(mode="json", exclude={"request_id", "version"})
+        with Session(engine) as db:
+            patient_lock(db, pid, True)
+            existing = db.get(ChartEntry, key)
+            if existing:
+                if (existing.patient_id, existing.actor, existing.body, existing.base_version) != (
+                        pid, actor.principal_id, payload, body.version):
+                    raise HTTPException(409, "Request conflict")
+            else:
+                validate(body, snapshot(db, pid, True))
+                db.add(ChartEntry(id=key, patient_id=pid, actor=actor.principal_id,
+                                  body=payload, base_version=body.version, created_at=utcnow()))
+                try:
+                    db.commit()
+                except IntegrityError:
+                    db.rollback()
+                    raise HTTPException(409, "Refresh chart") from None
+            return snapshot(db, pid)

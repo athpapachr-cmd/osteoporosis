@@ -213,9 +213,8 @@ def _enabled() -> bool:
     ))
 
 
-async def _fresh_booking(uid: str, target_date: date | None = None):
-    """Same authenticated Reception schedule source/model as clinical_calendar."""
-    target = target_date or _utcnow().astimezone(CYPRUS).date()
+async def _fresh_schedule(target: date):
+    """Single validated schedule for both the registry and individual brief."""
     url = os.environ.get("RECEPTION_SCHEDULE_CONTEXT_URL", "").strip()
     key = os.environ.get("CLINICAL_INGEST_KEY", "").strip()
     if not url or not key:
@@ -237,6 +236,18 @@ async def _fresh_booking(uid: str, target_date: date | None = None):
                 or not schedule.coverage_start <= target <= schedule.coverage_end
                 or len(schedule.appointments) > 2000):
             raise ValueError("Reception schedule not fresh/complete")
+        return schedule
+    except HTTPException:
+        raise
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        raise HTTPException(503, "Reception schedule unavailable or unqualified") from exc
+
+
+async def _fresh_booking(uid: str, target_date: date | None = None):
+    """Same authenticated Reception schedule source/model as clinical_calendar."""
+    target = target_date or _utcnow().astimezone(CYPRUS).date()
+    schedule = await _fresh_schedule(target)
+    try:
         matches = [item for item in schedule.appointments if (item.uid if item.uid.startswith('cal.com:') else 'cal.com:'+item.uid) == (uid if uid.startswith('cal.com:') else 'cal.com:'+uid)]
         if len(matches) != 1:
             raise HTTPException(409, "Booking missing or UID ambiguous")

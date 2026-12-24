@@ -102,7 +102,7 @@
   search.addEventListener("keydown",e=>{if(e.key==="Escape")searchMenu.hidden=true;});
   document.addEventListener("pointerdown",e=>{if(!searchBlock.contains(e.target))searchMenu.hidden=true;});
   const view=new URLSearchParams(location.search).get("view");
-  if(view==="patients") {home.classList.add("cd-patients");search.focus();}
+  if(view==="patients") {home.classList.add("cd-patients");}
   if(view==="obligations")$("homeOpenObligations").click();
 
   // Reception is the only owner of the two independent completion states.
