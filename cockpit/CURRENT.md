@@ -1,30 +1,10 @@
-## Visit-aware obligations · #344 targeted correction tested
+## 24 December 2026 · Visit-aware patient obligations · verified
 
-Reused existing signed membership for the read-only inbox lookup. Regression shows a corrected category stays eligible for explicit information flag without receipt or evaluation. Orphan and removed members excluded. 138 targeted tests passed, SQLite-only test inapplicable to PostgreSQL. Unaffected prior evidence retained. Await exact closure and updated CI.
+[Cockpit #344](https://github.com/athpapachr-cmd/osteoporosis/pull/344) installed at `6970977829b280fb5d284c7ea0e2a1017bd60e72` on [Render dep-dcmhr2k0916s73c48ts0](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmhr2k0916s73c48ts0), live 2026-12-24T13:28:08.638052Z. The clinician approved the prototype, integration and installation after checks. R2 design 5e780505 passed. Post-code P2 on b6991815 closed at `231946c84a45f53b97698ffea4ab34e7b01aeb7c` by sharing current signed membership after category corrections. Reviewed and merged tree `28a5c22226e4e313a986e80ffbdc322ca4cebf24`.
 
-## Visit-aware obligations · #344 review hold
+The active list uses stable pages, five patient summaries per screen, chronology, topics and attention first. Signed clinician choices use existing revisioned events. Visit reminders preserve clinical deadlines and reappear by the earlier date. The chart and day reuse the data. Agenda links cover verified today/tomorrow slots only. Inbox flagging requires explicit confirmation and neither stores email content nor asserts receipt, evaluation or closure. No schema, permissions, external calls to patients or booking changes.
 
-Independent post-code review found P2 at b6991815. Signed-only inbox lookup still compares the mutable category to the original signed category. Reuse the current signed membership check from the event owner. Retest corrected category, explicit information flag, and unsigned/amended exclusions before delta plus cumulative closure.
-
-## Visit-aware obligations · PR #344 open
-
-Exact candidate b6991815392b982906cabd93c550783b345271cf tree 9b47502329a4861d61644f8add1c9f8e315feff0 vs a8e71b0d. Independent post-code review and hosted checks required for merge.
-
-## Visit-aware obligations · implementation tested
-
-From design 5e780505. Patient summaries, deadline-first buckets, paged reads, signed reversible routing with fallback, calendar today and tomorrow, day, chart preparation and explicit email flag implemented. No schema or access change. Local synthetic checks 153 passed, one PostgreSQL parameter inapplicable to SQLite-only journal conflict. Six JS suites and separate Chromium doctor shell passed. Visual checks at 1440 and 390. No production data. Await exact implementation review and hosted checks before merge and native installation.
-
-## Visit-aware obligations · R2 design PASS
-
-Independent review of 5e780505 vs a8e71b0d passed. Keep deadlines visible, latest-event routing only, verified agenda links, explicit email flag, stable cursor for equal times. Proceed with implementation and synthetic checks.
-
-## Visit-aware obligations · approved design and scoped writer
-
-2026-12-24 · Fresh main a8e71b0d7e8a6e8e8726d22c216a550e59082f80, #342 live and #343 closed. Guided consultation and review programme unchanged. No overlapping writer. Clinician approved compact prototype, production integration and installation after gates. codex/visit-obligations-20261224 owns existing clinical pending event/reads, compact obligations, connected day, visit and mail interfaces, tests and records.
-
-R2 design. Preserve open, waiting, due dates, signed source, evaluation and closure. Clinician-only routing preference on active signed Pending via existing actor, source/member locks, revision and idempotent audited event table. No schema/grants. Only latest applicable routing event affects grouping. A subsequent clinical step, reopened or changed obligation must not be hidden. Explicit visit with mandatory fallback date, explicit attention or new information, restore default, undo. Never suppress overdue or due today. Date in Cyprus, review remains active on missed appointment. Today/tomorrow via existing verified agenda patient links only. Show in chart preparation. Inbox is read-only and has no installed email-action store. After clinician selects a signed obligation and confirms a match explicitly, allow flagging new information for attention only. No automated identity, no mail persistence, no inferred receipt or clinical completion. No patient/provider actions in validation.
-
-Five buckets, compact summaries by patient, expandable actions, five patients/page, filters and chronological sorting. Use opt-in bounded stable pages for the protected active list beyond 100, preserve existing consumers. Never present incomplete data as complete. Exact-head independent pre/post review, synthetic browser/API checks, then hosted checks, native deployment, anonymous validation and canonical closeout.
+Local synthetic evidence 153 passed, 1 SQLite-only case inapplicable on PostgreSQL, six JS suites and independent doctor UI smoke. Targeted rerun after fix 138 passed with same inapplicable case. All 18 hosted checks passed. Anonymous production health 200, day and obligations entries plus six changed assets identical, 401 on active list, both agenda reads and mail without credentials. Render log labels initially unavailable (503). No authenticated live patient, mail or write smoke. Release writer closed. Other clinical programmes unchanged.
 
 ## 24 December 2026 · Clinical-first inbox and reversible review · verified
 
