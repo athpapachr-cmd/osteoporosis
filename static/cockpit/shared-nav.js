@@ -102,7 +102,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     menu.setAttribute("aria-label","Περισσότερες λειτουργίες");
     panel.append(setHome);
     if (document.getElementById("doctorMainView")) {
-      for(const [text,id] of [["Κλήσεις Γραμματείας","doctorCallsButton"],["Δοκιμαστικός ασθενής","captureTestPatient"],["Εργασίες Notion","doctorNotionButton"],["Γρήγορες ενέργειες · ⌘ K","doctorActionsButton"],["Σύνοψη ημέρας","doctorDateButton"],["Πρόσφατες υποχρεώσεις","doctorTasksButton"],["Μη αναγνωσμένα μηνύματα","doctorInboxButton"]]){
+      for(const [text,id] of [["Κλήσεις Γραμματείας","doctorCallsButton"],["Εργασίες Notion","doctorNotionButton"],["Γρήγορες ενέργειες · ⌘ K","doctorActionsButton"],["Σύνοψη ημέρας","doctorDateButton"],["Πρόσφατες υποχρεώσεις","doctorTasksButton"],["Μη αναγνωσμένα μηνύματα","doctorInboxButton"]]){
         if(!document.getElementById(id))continue;
         const b=element("button","ce-global-shortcut",text);
         b.onclick=()=>{menu.click();document.getElementById(id)?.click();};

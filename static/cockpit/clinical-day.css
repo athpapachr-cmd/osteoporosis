@@ -5,7 +5,7 @@ body:has(.cd){background:#f4f8f7}
 .shell:has(.cd) .doctor-brand,.shell:has(.cd) .doctor-command-bar{display:none}
 .shell:has(.cd) #doctorPopover{position:fixed;top:78px;right:4%;z-index:3002}
 .clinical-home-layout:has(.cd:not([hidden])){display:block}
-.clinical-home-layout:has(.cd:not([hidden])) #visitSidebar,.cd>.home-orientation,.cd>details,.cd .clinical-mini-title,.cd .clinical-search-block label,.cd:not(.cd-patients) #patientEntryHome{display:none}
+.clinical-home-layout:has(.cd:not([hidden])) #visitSidebar,.cd>.home-orientation,.cd>details,.cd .clinical-mini-title,.cd .clinical-search-block label{display:none}
 .clinical-home-layout:has(.cd-patients:not([hidden])) #visitSidebar{display:block;padding:12px;border:0}
 .cd,.cd-dialog{font:15px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#172e36;overflow-wrap:anywhere;--sea:#07675f;--muted:#506973;--rule:#d8e4e3}
 .cd [hidden],.cd-dialog [hidden]{display:none!important}
@@ -21,7 +21,7 @@ body:has(.cd){background:#f4f8f7}
 .cd-tools{width:min(550px,54%);flex-wrap:nowrap}
 .cd .clinical-search-block{margin:0;flex:1;min-width:0}
 .cd .clinical-search-block input{font-size:15px;border-radius:10px;height:46px;padding-right:56px;border:1px solid #c8dada}
-.cd #patientEntryHome{margin-top:7px}
+
 .cd .clinical-search-results,.cd-results:not(:empty){position:absolute;z-index:50;top:100%;width:100%;max-height:48vh;overflow:auto;background:white;border-radius:12px;box-shadow:0 12px 30px #152b391a}
 .cd-results:not(:empty){padding:12px;display:grid;gap:7px;top:100%;z-index:51}
 .cd .clinical-search-block:has(.cd-results:not([hidden]):not(:empty)) .clinical-search-results{top:calc(100% + 84px)}
@@ -97,7 +97,7 @@ body:has(.cd){background:#f4f8f7}
 @media(max-width:880px){.cd .clinical-two-panels{grid-template-columns:minmax(0,1fr)}.cd-tools{width:100%}.cd .doctor-attention-panel{grid-row:1}.cd .cd-hero{margin-bottom:15px}.shell:has(.cd){padding-top:18px}.cd #doctorAttentionList{gap:14px}}
 @media(max-width:600px){.cd .cd-flag{padding:14px;gap:10px;grid-template-columns:28px minmax(0,1fr)}.cd-signal{width:28px;height:28px}.cd-flag h3{font-size:16px}.cd-tools{gap:6px}.cd-tools .cd-key{display:none}.cd .clinical-search-block input{padding:9px;font-size:14px}.cd .cd-main{font-size:14px;padding:9px}.cd .cd-title{font-size:18px}.cd .cd-tab{padding:7px;font-size:13px}.cd select{margin:4px 0}.cd-workopen{grid-template-columns:1fr auto;font-size:15px}.cd-workopen svg{grid-column:2;grid-row:1}.cd-workopen .cd-tag{justify-self:start}.cd .hg-row.next{padding:12px}.cd-actions{grid-column:1/-1}.cd .cd-head{padding:15px}.cd .cd-count{font-size:12px}.cd-meta{gap:7px}}
 
-.cd #captureTestPatient,.cd #cockpitCalendarRetry{display:none}
+.cd #cockpitCalendarRetry{display:none}
 .cd .home-agenda-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .cd .home-agenda-heading .cd-btn{font-size:20px;line-height:1;padding:4px 10px}
 .cd .home-agenda-heading .cd-meta{gap:7px}
@@ -109,3 +109,9 @@ body:has(.cd){background:#f4f8f7}
  .cd #cd-jobs{order:2}
  .cd .hg-list{max-height:210px}
 }
+
+.cd-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:7px;padding:14px 18px;border-top:1px solid var(--rule)}
+.cd .cd-quick button{display:flex;position:relative;align-items:center;justify-content:center;gap:6px;padding:9px 5px;text-align:center;white-space:normal;font:600 13px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#f4f9f8;color:#255a56;border:1px solid #e2eceb;border-radius:8px;margin:0}
+.cd .cd-quick #captureTestPatient{background:white;color:#597079;border-style:dashed}
+.cd .cd-quick button:hover{border-color:var(--sea)}
+.cd .cd-hint summary{cursor:pointer}

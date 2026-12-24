@@ -65,6 +65,17 @@
   home.classList.add("cd");
   const footer=el("div","cd-between cd-foot",button("Κλείσιμο ημέρας",summary,"cd-link"),last);
   home.append(footer);
+  // Keep the command owners and their live badges. The peeks are distinct
+  // from navigating to the full inbox or obligations screen.
+  const quick=el("div","cd-quick");
+  for(const [id,label,glyph] of [["doctorInboxButton","Μη αναγνωσμένα","mail"],["doctorTasksButton","Πρόσφατες υποχρεώσεις","tasks"]]){
+    const b=$(id);
+    b.querySelector("[aria-hidden]").replaceWith(icon(glyph),document.createTextNode(label));
+    quick.append(b);
+  }
+  if($("patientEntryHome"))quick.append($("patientEntryHome"));
+  if($("captureTestPatient"))quick.append($("captureTestPatient"));
+  home.querySelector(".cockpit-appointment-panel").append(quick);
   const first=home.querySelector(".home-agenda-heading h3");
   first.replaceChildren(icon("calendar"),"Πρόγραμμα",count);
   first.className="cd-title";
@@ -511,6 +522,8 @@
     }
     if(!list.length)panel.append(el("p","cd-hint","Δεν εμφανίζονται εργασίες με αυτή την επιλογή."));
     if(!all && list.length>5)panel.append(button("Άλλες "+(list.length-5)+" εργασίες",()=>{all=true;draw();},"cd-link cd-expand"));
+    if(clinical.tasks)panel.append(el("details","cd-hint",el("summary","","Κάλυψη εργασιών"),
+      el("p","","Η προβολή περιλαμβάνει έως 100 πρόσφατες υποχρεώσεις από τις ενεργές κλινικές εγγραφές. Δες την πλήρη λίστα στις Υποχρεώσεις.")));
     if(partial)panel.append(el("p","cd-hint","Μερική κάλυψη · Δες τις πηγές για λεπτομέρειες."));
     if(tab==="done")panel.append(el("p","cd-hint","Διεκπεραιωμένα αιτήματα και έλεγχοι κρατήσεων της διαθέσιμης περιόδου."));
     const old=document.activeElement,focus=root.contains(old)?old.getAttribute("aria-label")||old.textContent:null;
