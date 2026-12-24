@@ -1,3 +1,11 @@
+## Background inbox sync · bounded P2 tested
+
+Close pending indicator also on changed list projection. Confirmed check retained and no duplicate write even before provider response. 12/12 focused browser cases, syntax, iCloud UI and diff checks pass. No other runtime changes.
+
+## Background inbox sync · bounded P2 correction
+
+Review of 9f99ded1 found stale checking notice after a confirmed check changes the local projection before live validation returns. Close the notice, preserve the confirmed action, guide refresh. Reproduce in delayed live test. One delta plus affected cumulative review.
+
 ## Background inbox sync · immediate display implementation tested
 
 177 applicable local checks passed cumulatively. One SQLite-specific condition inapplicable to PostgreSQL. Initial run 173 passed, 4 new delay checks failed because delay hooks were in a different fixture. Moved hooks into the correct harness and 12/12 affected Chromium cases passed on mobile and desktop with both stores. All six JS suites passed. Synthetic only, includes delayed live list, delayed snapshot, selection and pending edit retention, current preference changes, scope changes, expiry and no waiting behind sync lock. Next independent R2 review.

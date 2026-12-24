@@ -385,7 +385,7 @@
           if(state.listProjection===preview&&triage.same(preview,data.triage)&&triage.accept(data.triage)&&
              !state.updatingId&&!state.manager&&(!state.id||data.items.some(x=>x.id===state.id))){
             presentList(data,null);
-          }else if(state.listProjection===preview){
+          }else{
             $("doctorIcloudInboxState").textContent="Η λίστα ενδέχεται να άλλαξε. Επίλεξε Ανανέωση όταν τελειώσεις.";
           }
           return;

@@ -714,6 +714,28 @@ def test_instant_list_before_provider_then_live_without_losing_edit(category_bro
     assert not any(m == "POST" and u.endswith("/preferences") for m, u in requests)
 
 
+def test_checked_during_recent_list_finishes_notice(category_browser):
+    page, _, url, _, requests = category_browser
+    page.goto(url + "/static/cockpit/?view=day")
+    page.wait_for_load_state("networkidle")
+    page.evaluate("window.__holdLive=true")
+    if page.viewport_size["width"] < 1020:
+        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
+    status = page.locator("#doctorIcloudInboxState")
+    rows = page.locator("#doctorIcloudInboxRows")
+    expect(status).to_contain_text("Έλεγχος για νέα email")
+    rows.get_by_text("Αποτελέσματα MRI", exact=False).click()
+    page.locator("#doctorIcloudInboxDetails").get_by_role("button", name="Ελέγχθηκε", exact=True).click()
+    expect(page.locator("#doctorIcloudReviewNotice")).to_contain_text("Ελέγχθηκε στο Cockpit")
+    expect(rows).not_to_contain_text("Αποτελέσματα MRI")
+    page.evaluate("window.__releaseLive()")
+    expect(status).to_contain_text("Επίλεξε Ανανέωση")
+    expect(status).not_to_contain_text("Έλεγχος για νέα email")
+    expect(rows).not_to_contain_text("Αποτελέσματα MRI")
+    assert sum(m == "POST" and u.endswith("/preferences") for m, u in requests) == 1
+
+
 def test_checked_worklist(category_browser, tmp_path):
     page, context, url, fake, requests = category_browser
     fake.rows["5"] = mail(subject="XRAYS", sender="radiology@example.invalid")
