@@ -64,7 +64,8 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     ["Ασθενείς","users",ROOT+"?view=patients"],
     ["Αιτήματα","inbox",ROOT+"patient-requests/"],
     ["Εισερχόμενα","mail",ROOT+"#icloud-mail"],
-    ["Υποχρεώσεις","tasks",ROOT+"?view=obligations"]
+    ["Υποχρεώσεις","tasks",ROOT+"?view=obligations"],
+    ["Γραμματέας","phone",ROOT+"?view=secretary"]
   ];
   function buildBar(nav, actions, home, setHome, menu, panel, access) {
     nav.classList.add("ce-bar");
@@ -77,7 +78,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       a.href=href;
       a.append(icon(key),document.createTextNode(title));
       links.append(a);
-      if (i===2 || i===5) {
+      if (i===2 || i===5 || i===6) {
         const mobile=a.cloneNode(true);
         mobile.className="ce-global-shortcut ce-compact";
         panel.append(mobile);
@@ -91,6 +92,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
         !document.getElementById("doctorObligationsView")?.hidden?5:
         !document.getElementById("doctorIcloudInboxView")?.hidden?4:
         document.getElementById("doctorMainView").hidden?-1:
+        location.search==="?view=secretary" && !document.getElementById("visitWorkspaceHome").hidden?6:
         document.getElementById("visitWorkspaceHome").hidden || location.search==="?view=patients"?2:0;
       sections.forEach((a,i)=>i===active?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
     };

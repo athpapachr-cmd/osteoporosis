@@ -64,7 +64,9 @@
     $("doctorIcloudInboxDetails").replaceChildren(el("p", "clinical-inbox-empty-detail",
       "Επίλεξε ένα μήνυμα από τη λίστα για να δεις το περιεχόμενό του. Η προβολή δεν αλλάζει την κατάστασή του στο iCloud."));
   }
+  let topic="";
   function clear(purgeCache=false) {
+    topic="";$("deskMailTypes")?.replaceChildren();
     state.epoch++;
     state.selection++;
     state.controller?.abort();
@@ -211,8 +213,18 @@
   function rows() {
     const root = $("doctorIcloudInboxRows");
     root.replaceChildren();
-    const visible=state.items.filter(item=>!state.categoriesKnown || state.view==="all" ||
+    const candidates=state.items.filter(item=>!state.categoriesKnown || state.view==="all" ||
       (state.view==="clinical"?["clinical","review"]:["administrative","other"]).includes(item.category));
+    const desk=window.CockpitDesk;
+    const topicFor=x=>desk?.mail(x)||"";
+    const groups=[...new Set(candidates.map(topicFor))];
+    if(!groups.includes(topic))topic="";
+    const visible=candidates.filter(x=>!topic||topicFor(x)===topic);
+    desk?.filters($("deskMailTypes"),candidates.length?[["",candidates.length],...groups.map(g=>[g,candidates.filter(x=>topicFor(x)===g).length])]:[],topic,t=>{
+      if(!state.active||state.updatingId||state.manager)return;
+      topic=t;state.selection++;state.id=null;state.detail=null;
+      emptySelection();rows();
+    });
     const summary = $("doctorIcloudPageSummary");
     if (summary) {
       summary.replaceChildren();
@@ -224,7 +236,7 @@
         const administrative = state.items.filter(item => ["administrative","other"].includes(item.category)).length;
         summary.append(label, el("strong", "", clinical + " κλινικά"),
           el("strong", "", review + " για χαρακτηρισμό"),
-          el("strong", "", administrative + " διοικητικά / λοιπά"));
+          el("strong", "", administrative + " οργάνωση / λοιπά"));
       }
     }
     for (const item of visible) {
@@ -233,6 +245,7 @@
       button.disabled=state.updatingId!==null;
       button.setAttribute("aria-pressed", String(item.id === state.id));
       const body = el("span");
+      if(desk)body.append(el("span","desk-tag",topicFor(item)));
       body.append(el("strong", "", state.updatingId!==null?
         "Ενημέρωση χαρακτηρισμού · "+item.subject:rowTitle(item)));
       body.append(el("small", "", item.from + (item.date ? " · " + new Date(item.date).toLocaleDateString("el-CY") : "")));
@@ -240,7 +253,7 @@
       button.addEventListener("click", () => select(item.id));
       root.append(button);
     }
-    if (!visible.length) root.append(el("p", "clinical-inbox-note",
+    if (!visible.length && !state.id) root.append(el("p", "clinical-inbox-note",
       state.nextCursor
         ? "Δεν βρέθηκαν μηνύματα σε αυτή την ενότητα. Υπάρχουν παλαιότερα προς έλεγχο — η λίστα ΔΕΝ είναι επιβεβαιωμένα κενή."
         : "Δεν βρέθηκαν μηνύματα στην ελεγμένη ενότητα. Η προβολή καλύπτει μόνο To/Cc του alias στον κύριο φάκελο."));
@@ -269,9 +282,10 @@
     }
     if (controls.children.length) root.append(controls);
     $("doctorIcloudInboxShown").textContent =
+      !state.listProjection && !state.items.length && state.id ? "Επιλεγμένο μήνυμα · Ανανέωση για επιστροφή στη λίστα" :
       "Σελίδα " + (state.pageIndex + 1) + " · " + visible.length +
-      " μηνύματα · " + (state.view==="clinical"?"Κλινικά / αταξινόμητα":
-      state.view==="administrative"?"Διοικητικά / λοιπά":"Όλα προς το email του ιατρείου");
+      (visible.length===1?" μήνυμα":" μηνύματα") + " · " + (topic || (state.view==="clinical"?"Κλινικά / αταξινόμητα":
+      state.view==="administrative"?"Οργάνωση και λοιπά":"Όλα προς το email του ιατρείου"));
   }
   async function load(focusId) {
     if (!state.active)return;
@@ -282,6 +296,7 @@
     ++state.selection;
     state.controller?.abort();
     state.id = null;state.items = [];
+    $("deskMailTypes")?.replaceChildren();
     if ($("doctorIcloudPageSummary")) {
       $("doctorIcloudPageSummary").replaceChildren();
       $("doctorIcloudPageSummary").hidden = true;
@@ -346,11 +361,14 @@
   // The clinician chooses an existing patient and signed Pending explicitly.
   // No email-to-patient link, receipt, medical review or contact is saved here.
   function renderExistingPending(id,ticket,selection,_item,details) {
-    const stillCurrent=()=>current(ticket)&&selection===state.selection&&state.id===id;
+    pendingLookup(details,()=>current(ticket)&&selection===state.selection&&state.id===id,state.controller?.signal);
+  }
+  function pendingLookup(details,stillCurrent,signal,fromCall=false) {
     const panel=el("section","doctor-icloud-workflow");
     panel.append(
       el("h4","","Άνοιγμα υπάρχουσας κλινικής εκκρεμότητας"),
       el("p","clinical-inbox-note",
+        fromCall?"Επιβεβαίωσε την ταυτότητα του καλούντος πριν επιλέξεις φάκελο. Η αναζήτηση δεν συνδέει την κλήση με ασθενή.":
         "Επίλεξε εσύ τον ασθενή και την εκκρεμότητά του. Το email δεν συνδέεται " +
         "αυτόματα ούτε θεωρείται παραληφθέν ή αξιολογημένο.")
     );
@@ -372,7 +390,7 @@
     panel.append(inputArea,note,results);details.append(panel);
     const protectedRead=async(path)=>{
       const response=await fetch(path,{
-        credentials:"same-origin",cache:"no-store",signal:state.controller?.signal,
+        credentials:"same-origin",cache:"no-store",signal,
         headers:{"Accept":"application/json"}
       });
       if(!response.ok){
@@ -384,6 +402,7 @@
     const handleError=error=>{
       if(!stillCurrent())return;
       if(error?.status===401||error?.status===403){
+        if(fromCall){window.dispatchEvent(new Event("clinical:unauthenticated"));return;}
         clear(true);sourceError(error,$("doctorIcloudInboxState"));return;
       }
       results.replaceChildren();
@@ -410,12 +429,15 @@
           "Εκκρεμότητες · "+patientName+" · επίλεξε τη σωστή":
           "Δεν υπάρχει ενεργή εκκρεμότητα στον επιλεγμένο φάκελο. Δεν δημιουργήθηκε νέα.";
         for(const row of active.slice(0,20)){
+          const label={open:"Ανοιχτή",awaiting_patient:"Αναμονή από ασθενή",awaiting_result:"Αναμονή αποτελέσματος"}[row.status];
+          results.append(el("small","desk-next",label+(row.review_date?" · Επανέλεγχος "+row.review_date:"")));
           results.append(makeButton("Άνοιγμα εκκρεμότητας · "+row.description,()=>{
             if(!stillCurrent())return;
             if(typeof window.CockpitOpenPendingFromIcloud!=="function"){
               note.textContent="Η προβολή της υπάρχουσας εκκρεμότητας δεν είναι διαθέσιμη.";return;
             }
-            window.CockpitOpenPendingFromIcloud(patientId,row.pending_id);
+            if(window.CockpitOpenPendingFromIcloud(patientId,row.pending_id) && fromCall)
+              details.closest("dialog")?.close();
           }));
         }
         if(active.length>20)results.append(el("p","clinical-inbox-note",
@@ -437,7 +459,8 @@
         if(!stillCurrent()||version!==requestNumber||query!==input.value.trim())return;
         if(!Array.isArray(people)||people.length>20)throw Error("Invalid patient list");
         note.textContent=people.length?
-          "Επίλεξε τον σωστό ασθενή. Η αναζήτηση δεν επιβεβαιώνει την ταυτότητα του email.":
+          (fromCall?"Επίλεξε τον επιβεβαιωμένο φάκελο. Το όνομα μόνο του δεν αρκεί.":
+          "Επίλεξε τον σωστό ασθενή. Η αναζήτηση δεν επιβεβαιώνει την ταυτότητα του email."):
           "Δεν βρέθηκε υπάρχων φάκελος. Δεν δημιουργήθηκε νέος ασθενής.";
         for(const person of people){
           if(!person||typeof person.patient_id!=="string"||
@@ -467,6 +490,10 @@
       if(event.key==="Enter"){event.preventDefault();searchPatients();}
     });
   }
+  window.CockpitCallPendingLookup=(details,isCurrent,signal)=>{
+    if(!window.CockpitSynthetic && !secretaryIcloudSession() && isCurrent())
+      pendingLookup(details,isCurrent,signal,true);
+  };
   function validDetail(data,id) {
     return data?.source === "icloud_mail" && validItem(data.item) &&
       data.item.id === id && typeof data.item.body === "string" &&
@@ -484,9 +511,8 @@
       el("p", "clinical-inbox-note", "Από: " + data.item.from),
       el("p", "clinical-inbox-warning",
         "Μήνυμα μόνο για προβολή. Δεν αποτελεί επαληθευμένη ταυτότητα ή αποτέλεσμα ενταγμένο σε ιατρικό φάκελο."));
-    if(triage && data.triage?.available){
-      const controls=el("div");details.append(controls);
-      void triage.editor(controls,data.item,()=>current(ticket)&&selected===state.selection&&state.id===id,data.triage);
+    if(window.CockpitDesk?.mail(data.item,true)==="ΓεΣΥ"){
+      details.append(el("div","desk-notice","ΓεΣΥ · Η ειδοποίηση ανάρτησης δεν επιβεβαιώνει παραλαβή ή αξιολόγηση. Έλεγξε το έγγραφο στο ΓεΣΥ και ταύτισε ασθενή, εξέταση και ημερομηνία πριν καταγράψεις το αντίστοιχο βήμα στον φάκελο."));
     }
     const body = el("div", "doctor-icloud-body", data.item.body ||
       "Δεν υπάρχει ασφαλές απλό κείμενο για εμφάνιση. Ελέγξτε τυχόν συνημμένα.");
@@ -511,6 +537,11 @@
       }
     }
     renderExistingPending(id,ticket,selected,data.item,details);
+    if(triage && data.triage?.available){
+      const controls=el("div");details.append(controls);
+      void triage.editor(controls,data.item,()=>current(ticket)&&selected===state.selection&&state.id===id,data.triage);
+    }
+    if(window.CockpitDesk && innerWidth<=850)details.scrollIntoView?.({block:"start"});
   }
   async function select(id) {
     if (!state.active || !state.categoriesKnown || state.updatingId || !/^[1-9][0-9]{0,18}-[1-9][0-9]{0,18}$/.test(id))return;
@@ -545,6 +576,7 @@
     }
   }
   function open(id=null, initialView="clinical") {
+    topic="";$("deskMailTypes")?.replaceChildren();
     state.active = true;
     view.hidden = false;
     if(["clinical","administrative","all"].includes(initialView))
@@ -581,7 +613,7 @@
       if(!state.active)return;
       const value=button.dataset.icloudView;
       if(!["clinical","administrative","all"].includes(value))return;
-      state.view=value;updateViews();
+      topic="";state.view=value;updateViews();
       state.pages=[null];state.pageIndex=0;state.nextCursor=null;
       state.latest=null;state.latestAt=0;
       load();

@@ -69,11 +69,17 @@
     $("doctorObligationsOverdue").textContent=String(state.rows.filter(x=>dateClass(x,today)==="overdue").length);
     $("doctorObligationsToday").textContent=String(state.rows.filter(x=>dateClass(x,today)==="today").length);
   }
-  function rowsToShow(){
+  let topic="";
+  const subjects=item=>{
+    const groups=window.CockpitDesk?.topics(item.description);
+    return groups?.length?groups:[label(item)];
+  };
+  function rowsToShow(ignoreTopic=false){
     const q=fold($("doctorObligationsSearch").value);
     const status=$("doctorObligationsStatusFilter").value;
     const category=$("doctorObligationsTypeFilter").value;
     return state.rows.filter(item =>
+      (ignoreTopic || !topic || subjects(item).includes(topic)) &&
       (!status || item.status===status) &&
       (!category || categoryKey(item)===category) &&
       (!q || fold(item.patient_name+" "+item.description+" "+label(item)).includes(q)));
@@ -118,7 +124,10 @@
     if(state.grouping!=="patient")
       primary.append(node("span","doctor-obligation-patient",item.patient_name));
     const secondary=node("span","doctor-obligation-meta");
-    secondary.append(node("span","",label(item)+" · "+statuses[item.status]));
+    secondary.append(node("span","desk-tag",subjects(item).join(" · ")),node("span","",label(item)+" · "+statuses[item.status]));
+    if(iso(item.source_date))secondary.append(node("span","","Επίσκεψη "+dateText(item.source_date)));
+    if(item.checkpoints?.next_checkpoint?.question)
+      primary.append(node("small","desk-next",item.checkpoints.next_checkpoint.question));
     const mail=Array.isArray(item.mail_followthrough)?
       item.mail_followthrough.find(m=>m&&typeof m.item_id==="string"&&
         /^[1-9][0-9]{0,18}-[1-9][0-9]{0,18}$/.test(m.item_id)):null;
@@ -166,6 +175,11 @@
     if(!state.active)return;
     const root=$("doctorObligationsRows");
     root.replaceChildren();
+    const candidates=rowsToShow(true);
+    const groups=new Map();
+    for(const item of candidates)for(const group of subjects(item))groups.set(group,(groups.get(group)||0)+1);
+    if(!groups.has(topic))topic="";
+    window.CockpitDesk?.filters($("deskTaskTypes"),[["",candidates.length],...Array.from(groups).sort(([a],[b])=>localeName(a,b))],topic,value=>{topic=value;render();});
     const visible=rowsToShow();
     $("doctorObligationsShown").textContent=String(visible.length)+" από "+state.rows.length+
       " εγγραφές της τρέχουσας προβολής";
@@ -291,6 +305,14 @@
       "doctor-obligation-dialog-close")
       .setAttribute("aria-label","Κλείσιμο υποχρέωσης");
     header.append(identity,headActions);dialog.append(header);
+    if(item.checkpoints?.steps?.length){
+      const progress=node("div","desk-progress");
+      for(const step of item.checkpoints.steps){
+        progress.append(node("p","",step.state==="confirmed"?"✓ "+step.meaning:
+          (step.state==="not_yet"?"Όχι ακόμη · ":"Προς έλεγχο · ")+step.question));
+      }
+      dialog.append(progress);
+    }
     const details=node("div","doctor-obligation-dialog-context");
     details.append(node("span","",label(item)+" · "+statuses[item.status]));
     details.append(node("span","",iso(item.review_date)?
@@ -452,6 +474,7 @@
   });
 
   function resetContents() {
+    topic="";$("deskTaskTypes")?.replaceChildren();
     state.rows=[];
     $("doctorObligationsRows").replaceChildren();
     $("doctorObligationsState").textContent="";
@@ -540,7 +563,7 @@
   }
   function open(onItem,focusPendingId=null) {
     state.active=true;
-    state.openPending=onItem;
+    topic="";state.openPending=onItem;
     state.focusPending=typeof focusPendingId==="string"&&focusPendingId.length<=120?focusPendingId:null;
     closeDialog();
     resetFeedback();

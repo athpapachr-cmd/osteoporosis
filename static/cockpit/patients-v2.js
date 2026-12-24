@@ -173,6 +173,10 @@
     paint();
   }
   let desired;
+  window.CockpitDeskTasks=id=>{
+    if(!id||busy||window.CockpitStaffRole==='secretary'||window.CockpitStoredChart?.canLeave?.()===false)return;
+    desired='todo';window.CockpitStoredChart.open(id);
+  };
   function clear(){
     epoch++;load++;controller.abort();controller=new AbortController();
     liveChart=null;busy=false;
@@ -340,7 +344,7 @@
         field('text',kind==='review'?'Τι πήγε καλά και τι θα άλλαζα':label,prefix?'':init.text||'').maxLength=2000-prefix.length;
         if(kind==='task'){
           field('day','Ημερομηνία ελέγχου',day(),'date');
-          field('waiting','Αναμονή από','',['','Ασθενής','Κέντρο','Γραμματεία','Συνάδελφος'],false);
+          field('waiting','Αναμονή από',init.waiting||'',['','Ασθενής','Κέντρο','Γραμματεία','Συνάδελφος'],false);
         }
       }
       const submit=el('button','pv-primary','Αποθήκευση');submit.type='submit';
@@ -384,6 +388,8 @@
     const outstanding=()=>events('task').filter(t=>!events('done').some(x=>x.source===t.id));
     function tasks(){
       return card('Εκκρεμότητες',state?button('＋ Προσωπική εργασία',()=>edit('task','Εργασία φακέλου')):null,
+        state?button('Κλήση για ραντεβού',()=>edit('task','Αναμονή από Γραμματεία · Χωρίς αυτόματη κλήση',
+          {waiting:'Γραμματεία',text:'Τηλεφωνική επικοινωνία για ραντεβού επανεξέτασης'})):null,
         ...data.pending.filter(active).map(t=>div('pv-line',button(t.description,()=>ui.pending(t),'pv-link'),hint([labels[t.status],fmt(t.review_date)].filter(Boolean).join(' · ')))),
         ...outstanding().map(x=>div('pv-line',strong(x.text),hint((x.waiting||'Δική μου ενέργεια')+' · '+fmt(x.day)),button('Ολοκλήρωση',()=>save({kind:'done',source:x.id})))),
         !outstanding().length&&!data.pending.some(active)?hint(state?'Καμία ενεργή εργασία.':'Φόρτωση συμπληρωματικών εργασιών…'):null);

@@ -1198,7 +1198,8 @@ def browser_suite(width, screenshot_name):
         }"""), "shared toolbar overflows the viewport or is not sticky"
         page.locator("#ceGlobalShortcuts").click()
         expect(page.locator("#ceGlobalShortcutsPanel")).to_be_visible()
-        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 16
+        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 17
+        assert page.locator('#ceGlobalShortcutsPanel a[href="/static/cockpit/?view=secretary"]').count() == 1
         for destination in ("calls", "notion"):
             href = f"/static/cockpit/?view={destination}"
             assert page.locator(f'#ceGlobalShortcutsPanel a[href="{href}"]').count() == 1

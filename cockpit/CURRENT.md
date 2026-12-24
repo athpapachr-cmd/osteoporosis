@@ -1,3 +1,13 @@
+## Clinic day · implementation tested · R2 candidate
+
+Branch codex/clinic-day-20261224 on ee8e7e723be0b9928bf207f07752444ba646a046. R2 because existing protected clinical data, identity and workflow entry points are presented together. Pre-code review 402acac PASS. Implementation uses authenticated current sources, a bounded mail preview, loaded-page topic hints, signed-visit lookup from mail or a call and a doctor-only worklist for chart tasks marked as waiting on reception. No patient inferred or stored from a message. The telephone action opens the device dialer only for a current pending request. It does not book, deliver a task to Voice, or confirm contact.
+
+Local 72 passed including isolated SQLite/PostgreSQL inbox and synthetic browser coverage, five JS suites and the separate doctor-shell Chromium smoke passed. No live patient access or external contact. Next independent implementation review and hosted checks. Hold production pending PO decision about the missing automatic appointment caller. No additional Voice authority claimed.
+
+## Clinic day · R2 design review passed
+
+Independent design review of 402acac passed for Cockpit only. Display Γραμματεία as waiting, not delivery, no dialing from registry. Bound peek to four clinical/review headers with All access. Check current caller on click. Next implement, test and review the exact candidate.
+
 ## Clinic day v2 · Cockpit implementation scope
 
 2026-12-24 · Base ee8e7e723be0b9928bf207f07752444ba646a046, live #338. Writer codex/clinic-day-20261224 owns static/cockpit Day, doctor navigation, mailbox, visit obligations, secretary worklist and directly related tests/records. PO approved prototype v2 for real data subject to final checks. Scope below covers Cockpit only. No simulated clinical/provider success. The separate Voice service has no established Cockpit outbound appointment dispatch contract. Release of a reduced phone scope awaits the clinician's decision.
