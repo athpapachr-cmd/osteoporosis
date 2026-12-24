@@ -1198,7 +1198,7 @@ def browser_suite(width, screenshot_name):
         }"""), "shared toolbar overflows the viewport or is not sticky"
         page.locator("#ceGlobalShortcuts").click()
         expect(page.locator("#ceGlobalShortcutsPanel")).to_be_visible()
-        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 12
+        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 14
         assert page.locator('#ceGlobalShortcutsPanel a[href="/static/cockpit/patient-requests/"]').count() == 1
         assert page.locator("#ceGlobalShortcutsPanel a[href=\"/static/cockpit/#icloud-mail\"]").count() == 1
         assert page.locator("#ceGlobalShortcutsPanel a[href=\"/static/cockpit/#office-cases\"]").count() == 1

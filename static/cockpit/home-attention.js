@@ -133,6 +133,7 @@
     return days < 0 ? label + " " + pretty(date) : label + " · " + days + " ημ.";
   }
   function draw() {
+    if (window.CockpitDay) return window.CockpitDay.update(state);
     const active = document.activeElement, previousFocus = active ? focusKeys.get(active) : null;
     const wasInside = Boolean(active && typeof root.contains === "function" && root.contains(active));
     focusTargets = new Map();
@@ -310,6 +311,7 @@
       const active = d.items.filter(x => ["open", "awaiting_patient", "awaiting_result"].includes(x.status));
       return {items: active, actionsAvailable: active.every(x => typeof x.patient_id === "string" && !!x.patient_id.trim() && !!x.pending_id.trim())};
     }, epoch, load);
+    if (window.CockpitDay) return;
     void loadSource("calls", "/clinical/reception-calls/requests?count_only=true", d => {
       if (!d || d.source !== "reception_requests" ||
           !["known_reception_requests", "ambiguous_identity"].includes(d.coverage) ||

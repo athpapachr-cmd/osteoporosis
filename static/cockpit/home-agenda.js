@@ -101,9 +101,13 @@
     const rawId=String(r.appointment_id||"");const id=rawId.startsWith("cal.com:")?rawId:"cal.com:"+rawId;
     if(style==="tomorrow" && prep.day===dayKey(item.start) && prep.results.has(id))body.append(el("span","hg-why",prep.results.get(id)));
     const why=cleanReason(r.reason,rawName); if(why) {const line=el("span","hg-why",why);line.title=String(r.reason);body.append(line);}
+    if (style==="next" && window.CockpitDay) {
+      body.prepend(el("small","cd-kicker","Επόμενη επίσκεψη"));
+      body.append(el("span","cd-brief","Προετοιμασία και φάκελος  →"));
+    }
     b.append(el("span","hg-time",clock(item.start)),body,el("span","hg-right",clinic(r.clinic) || "›"));return b;
   }
-  function clear(preserveFocus=false){stopPreparation();prep.results.clear();state.generation++;tomorrowGeneration++;state.rows=null;state.day=null;state.checked=0;state.tomorrow=null;state.surgery=null;if(!preserveFocus){state.pastOpen=false;state.tomorrowOpen=false;state.showTomorrow=false;pendingFocus=null;}}
+  function clear(preserveFocus=false){window.CockpitDay?.agenda(null);stopPreparation();prep.results.clear();state.generation++;tomorrowGeneration++;state.rows=null;state.day=null;state.checked=0;state.tomorrow=null;state.surgery=null;if(!preserveFocus){state.pastOpen=false;state.tomorrowOpen=false;state.showTomorrow=false;pendingFocus=null;}}
   function prepareReload(){
     const active=document.activeElement;
     if (!active || !root.contains(active)) {pendingFocus=null;return false;}
@@ -152,6 +156,7 @@
     if(!state.rows)return;
     const active=document.activeElement, previous=active?focusKeys.get(active):null, inside=!!(active&&root.contains(active));targets=new Map();
     const priorScroll=root.querySelector(".hg-list")?.scrollTop||0, now=Date.now(), view=classify(state.rows,now);
+    window.CockpitDay?.agenda(state.rows.length);
     const wrap=el("div","hg-agenda"),heading=track(el("h3","hg-label","Ραντεβού με έναρξη σήμερα"),"heading");heading.tabIndex=-1;wrap.append(heading);
     if(view.past.length){const past=button(view.past.length+" περασμένα ραντεβού", "hg-more",()=>{state.pastOpen=!state.pastOpen;draw();},"past");past.setAttribute("aria-expanded",String(state.pastOpen));wrap.append(past);if(state.pastOpen)view.past.forEach(x=>wrap.append(row(x,"past")));}
     if(view.current.length){wrap.append(el("p","hg-label",view.current.length>1?"Τώρα · ταυτόχρονα ραντεβού":"Τώρα"));view.current.forEach(x=>wrap.append(row(x,"current")));}
@@ -187,5 +192,5 @@
   window.addEventListener("cockpit:surgery-counts",e=>{if(state.rows){state.surgery=validSurgery(e.detail)?e.detail:null;if(state.tomorrow)draw();}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});window.addEventListener("focus",tick);
   window.setInterval(tick,30000);
-  window.CockpitHomeAgenda={render,clear,prepareReload,markLoading,failure,classify,tomorrowRange,cleanReason};
+  window.CockpitHomeAgenda={midnight,render,clear,prepareReload,markLoading,failure,classify,tomorrowRange,cleanReason};
 })();
