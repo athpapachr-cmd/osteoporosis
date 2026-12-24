@@ -1,26 +1,14 @@
-## 24 December 2026 · Approved patient workbench under integration
+## 24 December 2026 · Patients and unified chart installed · release closed
 
-[Scope](PATIENTS_V2.md) based on 7b93dd5. Independent pre-code R2 PASS. Validate local day, unique UID and clinician chart reference, actor and ownership under lock, exact replay, revision and async isolation. Local synthetic coverage passed (84 affected regressions and 3 registry/ownership/desktop and mobile scenarios, mocked AI and schedule). Independent exact-code and hosted checks precede installation.
+[Cockpit #335](https://github.com/athpapachr-cmd/osteoporosis/pull/335) is live at `d60e25d92ca382999b15503a218821a7ce11b31e` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmdmb942hec73e94q3g) since 08:44:55 UTC. [#336](https://github.com/athpapachr-cmd/osteoporosis/pull/336) records the one-time provisioning. The temporary network rule was removed and the four prior rules were verified after reload.
 
-[Cockpit #335](https://github.com/athpapachr-cmd/osteoporosis/pull/335) opened at 605ec982a5b1d03f301ffcc5651ab80251b0019e. Independent implementation review and hosted checks pending. Not installed.
+[Approved scope](PATIENTS_V2.md). Independent R2 design and implementation closure passed, including the fix preserving the chart when cancelling patient selection. Synthetic checks covered the registry, clinical ownership, chart, AI selection with a mock provider and responsive navigation. All 22 hosted checks passed on #335 head `15e634d4c2982339186aa28a31d4ce3fbeed2a7f`. The checked merge tree is `57c609572f415185edacfaedb9cf4cdf2eb43ffa`.
 
-HOLD on 605ec98. Independent R2 found opening and dismissing New patient invalidated the active chart generation. Hosted browser checks still expect 14 navigation links after adding two dedicated destinations. Correct the read invalidation and verify both destinations and the preserved AI action before release.
+Initial rollout `dep-dcmd2pq9lscs73f1ghpg` failed at startup because the application cannot create tables. Independent migration review, isolated restricted-role PostgreSQL 18.7 checks and all nine hosted checks passed on #336, merged at `acec9bb89a71de810c32806942f4a9baea20e757`. The authorized [operator transaction](migrations/20261224_patients_v2_aiven.sql) combined the two timeout settings into one transaction-local set_config query to fit the Aiven ten-statement limit. Preflight and independent post-commit verification passed for the empty chart entries table, primary and unique keys, index and SELECT/INSERT only for the existing runtime role. No schema CREATE grant or changes to existing clinical records. No rerun needed.
 
-Correction tested locally. Cancel only an unresolved chart selection. The authenticated patient flow now opens and closes New patient before generating a suggestion. The shared menu contains its existing links plus the calls and Notion destinations, verified with their exact paths and direct shortcuts at 1280, 680 and 390 px. Awaiting R2 closure and repeat hosted checks.
+Seven served assets matched. Health returned 200. Anonymous registry, agenda and chart workspace returned 401. The signed-in registry rendered in Dia and ChatGPT, with both agenda days responding successfully. All seven filters were exercised in ChatGPT without horizontal page overflow. Dia switched today and tomorrow to appointment time order. No individual production chart opened, clinical edits or live AI calls during verification.
 
-Independent R2 delta and affected cumulative closure PASS for 15e634d4c2982339186aa28a31d4ce3fbeed2a7f. No outstanding material review finding. Await hosted checks on this same head.
-
-All 22 hosted checks passed on 15e634d4c2982339186aa28a31d4ce3fbeed2a7f including canonical impact, visit capture and the desktop/half-width/mobile navigation runs. Cleared for approved squash and automatic rollout.
-
-Squash d60e25d92ca382999b15503a218821a7ce11b31e merged to main. Automatic deployment pending verification.
-
-Verified the merged tree matches 57c609572f415185edacfaedb9cf4cdf2eb43ffa. Render started automatic deployment dep-dcmd2pq9lscs73f1ghpg on the merge commit. Installation evidence owned by codex/patients-v2-installed-20261224.
-
-HOLD. Render dep-dcmd2pq9lscs73f1ghpg update_failed at 08:03:39 UTC. Diagnose deployment events and startup before further release action.
-
-Startup failure confirmed as PostgreSQL insufficient privilege while creating clinical_chart_entries_v2. The previous 8ec6ad2 release remains live. Scoped correction: provision the empty table before retrying the same reviewed build, with SELECT and INSERT only for cockpit_app. No general CREATE or role changes, no existing data writes. Operator access not yet verified.
-
-Writer codex/patients-v2-provision-20261224. Bounded provisioning design R2 PASS. [Operator SQL](migrations/20261224_patients_v2_aiven.sql) tested in isolated PostgreSQL 18.7. Existing table rerun correctly aborted. Restricted role create_all, locked reads, append and registry PASS using synthetic data. Local server stopped. Previous deploy still live, health 200. No operator grant or network change in production.
+Dia initially showed a prolonged loading indicator. The registry subsequently rendered and responded to filters. A separate staff-session 503 and a keyboard handler error were observed in Dia. Neither was established as the cause. No authentication or shortcut settings changed. Next is clinician trial of the chart and optional saved Heidi review. No clinical pilot claimed.
 
 ## 24 December 2026 · Clinical day and common navigation installed
 
