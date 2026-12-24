@@ -665,6 +665,7 @@ def test_background_day_to_mail_and_selection(category_browser):
     expect(page.locator("#ceGlobalShortcutsPanel")).to_be_hidden()
     rows = page.locator("#doctorIcloudInboxRows")
     expect(rows).to_contain_text("Αποτελέσματα MRI")
+    expect(page.locator("#doctorIcloudInboxState")).to_contain_text("Ενημέρωση")
     assert page.evaluate("window.__sameDocument") and page.url.endswith("#icloud-mail")
     assert any("view=clinical&mode=sync" in u for _, u in requests)
     assert not any(u.endswith("/preferences") for _, u in requests)
@@ -697,6 +698,10 @@ def test_instant_list_before_provider_then_live_without_losing_edit(category_bro
     rows = page.locator("#doctorIcloudInboxRows")
     expect(status).to_contain_text("Έλεγχος για νέα email")
     expect(rows).not_to_contain_text("MRI arrival")
+    page.wait_for_function("typeof window.__releaseLive === 'function'")
+    count = source_counts(requests, fake)
+    page.evaluate("window.CockpitIcloudInbox.sync()")
+    assert source_counts(requests, fake) == count
     rows.get_by_text("Αποτελέσματα MRI", exact=False).click()
     draft = page.locator("#doctorIcloudInboxDetails .doctor-icloud-preferences select").first
     draft.select_option("administrative")

@@ -319,6 +319,7 @@
       "Οι αποθηκευμένες κατηγορίες δεν επιβεβαιώθηκαν. Προβάλλονται όλα τα email χωρίς φιλτράρισμα· οι αλλαγές δεν είναι διαθέσιμες.";
     rows();
   }
+  let liveTicket=null;
   async function load(focusId,force=false) {
     if (!state.active)return;
     if(secretaryIcloudSession() && !(await guardSecretarySession()))return;
@@ -340,6 +341,7 @@
     state.controller = controller;
     $("doctorIcloudInboxState").textContent = "Ανάγνωση προστατευμένων εισερχομένων iCloud…";
     $("doctorIcloudInboxShown").textContent="";
+    liveTicket=ticket;
     let sourceReturned=false,preview=null;
     const initialSelection=state.selection;
     if(triage&&!force&&!cursor&&!focusId){
@@ -423,6 +425,8 @@
         $("doctorIcloudInboxState").textContent=
           "Η ανανέωση απέτυχε. Εμφανίζεται παλαιότερη επιβεβαιωμένη λίστα (όχι τρέχουσα).";
       }else sourceError(error, $("doctorIcloudInboxState"));
+    }finally{
+      if(liveTicket===ticket)liveTicket=null;
     }
   }
   // The iCloud inbox is a source VIEWER, not a second clinical task engine.
@@ -935,7 +939,7 @@
     state.pageIndex===0&&state.listProjection?.available&&state.categoriesKnown&&
     !$("doctorIcloudInboxRows").contains(document.activeElement);
   async function sync(){
-    if(!triage||background||document.hidden||secretaryIcloudSession())return;
+    if(!triage||background||liveTicket===state.epoch||document.hidden||secretaryIcloudSession())return;
     if(state.active&&!state.listProjection&&!state.id)return;
     const controller=new AbortController();
     background=controller;

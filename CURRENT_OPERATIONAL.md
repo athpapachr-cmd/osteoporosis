@@ -1,3 +1,15 @@
+## Background inbox sync · #349 timing fix tested
+
+Only skip the automatic sync tick during a current foreground read. Explicit change of page and refresh remain available. 16/16 focused real Chromium tests passed against synthetic iCloud on both databases including the hosted failures, blocked live read and selection. Syntax, node UI and whitespace clean.
+
+## Background inbox sync · #349 hosted timing correction
+
+22/24 successful. Runs 51607248095 and 51607221121 observe provisional rows before the first live SEARCH or launch a second idle sync during the slower first scan. Keep the asynchronous display, explicitly await the live confirmation in the periodic-arrival test. Prevent overlapping idle scan on the same live list while it qualifies.
+
+## Background inbox sync · #349 open
+
+PR #349 head d8d9592b3febd957b845873de62ba3750c3eaeb1, tree 9ec19c0d44883fbf52317528fbf41fa6dafd9e4d, base c6fbcbf8895a803aa0da8589baefe6dd135e81d2. Only two checkpoints changed from R2 approved code.
+
 ## Background inbox sync · R2 closure PASS
 
 Independent review PASS d8c64991. P2 resolved, COMPLETE_FOR_DECLARED_SCOPE. No additional findings. Authorised release after final hosted checks, verify first rows and live revalidation separately.
