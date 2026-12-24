@@ -303,6 +303,7 @@
       state.view==="checked"?"Ελεγμένα στο Cockpit":
       state.view==="administrative"?"Οργάνωση και λοιπά":"Όλα προς το email του ιατρείου"));
   }
+  const sameMailbox=(a,b)=>a&&b&&a.mailbox_key===b.mailbox_key&&a.uidvalidity===b.uidvalidity;
   function presentList(data,cursor){
     if(data.triage?.available===false){state.view="all";updateViews();}
     if(cursor===null && (!triage||data.triage?.available)){state.latest=data;state.latestAt=Date.now();}
@@ -338,7 +339,26 @@
     const controller = new AbortController();
     state.controller = controller;
     $("doctorIcloudInboxState").textContent = "Ανάγνωση προστατευμένων εισερχομένων iCloud…";
-    let sourceReturned=false;
+    $("doctorIcloudInboxShown").textContent="";
+    let sourceReturned=false,preview=null;
+    const initialSelection=state.selection;
+    if(triage&&!force&&!cursor&&!focusId){
+      // A separate authenticated read returns only the previous successful scan.
+      // It never qualifies a message or supersedes the live response.
+      void api("/recent?view="+state.view,controller.signal).then(data=>{
+        if(sourceReturned||!current(ticket)||state.selection!==initialSelection||!data?.available||
+           !Number.isSafeInteger(data.captured_at)||listContractCode(data)||!data.items.length||
+           !triage.accept(data.triage))return;
+        preview=data.triage;
+        presentList(data,null);
+        const stamp=new Date(data.captured_at*1000).toLocaleTimeString("el-GR");
+        $("doctorIcloudInboxState").textContent="Λίστα στις "+stamp+" · Έλεγχος για νέα email στο iCloud…";
+      }).catch(error=>{
+        if(!sourceReturned&&current(ticket)&&(error.status===401||error.status===403)){
+          clear(true);sourceError(error,$("doctorIcloudInboxState"));
+        }
+      });
+    }
     try {
       const status=await fetch("/clinical/status",{credentials:"same-origin",cache:"no-store",signal:controller.signal});
       if(!status.ok)throw {status:status.status};
@@ -353,6 +373,24 @@
       if (!current(ticket)) return;
       const invalid=listContractCode(data);
       if(invalid){const err=new Error("Invalid list contract");err.clientCode=invalid;throw err;}
+      if(preview){
+        if(!sameMailbox(preview,data.triage)){
+          clear(true);
+          $("doctorIcloudInboxState").textContent="Η θυρίδα άλλαξε. Επίλεξε Ανανέωση.";
+          return;
+        }
+        // A selection, edit or clinician decision while the provider was
+        // responding owns its detail pane and revision. Never replay over it.
+        if(state.selection!==initialSelection||state.updatingId||state.manager||state.listProjection!==preview){
+          if(state.listProjection===preview&&triage.same(preview,data.triage)&&triage.accept(data.triage)&&
+             !state.updatingId&&!state.manager&&(!state.id||data.items.some(x=>x.id===state.id))){
+            presentList(data,null);
+          }else if(state.listProjection===preview){
+            $("doctorIcloudInboxState").textContent="Η λίστα ενδέχεται να άλλαξε. Επίλεξε Ανανέωση όταν τελειώσεις.";
+          }
+          return;
+        }
+      }
       // The list already reselects INBOX and reads the current preferences.
       // Independently confirm a changed mailbox before accepting a new epoch.
       if(triage && data.triage?.available && !triage.accept(data.triage)){
@@ -370,6 +408,10 @@
       if(error?.status===401||error?.status===403){
         clear(true);
         sourceError(error, $("doctorIcloudInboxState"));
+        return;
+      }
+      if(preview&&state.selection!==initialSelection&&error.status!==409){
+        $("doctorIcloudInboxState").textContent="Η ανανέωση απέτυχε. Η λίστα μπορεί να έχει αλλάξει.";
         return;
       }
       clear();
@@ -647,6 +689,7 @@
     if(!state.active||view.hidden)return; // Never fetch after closing.
     const ticket = state.epoch;
     const selected = ++state.selection;
+    const selectedList=state.listProjection;
     state.id = id;state.detail=null;state.updatingId=null;state.manager=false;
     rows();
     const details = $("doctorIcloudInboxDetails");
@@ -657,6 +700,11 @@
       const data = await api("/items/" + encodeURIComponent(id), state.controller?.signal);
       if (!current(ticket) || selected !== state.selection || state.id !== id) return;
       if (!validDetail(data,id))throw Error("Invalid message");
+      if(triage&&selectedList&&!sameMailbox(selectedList,data.triage)){
+        clear(true);
+        $("doctorIcloudInboxState").textContent="Η θυρίδα άλλαξε. Επίλεξε Ανανέωση.";
+        return;
+      }
       if(triage && data.triage?.available && !triage.accept(data.triage))throw {status:409};
       state.items=state.items.map(item=>item.id===id?{...data.item,body:undefined,attachments:undefined}:item);
       rows();renderMessage(data,ticket,selected);

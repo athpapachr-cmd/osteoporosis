@@ -1,3 +1,11 @@
+## Background inbox sync · immediate display implementation tested
+
+177 applicable local checks passed cumulatively. One SQLite-specific condition inapplicable to PostgreSQL. Initial run 173 passed, 4 new delay checks failed because delay hooks were in a different fixture. Moved hooks into the correct harness and 12/12 affected Chromium cases passed on mobile and desktop with both stores. All six JS suites passed. Synthetic only, includes delayed live list, delayed snapshot, selection and pending edit retention, current preference changes, scope changes, expiry and no waiting behind sync lock. Next independent R2 review.
+
+## Background inbox sync · immediate display R2 pre-code PASS
+
+4561ef5a approved. Non-blocking, epoch-checked temporary list, expiry 120 seconds. Distinguish time to usable rows and source confirmation.
+
 ## Background inbox sync · bounded follow-up design
 
 Continue on codex/icloud-immediate-list-20261224 from #348 c6fbcbf8895a803aa0da8589baefe6dd135e81d2. Measured 4.2–6.4 seconds even after repeated opens. Same goal and installation authority. R2 refinement. Reuse the same 80-header RAM budget, retain the successful first search's UID windows alongside their facts, never previously rendered replies. A separate protected no-store /recent read provides a provisional list only within 120s of source capture, under identical enabled settings and last verified mailbox epoch, reprojected with current database preferences. A missing, incomplete, unqualified or expired snapshot falls through to normal live loading. Keep a single published immutable snapshot while updating. Purge on failures, epoch change or expiry.

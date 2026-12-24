@@ -25,7 +25,7 @@ assert.match(ui, /IMAP_FLAGS_FETCH_FAILED/);
 assert.match(ui, /function emptySelection\(\)/);
 assert.match(ui, /Η προβολή δεν αλλάζει την κατάστασή του στο iCloud/);
 assert.match(html, /clinical-inbox\.css\?v=icloud-triage-20261031/);
-assert.match(html, /icloud-inbox\.js\?v=sync1/);
+assert.match(html, /icloud-inbox\.js\?v=sync2/);
 assert.match(ui, /Δεν έχει επιβεβαιωθεί/);
 assert.doesNotMatch(ui, /Ο IMAP server απέρριψε τη σύνδεση|Ο IMAP server δεν επέτρεψε άνοιγμα/);
 assert.match(ui, /IMAP_HEADER_FETCH_FAILED/);
