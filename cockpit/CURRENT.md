@@ -1,10 +1,14 @@
-## 24 December 2026 · Clinical day and common navigation · implementation
+## 24 December 2026 · Clinical day and common navigation installed
 
 Owner branch `codex/clinical-day-v2-20261212`, base `6d49a843efe074eadeb1349ea8e0eb0e4b213f3d`. The clinician approved the second prototype, protected production integration, automatic rechecks and installation after final checks. R2 independent design review passed against the existing calendar agenda, Reception queue, contextual checks and separate completion receipts. No new schema, authentication, provider write or clinical lifecycle. Existing Pending, visit brief, RF, surgery, report, mail and standalone request owners stay in place.
 
 The day reads the independent booking and communication sources on entry, periodically while visible, on return and on request. For a disappearing alert observed on this page, compare original booking IDs with the protected full Cyprus-day agenda. A failed read or no remaining original slots needs attention. Only explicit item actions can write to Reception. A retry is a browser-local reminder on this device with only a request digest and time, active while the day view is open. It cannot change a record or send a notification. No patient data in tests or artifacts.
 
-Local verification covered 124 Python cases, the existing Node flows and the real home, agenda, requests and Doctor Shell assets in Chromium with synthetic fixtures. Release requires independent exact-code review, hosted checks and deployment verification. No authenticated production actions in validation.
+Local verification covered 124 Python cases, the existing Node flows and the real home, agenda, requests and Doctor Shell assets in Chromium with synthetic fixtures. The supplementary Heidi browser test passed with the declared cryptography dependency in an isolated path. Independent R2 review found a stale resolution after a subsequent change or failed read. The correction at `e75b99d` and restored direct entries at `7a531ffd8c2a890fe8f8d815a673ce166a13ac8f` passed independent review. All 13 hosted checks passed on that final head.
+
+[Cockpit #333](https://github.com/athpapachr-cmd/osteoporosis/pull/333) squash `8ec6ad240d739b015277280dfd6ef4ba367284a5` matches checked tree `691e9e30b00476bf220f1b041552a04eca242105`. [Render dep-dcmbtjp7lnhs73ctk890](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmbtjp7lnhs73ctk890) went live on that commit at 08:44 Cyprus time. All eight served files matched, health returned 200 and five protected reads returned 401 anonymously.
+
+Authenticated read-only verification in Dia showed the live day agenda and task controls. The shared day workspace showed completed request and agenda checks at 08:47 on the patients entry. Booking changes and reply actions were tested with synthetic fixtures only. No production booking, request or patient record was modified in verification. The release writer is closed.
 
 ## 12 December 2026 · Standalone patient requests page installed
 
