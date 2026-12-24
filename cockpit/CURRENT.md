@@ -8,6 +8,20 @@ HOLD on 605ec98. Independent R2 found opening and dismissing New patient invalid
 
 Correction tested locally. Cancel only an unresolved chart selection. The authenticated patient flow now opens and closes New patient before generating a suggestion. The shared menu contains its existing links plus the calls and Notion destinations, verified with their exact paths and direct shortcuts at 1280, 680 and 390 px. Awaiting R2 closure and repeat hosted checks.
 
+Independent R2 delta and affected cumulative closure PASS for 15e634d4c2982339186aa28a31d4ce3fbeed2a7f. No outstanding material review finding. Await hosted checks on this same head.
+
+All 22 hosted checks passed on 15e634d4c2982339186aa28a31d4ce3fbeed2a7f including canonical impact, visit capture and the desktop/half-width/mobile navigation runs. Cleared for approved squash and automatic rollout.
+
+Squash d60e25d92ca382999b15503a218821a7ce11b31e merged to main. Automatic deployment pending verification.
+
+Verified the merged tree matches 57c609572f415185edacfaedb9cf4cdf2eb43ffa. Render started automatic deployment dep-dcmd2pq9lscs73f1ghpg on the merge commit. Installation evidence owned by codex/patients-v2-installed-20261224.
+
+HOLD. Render dep-dcmd2pq9lscs73f1ghpg update_failed at 08:03:39 UTC. Diagnose deployment events and startup before further release action.
+
+Startup failure confirmed as PostgreSQL insufficient privilege while creating clinical_chart_entries_v2. The previous 8ec6ad2 release remains live. Scoped correction: provision the empty table before retrying the same reviewed build, with SELECT and INSERT only for cockpit_app. No general CREATE or role changes, no existing data writes. Operator access not yet verified.
+
+Writer codex/patients-v2-provision-20261224. Bounded provisioning design R2 PASS. [Operator SQL](migrations/20261224_patients_v2_aiven.sql) tested in isolated PostgreSQL 18.7. Existing table rerun correctly aborted. Restricted role create_all, locked reads, append and registry PASS using synthetic data. Local server stopped. Previous deploy still live, health 200. No operator grant or network change in production.
+
 ## 24 December 2026 · Clinical day and common navigation installed
 
 Owner branch `codex/clinical-day-v2-20261212`, base `6d49a843efe074eadeb1349ea8e0eb0e4b213f3d`. The clinician approved the second prototype, protected production integration, automatic rechecks and installation after final checks. R2 independent design review passed against the existing calendar agenda, Reception queue, contextual checks and separate completion receipts. No new schema, authentication, provider write or clinical lifecycle. Existing Pending, visit brief, RF, surgery, report, mail and standalone request owners stay in place.

@@ -1,6 +1,6 @@
-## Patients v2 · 24 December 2026 · scoped writer
+## Patients v2 · 24 December 2026 · activation pending
 
-Clinician approved the second prototype, protected integration and installation after final checks. Sole writer `codex/patients-v2-20261224` at base `7b93dd5` for [Patients v2](cockpit/PATIENTS_V2.md), its UI, protected clinical adapters and verification. Independent R2 design passed. Local implementation tested. Independent fidelity and hosted checks precede release. No Reception or external service changes.
+Scoped writer codex/patients-v2-provision-20261224. [Cockpit status](cockpit/CURRENT.md) records #335 R2 and checks passed, merge d60e25d and failed activation because application schema CREATE is denied. 8ec6ad2 remains live. Verify and apply the one empty table as administrator with only SELECT/INSERT for the existing runtime role, then retry and verify installation. No schema privileges or existing clinical records to change.
 
 ## 11 December 2026 · Patient request attention and calendar review installed
 
