@@ -1,3 +1,7 @@
+## Quiet Day and iCloud review · release authorised
+
+Owner now requests installation and verification with real data. Release writer codex/quiet-day-mail-20261224 limited to the reviewed Day and mail changes. Main 2eb5636f, live 69709778, no competing release. R2-closed code 308258dc, subsequent changes restricted to checkpoints. Exact head checks, squash and verify Render auto-deploy. Verify with aggregate-only authenticated observations where available, no unsolicited changes to patient records, real review decisions or iCloud flags.
+
 ## Quiet Day and iCloud review · local ready, release not requested
 
 R2 closure PASS 308258dcb2898d0d4a672751d822d5a78d9cfa86, tree 0f10d7c501abf613e1f2e3a0039c1ae7573845fd. P2 closed and cumulative review complete. No material findings outstanding. Local branch codex/quiet-day-mail-20261224 only. No PR, push, merge, deployment, live patient or mailbox access. Release requires owner instruction. Local implementation complete, writer released.
