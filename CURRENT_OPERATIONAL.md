@@ -1,3 +1,7 @@
+## Quiet Day and iCloud review · local ready, release not requested
+
+R2 closure PASS 308258dcb2898d0d4a672751d822d5a78d9cfa86, tree 0f10d7c501abf613e1f2e3a0039c1ae7573845fd. P2 closed and cumulative review complete. No material findings outstanding. Local branch codex/quiet-day-mail-20261224 only. No PR, push, merge, deployment, live patient or mailbox access. Release requires owner instruction. Local implementation complete, writer released.
+
 ## Quiet Day and iCloud review · corrected local candidate tested
 
 P2 correction relative to b5a5069f only in selected mail attachment response and regression test. Apply existing viewer cap (60) and download index (0–100), prioritise existing attachments over unnamed inline additions. Count omissions. Synthetic 60 inline icons plus PDF retained body, 12 previews and exact downloadable PDF. 107 targeted mail and browser checks passed, four unrelated category cases deselected after earlier pass. Cumulative independent closure pending. No production changes.
