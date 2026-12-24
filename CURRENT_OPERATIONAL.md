@@ -1,6 +1,8 @@
-## Patients v2 · 24 December 2026 · activation pending
+## Patients and unified chart · 24 December 2026 · live, release writer closed
 
-Scoped writer codex/patients-v2-provision-20261224. [Cockpit status](cockpit/CURRENT.md) records #335 R2 and checks passed, merge d60e25d and failed activation because application schema CREATE is denied. 8ec6ad2 remains live. Verify and apply the one empty table as administrator with only SELECT/INSERT for the existing runtime role, then retry and verify installation. No schema privileges or existing clinical records to change.
+[Cockpit #335](https://github.com/athpapachr-cmd/osteoporosis/pull/335) is live at `d60e25d92ca382999b15503a218821a7ce11b31e` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmdmb942hec73e94q3g) since 08:44:55 UTC. [#336](https://github.com/athpapachr-cmd/osteoporosis/pull/336) records the one-time provisioning. The temporary network rule was removed and the four prior rules were verified after reload.
+
+Seven served assets matched. Health returned 200. Anonymous registry, agenda and chart workspace returned 401. The signed-in registry rendered in Dia and ChatGPT, with both agenda days responding successfully. All seven filters were exercised in ChatGPT without horizontal page overflow. Dia switched today and tomorrow to appointment time order. No individual production chart opened, clinical edits or live AI calls during verification. See [Cockpit status](cockpit/CURRENT.md) for limitations and the clinician trial. No pending deployment step.
 
 ## 11 December 2026 · Patient request attention and calendar review installed
 
