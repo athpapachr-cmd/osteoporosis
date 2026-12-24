@@ -1,3 +1,7 @@
+## Background inbox sync · R2 implementation PASS
+
+Independent R2 post-code PASS at 519c8caf438dc02ce41b6c7f71651353f53b0337 vs 1ea7cf58, COMPLETE_FOR_DECLARED_SCOPE, no material findings. Candidate ready for hosted checks. Owner authorised squash, automatic deployment and read-only production verification after passing checks. Main f272c528 and Render #346 revalidated.
+
 ## Background inbox sync · local implementation verified
 
 Temporary authenticated header sync, real Day navigation and safe idle-list update every 90 seconds while visible. R2 pre-code PASS at 1ea7cf58. Local synthetic IMAP and actual Chromium / SQLite / isolated PostgreSQL, 171 applicable checks passed cumulatively. One SQLite-specific condition inapplicable on PostgreSQL. First run 169 passed and 2 mobile failures. Corrected the mobile menu path, all four Day→Inbox cases passed on rerun. Six JS suites and independent browser shell smoke passed. Next independent R2 implementation review, hosted checks, deploy and read-only real timings.
