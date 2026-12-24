@@ -1,32 +1,10 @@
-## Quiet Day and iCloud review · release authorised
+## 24 December 2026 · Day startup and in-place mail review · live
 
-Owner now requests installation and verification with real data. Release writer codex/quiet-day-mail-20261224 limited to the reviewed Day and mail changes. Main 2eb5636f, live 69709778, no competing release. R2-closed code 308258dc, subsequent changes restricted to checkpoints. Exact head checks, squash and verify Render auto-deploy. Verify with aggregate-only authenticated observations where available, no unsolicited changes to patient records, real review decisions or iCloud flags.
+[Cockpit #346](https://github.com/athpapachr-cmd/osteoporosis/pull/346) merged at `bda979a34255f29a7297c43ddc83074c834e1a05` and deployed via [Render dep-dcmiaaa9lscs73f97uq0](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmiaaa9lscs73f97uq0) at 2026-12-24T14:00:32.838086Z. Owner authorised installation and real-data verification. R2 design 0ef93502, closure 308258dc after bounding inline icons while preserving downloads. Only release records changed before the final head d3028dc912db077b6add0c7f0376880accb039fe. All 24 hosted checks passed. Merged tree 1980c031ea170151e2a877cf2b2e83ba4a14c70a matched.
 
-## Quiet Day and iCloud review · local ready, release not requested
+Day suppresses the retired shell and its hidden recents read during normal startup. In-place local check and restore use confirmed consecutive revisions, preserve explicit next selection, and retain source refresh on remote or uncertain membership changes. Selected mail alone can show embedded JPEG, PNG and WebP previews within the shared size and count limits. No remote images or changes to iCloud, patient records, permissions or schema.
 
-R2 closure PASS 308258dcb2898d0d4a672751d822d5a78d9cfa86, tree 0f10d7c501abf613e1f2e3a0039c1ae7573845fd. P2 closed and cumulative review complete. No material findings outstanding. Local branch codex/quiet-day-mail-20261224 only. No PR, push, merge, deployment, live patient or mailbox access. Release requires owner instruction. Local implementation complete, writer released.
-
-## Quiet Day and iCloud review · corrected local candidate tested
-
-P2 correction relative to b5a5069f only in selected mail attachment response and regression test. Apply existing viewer cap (60) and download index (0–100), prioritise existing attachments over unnamed inline additions. Count omissions. Synthetic 60 inline icons plus PDF retained body, 12 previews and exact downloadable PDF. 107 targeted mail and browser checks passed, four unrelated category cases deselected after earlier pass. Cumulative independent closure pending. No production changes.
-
-## Quiet Day and iCloud review · R2 P2 at b5a5069f
-
-Independent post-code review identified one reachable regression. The viewer rejects details above 60 entries. Newly visible unnamed inline images can push an existing email over that limit. Keep the bounded viewer contract, prioritise previous downloads, report omissions, verify a mixed message with 60 inline icons and a PDF and request delta plus cumulative closure. Local only.
-
-## Quiet Day and iCloud review · local candidate tested
-
-Ready for bounded R2 fidelity review against 0ef93502. Deferred start now suppresses retired chrome and hidden Day recents, with a neutral retry. Delaying Day 4.2s exposed an agenda rendered before Day initialized. Redraw already loaded rows on readiness for the preparation shortcut. Confirmed consecutive local check and restore apply to loaded rows, with an explicit next selection held until success. Unconfirmed save retains selection. Detail-only attached/inline JPEG, PNG and WebP previews share an 8 MiB / 12-image budget. No remote content or iCloud mutation. Synthetic local checks only: 177 passed on applicable SQLite/PostgreSQL and browser suites, one SQLite-specific test inapplicable on PostgreSQL. Seven JS scripts, syntax and diff checks passed. Standalone legacy Chromium desktop, half-width and mobile smoke passed before the final queue addition, covered separately in connected browser checks. No live performance claim or production access. Local only, no publication or release.
-
-## Quiet Day and iCloud review · R2 design PASS
-
-0ef93502 vs 2eb5636f. Restrict previews to selected message. No retired home after delayed startup. Local consecutive confirmation only. Restore does not establish iCloud unseen state. Local implementation and synthetic checks only.
-
-## Quiet Day and iCloud review · local bounded design
-
-Fresh main 2eb5636f71d71acd36afdf98c813dd8169041bd5, #344 live, #345 closed. No other writer on this scope. Owner reports retired shell flash, reloading after check and missing automatic images. Local branch codex/quiet-day-mail-20261224 only. No PR, release, production access, mailbox, schema or auth changes. Existing clinical programmes unchanged.
-
-Suppress all retired entry UI before deferred scripts, avoid hidden recent list fetch on Day. Preserve synthetic and legacy paths. For exact local confirmed consecutive check/restore, update loaded rows and selection without refetching list or peek. Maintain mailbox, actor and revision checks, pagination and remote invalidation. Do not mark next email automatically. Show embedded JPEG/PNG/WebP previews in the selected authorized no-store message only, reusing bounded MIME bytes and signature checks with cumulative limits, including inline image parts without filename. No remote load, HTML, external links, SVG, active content, new image route, or persistent preview cache. Keep explicit downloads. Synthetic tests only. R2 privacy pre/post review.
+Health 200, both entry views and five changed assets matched. Four anonymous protected reads returned 401. Authenticated read-only production verification in the in-app browser showed Day schedule, attention and work, no retired home at observed samples, clinical and checked lists, correct review controls and automatic embedded previews in both opened messages. No live review decisions were changed. Save, restore and delayed first paint were tested with synthetic data. Initial list load remained slow (still loading after 16 seconds). This is separate from changing a review flag. Release writer closed. No unrelated programme changes.
 
 ## 24 December 2026 · Visit-aware patient obligations · verified
 
