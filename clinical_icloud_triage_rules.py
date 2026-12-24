@@ -80,6 +80,12 @@ def suggest_category(message) -> str:
         if (folded := fold(raw)) and len(folded) >= 4
     )
 
+    # Keep exceptions visible even when the ordinary booking goes to Organisation.
+    if (domain in ("cal.com", "calendly.com") or domain.endswith((".cal.com", ".calendly.com"))):
+        if any(term in subject for term in ("conflict", "double book", "double-book", "failed",
+                                            "συγκρουση", "διπλοκρατηση", "αποτυχ")):
+            return "review"
+
     # Practice-specific false positives must not dominate the clinical queue.
     if (administrative_service
             or any(token in sender for token in (*ADMIN_SENDERS, *private_tokens))
@@ -95,6 +101,16 @@ def suggest_category(message) -> str:
     if (any(token in subject for token in CLINICAL_WORDS)
             or any(token in sender for token in CLINICAL_SENDER_HINTS)):
         return "clinical"
+
+    if ("γεσυ" in subject or "gesy" in subject or domain == "gesy.org.cy"
+            or domain.endswith(".gesy.org.cy")
+            or any(t in subject for t in ("μηνυμα ασθεν", "μηνυμα προσ τον γιατρο"))):
+        return "review"
+    if ((domain == "wetransfer.com" or domain.endswith(".wetransfer.com"))
+            and any(t in subject for t in ("sent you", ".zip", ".rar", "σασ εστειλε"))):
+        return "review"
+    if subject.startswith(("warmest wishes", "season's greetings", "μια ευχη για ", "newsletter")):
+        return "other"
 
     auto = fold(message.get("Auto-Submitted", ""))
     bulk = (bool(message.get("List-Unsubscribe"))

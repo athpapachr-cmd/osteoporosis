@@ -7,7 +7,7 @@
   let saving=false;
   function lockEditors(){
     saving=true;
-    const controls=Array.from(document.querySelectorAll(".doctor-icloud-preferences input,.doctor-icloud-preferences select,.doctor-icloud-preferences button"));
+    const controls=Array.from(document.querySelectorAll(".doctor-icloud-preferences input,.doctor-icloud-preferences select,.doctor-icloud-preferences button,.desk-mail-check"));
     const disabled=controls.map(n=>n.disabled);
     controls.forEach(n=>{n.disabled=true;});
     return ()=>{controls.forEach((n,i)=>{n.disabled=disabled[i];});saving=false;};
@@ -49,9 +49,9 @@
   }
   let channel;
   try{channel=new BroadcastChannel("cockpit-icloud-triage");}catch(_){}
-  function invalidate(meta, remote=false, singleItem=null, localPrefs=null){
+  function invalidate(meta, remote=false, singleItem=null, localPrefs=null, worklist=false){
     if(!valid(meta))return;
-    meta={mailbox_key:meta.mailbox_key,uidvalidity:meta.uidvalidity,revision:meta.revision,available:true};
+    meta={mailbox_key:meta.mailbox_key,uidvalidity:meta.uidvalidity,revision:meta.revision,available:true,...(worklist||remote&&meta.worklist===true?{worklist:true}:{})};
     floors.set(key(meta),Math.max(meta.revision,floors.get(key(meta))||0));
     if(!remote)observed=meta;
     window.dispatchEvent(new CustomEvent("cockpit:icloud-triage-changed",{
@@ -91,6 +91,35 @@
       document.getElementById("doctorIcloudInboxState").after(n);}
     return n;
   };
+  async function setChecked(item,meta,current){
+    if(saving||!current())return;
+    const status=document.getElementById('doctorIcloudReviewNotice');
+    if(!accept(meta)||item.id.split("-")[0]!==meta.uidvalidity||typeof item.checked!=="boolean"){
+      status.textContent="Η λίστα άλλαξε. Επίλεξε Ανανέωση.";
+      return;
+    }
+    const change={operation_id:crypto.randomUUID(),expected_revision:meta.revision,
+      kind:item.checked?"restore":"check",mailbox_key:meta.mailbox_key,item_id:item.id};
+    const unlock=lockEditors();
+    status.textContent="Αποθήκευση στο Cockpit…";
+    let data;
+    try{
+      data=await request(change);
+      if(data.operation_id!==change.operation_id||data.committed_revision!==meta.revision+1||
+          data.triage.revision!==data.committed_revision||key(meta)!==key(data.triage)||!accept(data.triage))
+        throw Error("Unconfirmed");
+    }catch(_){
+      if(current())status.textContent="Δεν επιβεβαιώθηκε η αλλαγή. Επίλεξε Ανανέωση πριν δοκιμάσεις ξανά.";
+      return;
+    }finally{
+      unlock();
+      if(!current())status.replaceChildren();
+    }
+    const visible=current();
+    invalidate(data.triage,false,null,data,true);
+    notice().replaceChildren();
+    if(visible)status.textContent=item.checked?"Η επισήμανση αφαιρέθηκε.":"Ελέγχθηκε στο Cockpit. Επαναφορά από τα Ελεγμένα.";
+  }
   function confirmed(data,kind,singleItem=null){
     // A local hint is valid only for one fresh, consecutive committed change.
     // Other tabs receive revision metadata only and perform full invalidation.
@@ -98,6 +127,7 @@
         data.committed_revision!==singleItem.previousRevision+1 ||
         data.triage.revision!==data.committed_revision)singleItem=null;
     invalidate(data.triage,false,singleItem,data);
+    document.getElementById("doctorIcloudReviewNotice")?.replaceChildren();
     const n=notice();n.replaceChildren(el("p","Η επιλογή αποθηκεύτηκε."));
     if(kind!=="undo" && data.committed_revision===data.triage.revision){
       const undo={kind:"undo",operation_id:crypto.randomUUID(),expected_revision:data.triage.revision,undo_id:data.operation_id};
@@ -198,5 +228,5 @@
   }
   window.addEventListener("cockpit:icloud-triage-changed",()=>document.getElementById("doctorIcloudTriageNotice")?.replaceChildren());
   window.addEventListener("clinical:unauthenticated",()=>document.getElementById("doctorIcloudTriageNotice")?.replaceChildren());
-  window.CockpitIcloudTriage={qualify,accept,same,invalidate,editor,manager,origins};
+  window.CockpitIcloudTriage={qualify,accept,same,invalidate,editor,manager,origins,setChecked};
 })();

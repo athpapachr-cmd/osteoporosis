@@ -398,7 +398,7 @@
     if(!unreadPeek.authorized || secretaryIcloudSession() || unreadPeek.error ||
        !unreadPeek.data || unreadPeek.data.triage?.available===false ||
        Date.now()-unreadPeek.updatedAt>=ICLOUD_PEEK_TTL_MS)return null;
-    return unreadPeek.data.items.map(({id,subject,from})=>({id,subject,from}));
+    return unreadPeek.data.items.map(({id,subject,from,category})=>({id,subject,from,category}));
   };
   function clearUnreadPeek() {
     verifiedUnreadPanelTicket=null;
@@ -1034,7 +1034,7 @@
     }
   }
   const links=[
-    {name:"Εισερχόμενα ασθενών",hint:"Όλα τα iCloud email · μόνο ανάγνωση",href:"/static/cockpit/#icloud-mail"},
+    {name:"Εισερχόμενα ασθενών",hint:"Κλινικά και αταξινόμητα email προς έλεγχο",href:"/static/cockpit/#icloud-mail"},
     {name:"Καταγραφή επίσκεψης",hint:"Visit Capture",href:"/static/cockpit/visit-capture/"},
     {name:"Παραπεμπτικό φυσιοθεραπείας",hint:"Κείμενο για ΓεΣΥ",href:"/clinical/clinic-utilities/physio-referral"},
     {name:"Αναρρωτική άδεια",hint:"Κλινικό έγγραφο",href:"/clinical/clinic-utilities/sick-leave"},
@@ -1073,7 +1073,7 @@
     };
     input.addEventListener("input",draw);draw();input.focus();
   }
-  function showIcloudInbox(itemId=null,viewMode="all"){
+  function showIcloudInbox(itemId=null,viewMode="clinical"){
     // The synthetic Clinical Inbox can never navigate into real iCloud data,
     // including through the global #icloud-mail bookmark/shortcut.
     if(syntheticInbox()){openPanel("inbox",buttons.inbox);return;}

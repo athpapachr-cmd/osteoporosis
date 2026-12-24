@@ -431,3 +431,35 @@ def test_projection_signed_shape_key_rotation_and_stream_limits(api, monkeypatch
     response=c.post(path,content=b"["*2000+b"]"*2000,headers={"Content-Type":"application/json"})
     assert response.status_code==422
     assert fake.operations==[]
+
+
+def test_reviewed_worklist_scope_replay_projection_and_restore(api, store):
+    c, fake = api
+    post(c, change(item_id="765-4", category="clinical"))
+    source = c.get(BASE + "?view=clinical&limit=1").json()
+    item = source["items"][0]
+    assert item["id"] == "765-4" and item["checked"] is False
+    check = dict(kind="check", mailbox_key=source["triage"]["mailbox_key"], item_id=item["id"],
+                 expected_revision=1, operation_id=str(uuid4()))
+    for patch, status in (({"mailbox_key": "0"*64}, 409), ({"item_id": "766-4"}, 409),
+                          ({"item_id": "765-1"}, 404), ({"category": "other"}, 422)):
+        assert c.post(BASE + "/preferences", json={**check, **patch}).status_code == status
+    result = post(c, check)
+    assert result["committed_revision"] == 2 and post(c, check)["replayed"]
+    assert c.post(BASE + "/preferences", json={**check, "operation_id": str(uuid4())}).status_code == 409
+    assert c.post(BASE + "/preferences", json=dict(kind="undo", operation_id=str(uuid4()),
+        expected_revision=2, undo_id=check["operation_id"])).status_code == 409
+    for path in ("?view=clinical&limit=1", "/peek"):
+        assert [x["id"] for x in c.get(BASE + path).json()["items"]] == ["765-3"]
+    assert [x["id"] for x in c.get(BASE + "?view=checked").json()["items"]] == ["765-4"]
+    assert c.get(BASE + "/items/765-4").json()["item"]["checked"]
+    assert c.get(BASE + "?view=all").json()["items"][0]["checked"]
+    projected = c.post(BASE + "/category-projection", json={"items": [
+        {"id": item["id"], "projection_ref": item["projection_ref"]}]}).json()["items"][0]
+    assert projected["checked"] and projected["category_origin"] == "manual"
+    assert "765-4" not in str(state(store)[0][2]["checked"])
+    post(c, dict(check, kind="restore", operation_id=str(uuid4()), expected_revision=2))
+    assert not c.get(BASE + "?view=checked").json()["items"]
+    restored = c.get(BASE + "/peek").json()["items"][0]
+    assert restored["id"] == item["id"] and not restored["checked"] and restored["category_origin"] == "manual"
+    assert not fake.seen and all(op in ("FETCH", "SEARCH") for op, _ in fake.operations)

@@ -544,9 +544,9 @@
           window.CockpitOpenIcloudMail(mail.id);
         else draw();
       };
-      if(group==="ΓεΣΥ"||group==="Πρόγραμμα"||group==="Εξετάσεις"||group==="Έγγραφα")
+      if(["ΓεΣΥ","Πρόγραμμα","Έλεγχος ραντεβού","Εξετάσεις","Απεικονίσεις","Αρχεία προς έλεγχο","Έγγραφα"].includes(group))
         flag(mail.from,mail.subject,group==="ΓεΣΥ"?"Ειδοποίηση · επιβεβαίωσε το έγγραφο στο ΓεΣΥ.":"Email · "+group,open,
-          {glyph:"mail",label:"Άνοιγμα email",calm:group!=="Πρόγραμμα"});
+          {glyph:"mail",label:"Άνοιγμα email",calm:group!=="Πρόγραμμα"&&group!=="Έλεγχος ραντεβού"});
       else job(mail.from,mail.subject,"Email",open,"Μη αναγνωσμένο");
     }
     const tomorrow=new Date(Date.parse(today()+"T12:00Z")+86400000).toISOString().slice(0,10);
@@ -624,8 +624,8 @@
     }
     if(flags.length>5)attention.append(button(expanded?"Λιγότερα":"Όλες οι επισημάνσεις · "+flags.length,()=>{expanded=!expanded;draw();},"cd-link cd-expand"));
     attention.append(el("div","desk-coverage",window.CockpitDayMail?.()?
-      "Email · έως 4 μη αναγνωσμένα κλινικά ή αταξινόμητα μηνύματα.":"Η σύνοψη email δεν επιβεβαιώθηκε.",
-      link("Όλα τα email →","/static/cockpit/#icloud-mail")));
+      "Email · έως 4 μη αναγνωσμένα κλινικά ή αταξινόμητα προς έλεγχο.":"Η σύνοψη email δεν επιβεβαιώθηκε.",
+      button("Όλα τα email →",()=>window.CockpitOpenIcloudMail(),"cd-link")));
     const panel=el("section","cd-panel");panel.id="cd-jobs";
     panel.append(el("div","cd-between cd-head",heading("tasks","Εργασίες"),button(all?"Σύνοψη":"Προβολή όλων →",()=>{all=!all;draw();},"cd-link")));
     const select=el("select");select.setAttribute("aria-label","Θέμα εργασιών");

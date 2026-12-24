@@ -1,3 +1,19 @@
+## Clinical-first inbox · implementation tested
+
+Protected, reversible worklist check and restore use existing mailbox preferences. Clinical and uncertain messages remain active until explicitly checked. Filter before pagination, prioritize clinical rows within the loaded page and refresh the unread day preview. Existing manual choices and signed Pending navigation retained. No schema, privilege, provider or clinical write.
+
+Local synthetic suite 139 passed, one PostgreSQL parameter inapplicable to a SQLite-only lock test. Fixed navigation losing the existing rule undo control by separating notices. Updated the shortcut expectation while preserving the explicit All route. Final focused rerun 14 passed, three JS suites and independent doctor browser smoke passed. Synthetic SQLite/PostgreSQL and desktop/mobile checks covered a second tab, reload, restore, alias isolation and stale revisions. Pending independent implementation review, hosted checks and installation.
+
+## Clinical-first inbox · R2 design PASS
+
+a65296b1f1f25845b286550547f31cadfd71ee1d independently approved. Separate explicit check and restore from category/rule undo. Require exact mailbox, message, epoch and revision, preserve old receipt hashes, filter before page limits, refresh previews and other tabs. Implement and test within the existing scope.
+
+## Clinical-first inbox · scoped design
+
+2026-12-24 · Fresh main d02140eb62807c7f5c73136c0a7ffddc543cd3aa, #340 live and #341 closed. Guided consultation and review programme unchanged. Scoped writer codex/clinical-mail-reviewed-20261224 owns iCloud sorting, preference and UI surfaces, directly affected day preview, tests and records. PO approved clinical-first inbox, reversible checked state and installation after gates. No other active writer. No changes to patient identity, signed records, obligations, scheduling or Voice.
+
+R2 design for persistent protected mailbox workflow. Default clinical view and unread day peek omit checked messages and retain clinical and uncertain messages before pagination. Explicit all, checked and organization views. Keep manual and rule precedence. Improve radiology/file, GeSY and explicit scheduling problem cues without claiming a verified report or calendar match. Separate checked flag via existing authenticated and origin-guarded preference CAS, requalify practice header, bind exact mailbox scope, validity and UID. Bounded optional hashed set in existing JSON, no migration, no body storage or IMAP writes. Explicit check/restore operations only, replay-safe, fail visible on uncertainty, invalidate other tabs and peek. Preserve classification, rule undo semantics, all-access fallback and signed Pending navigation. No automatic clinical action. Require independent pre/post review, synthetic SQLite/PostgreSQL and browser tests then exact merge, Render and public smoke. No live mailbox mutation or patient trial.
+
 ## 24 December 2026 · Clinic day, inbox, obligations and clinician callbacks · verified
 
 [Cockpit #340](https://github.com/athpapachr-cmd/osteoporosis/pull/340) installed at `19bdb563f63a28dc4344ce59e950445c5f7f2459` on [Render dep-dcmfvijl550s73c9k0ug](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmfvijl550s73c9k0ug), live 2026-12-24T11:21:14.534348Z. The clinician lifted the draft hold and explicitly approved release without secretary-organized outbound appointment calls. The clinician can open the device dialer from a current request and track own chart tasks awaiting reception. No automated phone calls, task delivery to Voice, or booking changes. No schema or permission change.

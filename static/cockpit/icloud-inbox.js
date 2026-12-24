@@ -86,6 +86,8 @@
       $("doctorIcloudPageSummary").replaceChildren();
       $("doctorIcloudPageSummary").hidden = true;
     }
+    if(purgeCache)$("doctorIcloudTriageNotice")?.replaceChildren();
+    $("doctorIcloudReviewNotice")?.replaceChildren();
     if(purgeCache){state.latest=null;state.latestAt=0;}
   }
   function close(purgeCache=false) {
@@ -213,8 +215,12 @@
   function rows() {
     const root = $("doctorIcloudInboxRows");
     root.replaceChildren();
-    const candidates=state.items.filter(item=>!state.categoriesKnown || state.view==="all" ||
-      (state.view==="clinical"?["clinical","review"]:["administrative","other"]).includes(item.category));
+    const candidates=state.items.filter(item=>!state.categoriesKnown||state.view==="all"||
+      (state.view==="checked"?item.checked===true:state.view==="clinical"?
+        !item.checked&&["clinical","review"].includes(item.category):
+        ["administrative","other"].includes(item.category)));
+    if(state.view==="clinical"&&state.categoriesKnown)
+      candidates.sort((a,b)=>Number(a.category==="review")-Number(b.category==="review"));
     const desk=window.CockpitDesk;
     const topicFor=x=>desk?.mail(x)||"";
     const groups=[...new Set(candidates.map(topicFor))];
@@ -231,9 +237,9 @@
       summary.hidden = !state.categoriesKnown;
       if (state.categoriesKnown) {
         const label = el("span", "", "Στην τρέχουσα φορτωμένη σελίδα:");
-        const clinical = state.items.filter(item => item.category === "clinical").length;
-        const review = state.items.filter(item => item.category === "review").length;
-        const administrative = state.items.filter(item => ["administrative","other"].includes(item.category)).length;
+        const clinical = candidates.filter(item => item.category === "clinical").length;
+        const review = candidates.filter(item => item.category === "review").length;
+        const administrative = candidates.filter(item => ["administrative","other"].includes(item.category)).length;
         summary.append(label, el("strong", "", clinical + " κλινικά"),
           el("strong", "", review + " για χαρακτηρισμό"),
           el("strong", "", administrative + " οργάνωση / λοιπά"));
@@ -245,6 +251,7 @@
       button.disabled=state.updatingId!==null;
       button.setAttribute("aria-pressed", String(item.id === state.id));
       const body = el("span");
+      if(state.categoriesKnown&&item.checked)body.append(el("span","desk-tag desk-checked","✓ Ελέγχθηκε"));
       if(desk)body.append(el("span","desk-tag",topicFor(item)));
       body.append(el("strong", "", state.updatingId!==null?
         "Ενημέρωση χαρακτηρισμού · "+item.subject:rowTitle(item)));
@@ -284,7 +291,8 @@
     $("doctorIcloudInboxShown").textContent =
       !state.listProjection && !state.items.length && state.id ? "Επιλεγμένο μήνυμα · Ανανέωση για επιστροφή στη λίστα" :
       "Σελίδα " + (state.pageIndex + 1) + " · " + visible.length +
-      (visible.length===1?" μήνυμα":" μηνύματα") + " · " + (topic || (state.view==="clinical"?"Κλινικά / αταξινόμητα":
+      (visible.length===1?" μήνυμα":" μηνύματα") + " · " + (topic || (state.view==="clinical"?"Κλινικά και αταξινόμητα προς έλεγχο":
+      state.view==="checked"?"Ελεγμένα στο Cockpit":
       state.view==="administrative"?"Οργάνωση και λοιπά":"Όλα προς το email του ιατρείου"));
   }
   async function load(focusId) {
@@ -511,6 +519,15 @@
       el("p", "clinical-inbox-note", "Από: " + data.item.from),
       el("p", "clinical-inbox-warning",
         "Μήνυμα μόνο για προβολή. Δεν αποτελεί επαληθευμένη ταυτότητα ή αποτέλεσμα ενταγμένο σε ιατρικό φάκελο."));
+    if(triage?.accept(data.triage)&&typeof data.item.checked==="boolean"&&state.categoriesKnown){
+      const bar=el("div","desk-mail-review");
+      const check=el("button","doctor-command-button desk-mail-check",data.item.checked?"Επαναφορά":"Ελέγχθηκε");
+      check.type="button";
+      check.addEventListener("click",()=>triage.setChecked(data.item,data.triage,
+        ()=>current(ticket)&&selected===state.selection&&state.id===id&&state.categoriesKnown&&!state.manager));
+      bar.append(check,el("span","",data.item.checked?"Ελέγχθηκε στο Cockpit.":"Αφορά μόνο το email. Δεν ολοκληρώνει υποχρέωση ή ιατρική αξιολόγηση."));
+      details.append(bar);
+    }
     if(window.CockpitDesk?.mail(data.item,true)==="ΓεΣΥ"){
       details.append(el("div","desk-notice","ΓεΣΥ · Η ειδοποίηση ανάρτησης δεν επιβεβαιώνει παραλαβή ή αξιολόγηση. Έλεγξε το έγγραφο στο ΓεΣΥ και ταύτισε ασθενή, εξέταση και ημερομηνία πριν καταγράψεις το αντίστοιχο βήμα στον φάκελο."));
     }
@@ -579,7 +596,7 @@
     topic="";$("deskMailTypes")?.replaceChildren();
     state.active = true;
     view.hidden = false;
-    if(["clinical","administrative","all"].includes(initialView))
+    if(["clinical","administrative","all","checked"].includes(initialView))
       state.view=initialView;
     updateViews();
     emptySelection();
@@ -612,7 +629,7 @@
     button.addEventListener("click",()=>{
       if(!state.active)return;
       const value=button.dataset.icloudView;
-      if(!["clinical","administrative","all"].includes(value))return;
+      if(!["clinical","administrative","all","checked"].includes(value))return;
       topic="";state.view=value;updateViews();
       state.pages=[null];state.pageIndex=0;state.nextCursor=null;
       state.latest=null;state.latestAt=0;
@@ -641,6 +658,11 @@
       $("doctorIcloudInboxState").textContent="Η θυρίδα άλλαξε. Επίλεξε Ανανέωση για νέα έγκυρη προβολή.";
       return;
     }
+    // A check or restore changes page membership, including items outside this page.
+    if(meta?.worklist&&!state.manager&&state.listProjection&&["clinical","checked"].includes(state.view)){
+      await load();
+      return;
+    }
     const items=new Map(state.items.map(item=>[item.id,item]));
     if(state.detail)items.set(state.detail.item.id,state.detail.item);
     const ticket=++state.epoch,selected=++state.selection;
@@ -649,6 +671,7 @@
     rows();
     const details=$("doctorIcloudInboxDetails");
     details.setAttribute("aria-busy","true");
+    details.querySelector(".desk-mail-review")?.remove();
     const heading=details.querySelector("h3");
     if(heading&&!state.manager)heading.textContent="Ενημέρωση χαρακτηρισμού…";
     details.querySelectorAll(".doctor-icloud-preferences").forEach(section=>section.replaceChildren(
@@ -718,6 +741,7 @@
         if(error.status===401||error.status===403){clear(true);sourceError(error,$("doctorIcloudInboxState"));}
         else {
           state.categoriesKnown=false;rows();
+          $("doctorIcloudInboxDetails").querySelector(".desk-mail-review")?.remove();
           $("doctorIcloudInboxDetails").querySelectorAll(".doctor-icloud-preferences").forEach(section=>section.replaceChildren());
           const heading=$("doctorIcloudInboxDetails").querySelector("h3");
           if(heading&&!state.manager)heading.textContent="Χαρακτηρισμός μη επιβεβαιωμένος · "+(state.detail?.item.subject||"");

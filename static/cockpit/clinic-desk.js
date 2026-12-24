@@ -7,7 +7,7 @@
     ["Αναλύσεις",/αναλυσε|αιματολογ|εργαστηρι|βιοχημ|γενικη αιμα|αιμοληψ|blood test|\b(?:cbc|labs?|tsh|crp|pth)\b/],
     ["MRI",/\bmri\b|μαγνητικ/],
     ["Οστεοπόρωση · DXA",/\b(?:dxa|dexa|bmd)\b|οστικ.{0,8}πυκνοτ|οστεοπ[οω]ρω/],
-    ["Ακτινογραφίες",/ακτινογρ|\bx[- ]?ray\b/],
+    ["Ακτινογραφίες",/ακτινογρ|\bx[- ]?rays?\b/],
     ["Αξονική",/αξονικ|\bct\b/],
     ["Φυσιοθεραπεία",/φυσιοθερ|physio/]
   ];
@@ -18,10 +18,14 @@
   function mail(item,detail=false) {
     const s=fold([item.from,item.subject,detail?item.body:""].join(" "));
     if(/γεσυ|g[eê]sy|gesy\.org|general healthcare system/.test(s)) return "ΓεΣΥ";
-    if(/χειρουργ|αλλαγ.{0,8}ωρα|ραντεβου|appointment|booking|cal\.com|calendly/.test(s))return "Πρόγραμμα";
+    if(/@(?:[\w-]+\.)*(?:cal|calendly)\.com(?:>|\s|$)/.test(s))
+      return item.category==="review"?"Έλεγχος ραντεβού":"Πρόγραμμα";
+    if(/χειρουργ|αλλαγ.{0,8}ωρα|ραντεβου|appointment|booking/.test(s))return "Πρόγραμμα";
     if(/τιμολογ|αποδειξ|πληρωμ|ενοικ|invoice|receipt|payment|payout|billing/.test(s))return "Οικονομικά";
     if(/εκθεσ|βεβαιωσ|πιστοποιητικ/.test(s))return "Έγγραφα";
     if(topics(s).length||/πορισμ|αποτελεσμ|results?|report/.test(s))return "Εξετάσεις";
+    if(/radiolog|ακτινολογ|απεικον|mripaphos/.test(s))return "Απεικονίσεις";
+    if(/wetransfer/.test(s)&&/sent you|\.zip|\.rar|σασ εστειλε/.test(s))return "Αρχεία προς έλεγχο";
     return "Αλληλογραφία";
   }
   function filters(root, labels, selected, choose) {

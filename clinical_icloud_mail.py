@@ -386,7 +386,8 @@ def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None 
                         item["category"] = overrides.get(item["id"], item["category"])
                         if project_header:
                             project_header(item, header)
-                        if (view == "clinical" and item["category"] not in ("clinical", "review")
+                        if (view == "clinical" and (item.get("checked") or item["category"] not in ("clinical", "review"))
+                                or view == "checked" and not item.get("checked")
                                 or view == "administrative" and item["category"] not in ("administrative", "other")):
                             item = None
             except (_BadMessage, ValueError, TypeError, UnicodeError):
@@ -655,7 +656,7 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
     def preferences(validity, alias):
         if engine is None:  # Pure source-reader embedding/tests; production binds its engine.
             return None, lambda item, message: None
-        from clinical_icloud_preferences import read_preferences, scope_key, metadata, classify
+        from clinical_icloud_preferences import read_preferences, scope_key, metadata, classify, is_checked
         scope = scope_key(_settings()[0], alias)
         try:
             revision, state = read_preferences(engine, scope)
@@ -672,6 +673,7 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
             if state is None:
                 item["category"], item["category_origin"] = "review", "unavailable"
             else:
+                item["checked"] = is_checked(state, scope, item["id"])
                 item["category"], item["category_origin"] = classify(
                     state, scope, validity, item["id"].split("-")[1], message, item["category"])
         return meta, project
@@ -692,7 +694,7 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
     if engine is not None:
         @router.post("/category-projection")
         async def category_projection(request: Request, response: Response):
-            from clinical_icloud_preferences import _origin, classify, projection, read_preferences, scope_key
+            from clinical_icloud_preferences import _origin, classify, projection, read_preferences, scope_key, is_checked
             _origin(request)
             _no_store(response)
             if request.headers.get("content-type", "").split(";", 1)[0].strip() != "application/json":
@@ -735,6 +737,7 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
                         captured = summary.get("source_captured_at", int(time.time()))
                     category, origin = classify(state, scope, validity, uid, message, suggested)
                     rows.append({"id": entry.id, "category": category, "category_origin": origin,
+                                 "checked": is_checked(state, scope, entry.id),
                                  "projection_ref": ref, "source_captured_at": captured})
                 return {"source": "icloud_mail", **projection(scope, validity, revision, state), "items": rows}
             return await run_in_threadpool(_read, result)
@@ -754,7 +757,7 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
         response: Response,
         limit: int = Query(default=20, ge=1, le=25),
         cursor: str | None = Query(default=None, max_length=40),
-        view: str = Query(default="clinical", pattern="^(clinical|all|administrative)$"),
+        view: str = Query(default="clinical", pattern="^(clinical|all|administrative|checked)$"),
     ):
         _no_store(response)
         return {

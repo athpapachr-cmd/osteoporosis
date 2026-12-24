@@ -80,3 +80,13 @@ def test_generic_receipt_stays_recoverable_but_not_clinical():
     assert suggest_category(message(
         "MRI imaging results", "clinic@example.invalid",
     )) == "clinical"
+
+
+def test_worklist_exceptions_and_routine_mail():
+    assert suggest_category(message("Double booking", "hello@cal.com", bulk=True)) == "review"
+    assert suggest_category(message("Blood tests - telephone reminder", "hello@cal.com")) == "administrative"
+    assert suggest_category(message("Warmest wishes", "company@example.invalid")) == "other"
+    assert suggest_category(message("ΓεΣΥ - Ανάρτηση", bulk=True)) == "review"
+    assert suggest_category(message("Νέο μήνυμα ασθενούς", bulk=True)) == "review"
+    assert suggest_category(message("Files sent you via WeTransfer.zip", "noreply@wetransfer.com", bulk=True)) == "review"
+    assert suggest_category(message("XRAYS", "radiology@example.invalid", bulk=True)) == "clinical"
