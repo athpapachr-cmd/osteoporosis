@@ -32,6 +32,7 @@ def exercise(browser, width):
     page.set_default_timeout(4500)
     page.clock.install(time=datetime(2026, 12, 11, 8, 15, tzinfo=timezone.utc))
     errors, writes = [], []
+    held,recents=[],[]
     page.on("pageerror", lambda e: errors.append(str(e)))
     state = dict(slots=2, online=True, agenda=True, handled=False, fail=True, authorized=True)
     pair = [slot("first", "09"), slot("second", "11")]
@@ -46,6 +47,11 @@ def exercise(browser, width):
         path = urlsplit(req.url).path
         if not req.url.startswith(BASE):
             return route.abort()
+        if path.endswith("/recent-encounters"):
+            recents.append(path)
+        if path.endswith("/clinical-day.js") and width==1440 and not held:
+            held.append(route)
+            return
         if path.startswith("/static/"):
             file = Path(path[1:])
             return route.fulfill(path=file / "index.html" if path.endswith("/") else file)
@@ -90,7 +96,16 @@ def exercise(browser, width):
                                        has_more=False, items=[], appointments=[], total=0, upcoming=[]))
 
     page.route("**/*", handle)
-    page.goto(BASE+"/static/cockpit/?view=day")
+    page.goto(BASE+"/static/cockpit/?view=day",wait_until="commit")
+    if width==1440:
+        expect(page.locator(".desk-start")).to_be_visible()
+        page.wait_for_timeout(4200)  # Previous CSS revealed the legacy layout at 4s.
+        for selector in (".doctor-brand",".doctor-command-bar","#visitSidebar","#visitWorkspaceHome",".shell .footer"):
+            expect(page.locator(selector)).to_be_hidden()
+        held[0].fulfill(path=Path("static/cockpit/clinical-day.js"))
+    page.wait_for_load_state("domcontentloaded")
+    expect(page.locator(".desk-start")).to_be_hidden()
+    assert not recents
     root = page.locator("#doctorAttentionList")
     dialog = page.locator(".cd-dialog")
     expect(root).to_contain_text("Δύο κρατήσεις")

@@ -1,3 +1,33 @@
+## Quiet Day and iCloud review · release authorised
+
+Owner now requests installation and verification with real data. Release writer codex/quiet-day-mail-20261224 limited to the reviewed Day and mail changes. Main 2eb5636f, live 69709778, no competing release. R2-closed code 308258dc, subsequent changes restricted to checkpoints. Exact head checks, squash and verify Render auto-deploy. Verify with aggregate-only authenticated observations where available, no unsolicited changes to patient records, real review decisions or iCloud flags.
+
+## Quiet Day and iCloud review · local ready, release not requested
+
+R2 closure PASS 308258dcb2898d0d4a672751d822d5a78d9cfa86, tree 0f10d7c501abf613e1f2e3a0039c1ae7573845fd. P2 closed and cumulative review complete. No material findings outstanding. Local branch codex/quiet-day-mail-20261224 only. No PR, push, merge, deployment, live patient or mailbox access. Release requires owner instruction. Local implementation complete, writer released.
+
+## Quiet Day and iCloud review · corrected local candidate tested
+
+P2 correction relative to b5a5069f only in selected mail attachment response and regression test. Apply existing viewer cap (60) and download index (0–100), prioritise existing attachments over unnamed inline additions. Count omissions. Synthetic 60 inline icons plus PDF retained body, 12 previews and exact downloadable PDF. 107 targeted mail and browser checks passed, four unrelated category cases deselected after earlier pass. Cumulative independent closure pending. No production changes.
+
+## Quiet Day and iCloud review · R2 P2 at b5a5069f
+
+Independent post-code review identified one reachable regression. The viewer rejects details above 60 entries. Newly visible unnamed inline images can push an existing email over that limit. Keep the bounded viewer contract, prioritise previous downloads, report omissions, verify a mixed message with 60 inline icons and a PDF and request delta plus cumulative closure. Local only.
+
+## Quiet Day and iCloud review · local candidate tested
+
+Ready for bounded R2 fidelity review against 0ef93502. Deferred start now suppresses retired chrome and hidden Day recents, with a neutral retry. Delaying Day 4.2s exposed an agenda rendered before Day initialized. Redraw already loaded rows on readiness for the preparation shortcut. Confirmed consecutive local check and restore apply to loaded rows, with an explicit next selection held until success. Unconfirmed save retains selection. Detail-only attached/inline JPEG, PNG and WebP previews share an 8 MiB / 12-image budget. No remote content or iCloud mutation. Synthetic local checks only: 177 passed on applicable SQLite/PostgreSQL and browser suites, one SQLite-specific test inapplicable on PostgreSQL. Seven JS scripts, syntax and diff checks passed. Standalone legacy Chromium desktop, half-width and mobile smoke passed before the final queue addition, covered separately in connected browser checks. No live performance claim or production access. Local only, no publication or release.
+
+## Quiet Day and iCloud review · R2 design PASS
+
+0ef93502 vs 2eb5636f. Restrict previews to selected message. No retired home after delayed startup. Local consecutive confirmation only. Restore does not establish iCloud unseen state. Local implementation and synthetic checks only.
+
+## Quiet Day and iCloud review · local bounded design
+
+Fresh main 2eb5636f71d71acd36afdf98c813dd8169041bd5, #344 live, #345 closed. No other writer on this scope. Owner reports retired shell flash, reloading after check and missing automatic images. Local branch codex/quiet-day-mail-20261224 only. No PR, release, production access, mailbox, schema or auth changes. Existing clinical programmes unchanged.
+
+Suppress all retired entry UI before deferred scripts, avoid hidden recent list fetch on Day. Preserve synthetic and legacy paths. For exact local confirmed consecutive check/restore, update loaded rows and selection without refetching list or peek. Maintain mailbox, actor and revision checks, pagination and remote invalidation. Do not mark next email automatically. Show embedded JPEG/PNG/WebP previews in the selected authorized no-store message only, reusing bounded MIME bytes and signature checks with cumulative limits, including inline image parts without filename. No remote load, HTML, external links, SVG, active content, new image route, or persistent preview cache. Keep explicit downloads. Synthetic tests only. R2 privacy pre/post review.
+
 ## 24 December 2026 · Visit-aware patient obligations · verified
 
 [Cockpit #344](https://github.com/athpapachr-cmd/osteoporosis/pull/344) installed at `6970977829b280fb5d284c7ea0e2a1017bd60e72` on [Render dep-dcmhr2k0916s73c48ts0](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmhr2k0916s73c48ts0), live 2026-12-24T13:28:08.638052Z. The clinician approved the prototype, integration and installation after checks. R2 design 5e780505 passed. Post-code P2 on b6991815 closed at `231946c84a45f53b97698ffea4ab34e7b01aeb7c` by sharing current signed membership after category corrections. Reviewed and merged tree `28a5c22226e4e313a986e80ffbdc322ca4cebf24`.

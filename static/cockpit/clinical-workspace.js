@@ -105,6 +105,14 @@
  }
  async function recent(){
    const target=$("visitRecentRows");
+   // The modern Day never displays the legacy recents rail. Legacy and
+   // synthetic workspaces still own their own visible version of it.
+   const dayStarting=document.readyState==="interactive" && document.querySelector?.('script[src*="/clinical-day.js"]');
+   if(!window.CockpitSynthetic && (window.CockpitDay || dayStarting) &&
+      new URLSearchParams(location.search).get("view")!=="patients"){
+     target.replaceChildren();
+     return;
+   }
    if(window.CockpitStaffRole==="secretary"){
      return info(target,"Οι πρόσφατες κλινικές επισκέψεις εμφανίζονται μόνο στον γιατρό.");
    }

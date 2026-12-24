@@ -758,7 +758,7 @@ def test_patient_task_groups_and_incoming_sources_remain_separate(setup,tmp_path
                 page.goto(f'http://localhost:{port}/static/cockpit/index.html')
                 page.locator('#ceGlobalKey').click();page.locator('#ceGlobalKeyInput').fill(KEY)
                 page.locator('#ceGlobalLoginForm button[type=submit]').click();expect(page.locator('#ceGlobalAuthStatus')).to_contain_text('Συνδέθηκες');page.keyboard.press('Escape')
-                expect(page.locator('#visitRecentRows .clinical-patient-row')).to_have_count(2)
+                expect(page.locator('#visitRecentRows .clinical-patient-row')).to_have_count(0)
                 # Day Home now independently loads its own obligation projection.
                 # Isolate the inbox click, which must not load patient tasks itself.
                 expect(page.locator('#doctorAttentionList')).to_contain_text('ενεργές υποχρεώσεις')
