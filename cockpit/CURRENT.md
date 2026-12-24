@@ -1,3 +1,7 @@
+## Background inbox sync · R2 closure PASS
+
+Independent review PASS d8c64991. P2 resolved, COMPLETE_FOR_DECLARED_SCOPE. No additional findings. Authorised release after final hosted checks, verify first rows and live revalidation separately.
+
 ## Background inbox sync · bounded P2 tested
 
 Close pending indicator also on changed list projection. Confirmed check retained and no duplicate write even before provider response. 12/12 focused browser cases, syntax, iCloud UI and diff checks pass. No other runtime changes.
