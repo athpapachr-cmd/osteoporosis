@@ -918,3 +918,24 @@ def test_previews_only_in_selected_detail_with_bounded_rasters(client,monkeypatc
     nested.set_content("Forward as an attachment")
     nested.add_attachment(msg)
     assert all("preview_base64" not in entry for entry in ic._detail_attachments(nested,ic._attachments(nested)))
+
+
+def test_inline_icons_cannot_displace_existing_pdf_or_hide_body(client):
+    from email.parser import BytesParser
+    from email import policy
+    http, fake = client
+    _, png = embedded_mail()
+    msg = BytesParser(policy=policy.default).parsebytes(mail(body="Synthetic body"))
+    for n in range(60):
+        msg.add_attachment(png, maintype="image", subtype="png", disposition="inline", cid=f"<icon{n}>")
+    pdf = b"%PDF-1.7 synthetic report"
+    msg.add_attachment(pdf, maintype="application", subtype="pdf", filename="report.pdf")
+    fake.rows["4"] = msg.as_bytes()
+    item = get(http, "/items/765-4").json()["item"]
+    assert item["body"] == "Synthetic body"
+    assert item["attachments_unavailable"] == 1
+    assert len(item["attachments"]) == 60
+    assert sum("preview_base64" in a for a in item["attachments"]) == 12
+    document = item["attachments"][-1]
+    assert document["name"] == "report.pdf"
+    assert get(http, f"/items/765-4/attachments/{document['index']}").content == pdf

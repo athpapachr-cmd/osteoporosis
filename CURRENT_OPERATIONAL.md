@@ -1,3 +1,11 @@
+## Quiet Day and iCloud review · corrected local candidate tested
+
+P2 correction relative to b5a5069f only in selected mail attachment response and regression test. Apply existing viewer cap (60) and download index (0–100), prioritise existing attachments over unnamed inline additions. Count omissions. Synthetic 60 inline icons plus PDF retained body, 12 previews and exact downloadable PDF. 107 targeted mail and browser checks passed, four unrelated category cases deselected after earlier pass. Cumulative independent closure pending. No production changes.
+
+## Quiet Day and iCloud review · R2 P2 at b5a5069f
+
+Independent post-code review identified one reachable regression. The viewer rejects details above 60 entries. Newly visible unnamed inline images can push an existing email over that limit. Keep the bounded viewer contract, prioritise previous downloads, report omissions, verify a mixed message with 60 inline icons and a PDF and request delta plus cumulative closure. Local only.
+
 ## Quiet Day and iCloud review · local candidate tested
 
 Ready for bounded R2 fidelity review against 0ef93502. Deferred start now suppresses retired chrome and hidden Day recents, with a neutral retry. Delaying Day 4.2s exposed an agenda rendered before Day initialized. Redraw already loaded rows on readiness for the preparation shortcut. Confirmed consecutive local check and restore apply to loaded rows, with an explicit next selection held until success. Unconfirmed save retains selection. Detail-only attached/inline JPEG, PNG and WebP previews share an 8 MiB / 12-image budget. No remote content or iCloud mutation. Synthetic local checks only: 177 passed on applicable SQLite/PostgreSQL and browser suites, one SQLite-specific test inapplicable on PostgreSQL. Seven JS scripts, syntax and diff checks passed. Standalone legacy Chromium desktop, half-width and mobile smoke passed before the final queue addition, covered separately in connected browser checks. No live performance claim or production access. Local only, no publication or release.

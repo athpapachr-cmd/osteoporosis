@@ -558,13 +558,23 @@ def _detail_attachments(message, available):
         elif _image_candidate(part):
             direct.add(id(part))
     visit(message)
-    indices = {n for n, part in enumerate(message.walk()) if id(part) in direct}
+    parts = list(message.walk())
+    # Match the viewer and download bounds. Unnamed inline images must
+    # never displace a previously downloadable document or named attachment.
+    available = [entry for entry in available if entry[0] <= 100]
+    if len(available) > 60:
+        def inline_only(entry):
+            part = parts[entry[0]]
+            return part.get_content_disposition() != "attachment" and not part.get_filename()
+
+        available = sorted(available, key=inline_only)[:60]
+        available.sort(key=lambda entry: entry[0])
     remaining = _MAX_ATTACHMENT_BYTES
     count = 0
     result = []
     for index, name, content_type, data in available:
         entry = {"index": index, "name": name, "content_type": content_type, "size": len(data)}
-        if index in indices and index <= 100 and count < 12 and len(data) <= remaining:
+        if id(parts[index]) in direct and count < 12 and len(data) <= remaining:
             entry["preview_base64"] = base64.b64encode(data).decode("ascii")
             remaining -= len(data)
             count += 1
@@ -806,12 +816,12 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
             header = _summary(item_id.split("-")[1], validity, message, alias, include_nonclinical=True)
             meta, project = preferences(validity, alias)
             project(header, message)
-            available = _attachments(message)
+            available = _detail_attachments(message, _attachments(message))
             return {
                 "source": "icloud_mail", **({"triage": meta} if meta is not None else {}), "item": {
                     **header, "body": _body(message),
                     "attachments_unavailable": max(0, _attachment_count(message) - len(available)),
-                    "attachments": _detail_attachments(message, available),
+                    "attachments": available,
                 },
             }
         return _read(result)
