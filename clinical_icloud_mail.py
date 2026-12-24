@@ -510,6 +510,10 @@ def _looks_like_declared_file(content_type: str, data: bytes) -> bool:
     return False
 
 
+def _image_candidate(part):
+    return part.get_content_type() in ("image/jpeg", "image/png", "image/webp")
+
+
 def _attachments(message):
     items = []
     for index, part in enumerate(message.walk()):
@@ -518,7 +522,8 @@ def _attachments(message):
         ctype = part.get_content_type()
         if ctype not in _ALLOWED_ATTACHMENTS:
             continue
-        if part.get_content_disposition() != "attachment" and not part.get_filename():
+        if (part.get_content_disposition() != "attachment" and not part.get_filename()
+                and not _image_candidate(part)):
             continue
         data = part.get_payload(decode=True)
         if not isinstance(data, bytes) or len(data) > _MAX_ATTACHMENT_BYTES:
@@ -536,9 +541,35 @@ def _attachment_count(message) -> int:
         1 for part in message.walk()
         if not part.is_multipart() and (
             part.get_content_disposition() == "attachment"
-            or part.get_filename()
+            or part.get_filename() or _image_candidate(part)
         )
     )
+
+
+def _detail_attachments(message, available):
+    # The detail read already has these bytes. Never fetch HTML resources,
+    # send preview data in list rows, or open a nested attached message.
+    direct = set()
+    def visit(part):
+        if part.get_content_maintype() == "multipart":
+            if part.get_content_disposition() != "attachment":
+                for child in part.iter_parts():
+                    visit(child)
+        elif _image_candidate(part):
+            direct.add(id(part))
+    visit(message)
+    indices = {n for n, part in enumerate(message.walk()) if id(part) in direct}
+    remaining = _MAX_ATTACHMENT_BYTES
+    count = 0
+    result = []
+    for index, name, content_type, data in available:
+        entry = {"index": index, "name": name, "content_type": content_type, "size": len(data)}
+        if index in indices and index <= 100 and count < 12 and len(data) <= remaining:
+            entry["preview_base64"] = base64.b64encode(data).decode("ascii")
+            remaining -= len(data)
+            count += 1
+        result.append(entry)
+    return result
 
 
 def _no_store(response: Response):
@@ -780,10 +811,7 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
                 "source": "icloud_mail", **({"triage": meta} if meta is not None else {}), "item": {
                     **header, "body": _body(message),
                     "attachments_unavailable": max(0, _attachment_count(message) - len(available)),
-                    "attachments": [
-                        {"index": index, "name": name, "content_type": content_type, "size": len(data)}
-                        for index, name, content_type, data in available
-                    ],
+                    "attachments": _detail_attachments(message, available),
                 },
             }
         return _read(result)

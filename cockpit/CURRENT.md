@@ -1,3 +1,11 @@
+## Quiet Day and iCloud review · local candidate tested
+
+Ready for bounded R2 fidelity review against 0ef93502. Deferred start now suppresses retired chrome and hidden Day recents, with a neutral retry. Delaying Day 4.2s exposed an agenda rendered before Day initialized. Redraw already loaded rows on readiness for the preparation shortcut. Confirmed consecutive local check and restore apply to loaded rows, with an explicit next selection held until success. Unconfirmed save retains selection. Detail-only attached/inline JPEG, PNG and WebP previews share an 8 MiB / 12-image budget. No remote content or iCloud mutation. Synthetic local checks only: 177 passed on applicable SQLite/PostgreSQL and browser suites, one SQLite-specific test inapplicable on PostgreSQL. Seven JS scripts, syntax and diff checks passed. Standalone legacy Chromium desktop, half-width and mobile smoke passed before the final queue addition, covered separately in connected browser checks. No live performance claim or production access. Local only, no publication or release.
+
+## Quiet Day and iCloud review · R2 design PASS
+
+0ef93502 vs 2eb5636f. Restrict previews to selected message. No retired home after delayed startup. Local consecutive confirmation only. Restore does not establish iCloud unseen state. Local implementation and synthetic checks only.
+
 ## Quiet Day and iCloud review · local bounded design
 
 Fresh main 2eb5636f71d71acd36afdf98c813dd8169041bd5, #344 live, #345 closed. No other writer on this scope. Owner reports retired shell flash, reloading after check and missing automatic images. Local branch codex/quiet-day-mail-20261224 only. No PR, release, production access, mailbox, schema or auth changes. Existing clinical programmes unchanged.

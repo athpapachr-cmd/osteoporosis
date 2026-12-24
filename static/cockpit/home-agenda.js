@@ -191,6 +191,8 @@
   window.addEventListener("pagehide",stopPreparation);
   window.addEventListener("cockpit:surgery-counts",e=>{if(state.rows){state.surgery=validSurgery(e.detail)?e.detail:null;if(state.tomorrow)draw();}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});window.addEventListener("focus",tick);
+  // Agenda data may arrive before the deferred Day module on a slow first load.
+  document.addEventListener("DOMContentLoaded",()=>{if(window.CockpitDay && state.rows)draw();},{once:true});
   window.setInterval(tick,30000);
   window.CockpitHomeAgenda={midnight,render,clear,prepareReload,markLoading,failure,classify,tomorrowRange,cleanReason};
 })();

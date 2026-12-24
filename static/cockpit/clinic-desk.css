@@ -1,6 +1,11 @@
 /* Do not paint the retired home while the deferred route owners are starting. */
-@keyframes desk-reveal{to{visibility:visible}}
-html:not(.desk-ready) .shell:has(#doctorMainView) #visitWorkspaceHome{visibility:hidden;animation:desk-reveal 0s 4s forwards}
+html:not(.desk-ready) .desk-start + .shell{visibility:hidden}
+html.desk-ready .desk-start{display:none}
+.desk-start{margin:12vh auto;text-align:center;color:#24534f}
+.desk-start a{color:inherit;margin-inline-start:1rem}
+.doctor-icloud-preview{display:block;max-width:100%;height:auto;margin:12px auto;border-radius:6px}
+.doctor-icloud-preview[hidden]{display:none}
+.desk-mail-check:disabled{cursor:progress}
 @media(min-width:881px){
  .cd .clinical-two-panels{grid-template-columns:minmax(0,1.72fr) minmax(340px,1fr)}
  .cd .doctor-attention-panel{grid-column:1;grid-row:1}

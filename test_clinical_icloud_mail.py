@@ -881,3 +881,40 @@ def test_distinct_clinical_admin_and_all_alias_views_without_mail_writes(client)
     assert not any(op in ("STORE","EXPUNGE") for op,_args in fake.operations)
     assert "private@icloud.com" not in all_messages.text
     assert get(http, "?view=untrusted").status_code == 422
+
+
+def embedded_mail():
+    import base64
+    from email.parser import BytesParser
+    from email import policy
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+    msg = BytesParser(policy=policy.default).parsebytes(mail(subject="MRI με εικόνα"))
+    msg.add_alternative('<img src="cid:test"><img src="https://tracking.invalid/pixel">',subtype="html")
+    msg.get_payload()[-1].add_related(png,maintype="image",subtype="png",cid="<test>")
+    msg.add_attachment(png,maintype="image",subtype="png",filename="scan.png")
+    msg.add_attachment(b"<svg></svg>",maintype="image",subtype="png",filename="broken.png")
+    msg.add_attachment(b"<svg></svg>",maintype="image",subtype="svg+xml",filename="unsafe.svg")
+    return msg, png
+
+
+def test_previews_only_in_selected_detail_with_bounded_rasters(client,monkeypatch):
+    import base64
+    http,fake=client
+    msg,png=embedded_mail()
+    fake.rows["4"]=msg.as_bytes()
+    assert "preview_base64" not in get(http,"/peek").text
+    response=get(http,"/items/765-4")
+    assert response.headers["Cache-Control"]=="private, no-store"
+    item=response.json()["item"]
+    assert item["attachments_unavailable"]==2
+    assert len(item["attachments"])==2
+    for part in item["attachments"]:
+        assert base64.b64decode(part["preview_base64"])==png
+    assert "tracking.invalid" not in response.text
+    monkeypatch.setattr(ic,"_MAX_ATTACHMENT_BYTES",len(png))
+    limited=get(http,"/items/765-4").json()["item"]["attachments"]
+    assert len(limited)==2 and "preview_base64" not in limited[1]
+    nested=EmailMessage()
+    nested.set_content("Forward as an attachment")
+    nested.add_attachment(msg)
+    assert all("preview_base64" not in entry for entry in ic._detail_attachments(nested,ic._attachments(nested)))

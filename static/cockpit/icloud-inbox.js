@@ -257,7 +257,15 @@
         "Ενημέρωση χαρακτηρισμού · "+item.subject:rowTitle(item)));
       body.append(el("small", "", item.from + (item.date ? " · " + new Date(item.date).toLocaleDateString("el-CY") : "")));
       button.append(body, el("span", "", "›"));
-      button.addEventListener("click", () => select(item.id));
+      button.addEventListener("click", () => {
+        // Keep the original selection until its save is confirmed. Only open
+        // a row the user actually clicked, and only in this same view.
+        if(reviewInFlight?.ticket===state.epoch && reviewInFlight.selected===state.selection){
+          reviewInFlight.next=item.id===state.id?null:item.id;
+          return;
+        }
+        void select(item.id);
+      });
       root.append(button);
     }
     if (!visible.length && !state.id) root.append(el("p", "clinical-inbox-note",
@@ -548,7 +556,8 @@
       Number.isInteger(data.item.attachments_unavailable) &&
       data.item.attachments_unavailable >= 0 && data.item.attachments_unavailable <= 10000;
   }
-  function renderMessage(data,ticket,selected) {
+  let reviewInFlight=null;
+  function renderMessage(data,ticket,selected,confirmedPrefs=null) {
     const id=data.item.id,details=$("doctorIcloudInboxDetails");
     state.detail=data;
     details.removeAttribute("aria-busy");
@@ -562,8 +571,19 @@
       const bar=el("div","desk-mail-review");
       const check=el("button","doctor-command-button desk-mail-check",data.item.checked?"Επαναφορά":"Ελέγχθηκε");
       check.type="button";
-      check.addEventListener("click",()=>triage.setChecked(data.item,data.triage,
-        ()=>current(ticket)&&selected===state.selection&&state.id===id&&state.categoriesKnown&&!state.manager));
+      check.addEventListener("click",async()=>{
+        const label=check.textContent;
+        const pending={ticket,selected,next:null};
+        reviewInFlight=pending;
+        check.textContent="Αποθήκευση…";
+        try{
+          await triage.setChecked(data.item,data.triage,
+            ()=>current(ticket)&&selected===state.selection&&state.id===id&&state.categoriesKnown&&!state.manager);
+        }finally{
+          if(reviewInFlight===pending)reviewInFlight=null;
+          if(check.isConnected)check.textContent=label;
+        }
+      });
       bar.append(check,el("span","",data.item.checked?"Ελέγχθηκε στο Cockpit.":"Αφορά μόνο το email. Δεν ολοκληρώνει υποχρέωση ή ιατρική αξιολόγηση."));
       details.append(bar);
     }
@@ -585,6 +605,18 @@
             attachment.index < 0 || attachment.index > 100 ||
             typeof attachment.name !== "string" ||
             typeof attachment.content_type !== "string") continue;
+        const preview=attachment.preview_base64;
+        if(["image/jpeg","image/png","image/webp"].includes(attachment.content_type) &&
+           typeof preview==="string" && preview.length>0 && preview.length<=11184812 &&
+           !/[^A-Za-z0-9+/=]/.test(preview)){
+          const image=el("img","doctor-icloud-preview");
+          image.alt=attachment.name;image.decoding="async";image.referrerPolicy="no-referrer";
+          image.addEventListener("error",()=>{
+            if(image.isConnected)image.replaceWith(el("p","clinical-inbox-note","Η προεπισκόπηση δεν είναι διαθέσιμη. Μπορείς να κατεβάσεις το αρχείο."));
+          },{once:true});
+          image.src="data:"+attachment.content_type+";base64,"+preview;
+          details.append(image);
+        }
         const link = el("a", "doctor-icloud-attachment",
           attachment.name + " · Λήψη (χωρίς έλεγχο κακόβουλου περιεχομένου)");
         link.href = "/clinical/icloud-mail/items/" + encodeURIComponent(id) +
@@ -595,9 +627,9 @@
     renderExistingPending(id,ticket,selected,data.item,details);
     if(triage && data.triage?.available){
       const controls=el("div");details.append(controls);
-      void triage.editor(controls,data.item,()=>current(ticket)&&selected===state.selection&&state.id===id,data.triage);
+      void triage.editor(controls,data.item,()=>current(ticket)&&selected===state.selection&&state.id===id,data.triage,confirmedPrefs);
     }
-    if(window.CockpitDesk && innerWidth<=850)details.scrollIntoView?.({block:"start"});
+    if(!confirmedPrefs && window.CockpitDesk && innerWidth<=850)details.scrollIntoView?.({block:"start"});
   }
   async function select(id) {
     if (!state.active || !state.categoriesKnown || state.updatingId || !/^[1-9][0-9]{0,18}-[1-9][0-9]{0,18}$/.test(id))return;
@@ -688,6 +720,50 @@
       if(managerCurrent()&&meta&&state.projection&&!triage.same(meta,state.projection))void refreshChanged(meta);
     });
   });
+  function applyReview(meta){
+    const delta=meta?.singleItem,detail=state.detail;
+    if(!meta?.worklist||!delta||!detail||!state.categoriesKnown||state.manager||state.updatingId||
+       state.id!==delta.id||detail.item.id!==delta.id||typeof delta.checked!=="boolean"||
+       detail.item.checked!==!delta.checked||!triage.accept(meta)||!triage.same(meta.prefs?.triage,meta)||
+       !Array.isArray(meta.prefs?.rules)||meta.prefs.replayed!==false||
+       meta.revision!==delta.previousRevision+1||detail.triage?.revision!==delta.previousRevision||
+       !triage.same(detail.triage,state.projection)||
+       (state.listProjection&&!triage.same(state.listProjection,detail.triage)))return false;
+
+    const root=$("doctorIcloudInboxRows"),position=root.scrollTop;
+    const index=Array.from(root.querySelectorAll(".clinical-inbox-row"))
+      .findIndex(b=>b.getAttribute("aria-pressed")==="true");
+    const drop=state.listProjection&&(state.view==="clinical"&&delta.checked||state.view==="checked"&&!delta.checked);
+    const updated={...detail.item,checked:delta.checked};
+    state.projection=meta.prefs.triage;
+    if(state.listProjection)state.listProjection=state.projection;
+    state.items=drop?state.items.filter(x=>x.id!==delta.id):
+      state.items.map(x=>x.id===delta.id?{...x,checked:delta.checked}:x);
+    const requested=reviewInFlight?.ticket===state.epoch && reviewInFlight.selected===state.selection
+      ? reviewInFlight.next : null;
+    const selection=++state.selection;
+    if(drop){
+      state.id=null;state.detail=null;
+      emptySelection();
+    }
+    if(requested && state.items.some(x=>x.id===requested)){
+      void select(requested);
+      return true;
+    }
+    rows();
+    root.scrollTop=position;
+    if(!drop){
+      renderMessage({...detail,triage:state.projection,item:updated},state.epoch,selection,meta.prefs);
+    }else{
+      const buttons=root.querySelectorAll(".clinical-inbox-row");
+      const next=buttons[Math.min(Math.max(0,index),buttons.length-1)]||root.querySelector("button");
+      if(next){
+        next.focus({preventScroll:true});
+        next.scrollIntoView({block:"nearest"});
+      }
+    }
+    return true;
+  }
   async function refreshChanged(meta) {
     state.latest=null;state.latestAt=0;
     if(!triage||!current(state.epoch))return;
@@ -697,7 +773,8 @@
       $("doctorIcloudInboxState").textContent="Η θυρίδα άλλαξε. Επίλεξε Ανανέωση για νέα έγκυρη προβολή.";
       return;
     }
-    // A check or restore changes page membership, including items outside this page.
+    if(applyReview(meta))return;
+    // Remote, skipped-revision or unqualified changes require the source.
     if(meta?.worklist&&!state.manager&&state.listProjection&&["clinical","checked"].includes(state.view)){
       await load();
       return;

@@ -662,8 +662,12 @@ def test_checked_worklist(category_browser, tmp_path):
     other_rows = other.locator("#doctorIcloudInboxRows")
     expect(other_rows).to_contain_text("XRAYS")
     page.bring_to_front()
+    expect(details.locator(".doctor-icloud-preferences select").first).to_be_visible()
+    requests.clear()
     details.get_by_role("button", name="Ελέγχθηκε", exact=True).click()
     expect(page.locator("#doctorIcloudReviewNotice")).to_contain_text("Ελέγχθηκε στο Cockpit")
+    assert [(m,u) for m,u in requests if "/clinical/icloud-mail" in u]==[
+        ("POST",url+"/clinical/icloud-mail/preferences")]
     for listing in (rows, other_rows):
         expect(listing).to_contain_text("Αποτελέσματα MRI")
         expect(listing).not_to_contain_text("XRAYS")
@@ -679,10 +683,87 @@ def test_checked_worklist(category_browser, tmp_path):
     expect(details).to_contain_text("Ελέγχθηκε στο Cockpit")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.screenshot(path=str(tmp_path / "checked-synthetic.png"), full_page=True)
+    requests.clear()
     details.get_by_role("button", name="Επαναφορά", exact=True).click()
     expect(page.locator("#doctorIcloudReviewNotice")).to_contain_text("Η επισήμανση αφαιρέθηκε")
     expect(other_rows).to_contain_text("XRAYS")
+    assert [(m,u) for m,u in requests if "/clinical/icloud-mail" in u]==[
+        ("POST",url+"/clinical/icloud-mail/preferences")]
     expect(rows).to_contain_text("Δεν βρέθηκαν")
     page.locator('[data-icloud-view="clinical"]').click()
     expect(rows).to_contain_text("XRAYS")
+    assert not fake.seen
+
+
+def test_automatic_embedded_images_are_selected_only(category_browser):
+    from test_clinical_icloud_mail import embedded_mail
+    page, context, url, fake, requests=category_browser
+    fake.rows["5"]=embedded_mail()[0].as_bytes()
+    page.route("https://tracking.invalid/**",lambda route:route.abort())
+    page.goto(url+"/static/cockpit/#icloud-mail")
+    rows=page.locator("#doctorIcloudInboxRows")
+    details=page.locator("#doctorIcloudInboxDetails")
+    rows.get_by_text("MRI με εικόνα",exact=False).click()
+    images=details.locator("img.doctor-icloud-preview")
+    expect(images).to_have_count(2)
+    page.wait_for_function("""() => [...document.querySelectorAll('img.doctor-icloud-preview')]
+        .every(i=>i.complete && i.naturalWidth===1 && i.src.startsWith('data:image/png;base64,'))""")
+    assert not any("tracking.invalid" in u or "/attachments/" in u for _,u in requests)
+    assert len([u for _,u in requests if "/items/765-5" in u])==1
+    rows.get_by_text("Αποτελέσματα MRI",exact=False).click()
+    expect(images).to_have_count(0)
+    rows.get_by_text("MRI με εικόνα",exact=False).click()
+    expect(images).to_have_count(2)
+    page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
+    expect(details).to_be_empty()
+    assert "preview_base64" not in page.content()
+    assert not fake.seen
+
+
+def test_quick_next_and_unconfirmed_check(category_browser):
+    page, context, url, fake, requests = category_browser
+    fake.rows["5"] = mail(subject="XRAYS", sender="radiology@example.invalid")
+    page.goto(url+"/static/cockpit/#icloud-mail")
+    rows = page.locator("#doctorIcloudInboxRows")
+    details = page.locator("#doctorIcloudInboxDetails")
+    rows.get_by_text("XRAYS", exact=False).click()
+    expect(details.locator(".doctor-icloud-preferences select").first).to_be_visible()
+    baseline = source_counts(requests, fake)
+    page.evaluate("window.__holdSaveReply=true")
+    details.get_by_role("button", name="Ελέγχθηκε", exact=True).click()
+    page.wait_for_function("typeof window.__releaseSaveReply==='function'")
+    rows.get_by_text("Αποτελέσματα MRI", exact=False).click()
+    expect(details.locator("h3")).to_contain_text("XRAYS")
+    page.evaluate("window.__releaseSaveReply()")
+    expect(details.locator("h3")).to_contain_text("Αποτελέσματα MRI")
+    expect(rows).not_to_contain_text("XRAYS")
+    expect(details.locator(".doctor-icloud-preferences select").first).to_be_visible()
+    assert source_counts(requests, fake) == baseline
+    endpoint = url+"/clinical/icloud-mail/preferences"
+    page.route(endpoint, lambda route: route.fulfill(status=409,json={}) if route.request.method=="POST" else route.continue_())
+    details.get_by_role("button", name="Ελέγχθηκε", exact=True).click()
+    expect(page.locator("#doctorIcloudReviewNotice")).to_contain_text("Δεν επιβεβαιώθηκε")
+    expect(details.locator("h3")).to_contain_text("Αποτελέσματα MRI")
+    expect(rows).to_contain_text("Αποτελέσματα MRI")
+    assert source_counts(requests, fake) == baseline
+    assert not fake.seen
+
+
+def test_all_mail_changes_badge_without_refetch(category_browser):
+    page, context, url, fake, requests = category_browser
+    page.goto(url+"/static/cockpit/#icloud-mail")
+    rows = page.locator("#doctorIcloudInboxRows")
+    details = page.locator("#doctorIcloudInboxDetails")
+    expect(rows).to_contain_text("Αποτελέσματα MRI")
+    page.locator('[data-icloud-view="all"]').click()
+    expect(rows).to_contain_text("Weekly offers")
+    rows.get_by_text("Αποτελέσματα MRI", exact=False).click()
+    expect(details.locator(".doctor-icloud-preferences select").first).to_be_visible()
+    requests.clear()
+    for label, count in (("Ελέγχθηκε",1),("Επαναφορά",0)):
+        details.get_by_role("button", name=label, exact=True).click()
+        expect(rows.locator(".desk-checked")).to_have_count(count)
+        expect(details.locator("h3")).to_contain_text("Αποτελέσματα MRI")
+    assert [(m,u) for m,u in requests if "/clinical/icloud-mail" in u]==[
+        ("POST",url+"/clinical/icloud-mail/preferences")]*2
     assert not fake.seen

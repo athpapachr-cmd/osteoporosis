@@ -116,7 +116,11 @@
       if(!current())status.replaceChildren();
     }
     const visible=current();
-    invalidate(data.triage,false,null,data,true);
+    // Only the originating tab gets a confirmed single-item delta.
+    // Other tabs receive the epoch/revision only and must requalify.
+    const delta=visible && data.replayed===false ?
+      {id:change.item_id,previousRevision:change.expected_revision,checked:change.kind==="check"}:null;
+    invalidate(data.triage,false,delta,data,true);
     notice().replaceChildren();
     if(visible)status.textContent=item.checked?"Η επισήμανση αφαιρέθηκε.":"Ελέγχθηκε στο Cockpit. Επαναφορά από τα Ελεγμένα.";
   }
@@ -139,11 +143,11 @@
       }));
     }
   }
-  async function editor(parent,item,current,projectionMeta){
+  async function editor(parent,item,current,projectionMeta,confirmedPrefs=null){
     const box=el("section");box.className="doctor-icloud-preferences";
     parent.append(box);
     let prefs;
-    try{prefs=await qualify();}catch(error){if(current())box.append(el("p",error.message));return;}
+    try{prefs=confirmedPrefs||await qualify();}catch(error){if(current())box.append(el("p",error.message));return;}
     if(!current())return;
     if(saving){box.append(el("p","Η αποθήκευση είναι σε εξέλιξη. Περίμενε την επιβεβαίωση."));return;}
     if(!same(prefs.triage,projectionMeta)){invalidate(prefs.triage);return;}
