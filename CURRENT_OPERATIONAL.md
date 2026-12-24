@@ -1,3 +1,9 @@
+## Quiet Day and iCloud review · local bounded design
+
+Fresh main 2eb5636f71d71acd36afdf98c813dd8169041bd5, #344 live, #345 closed. No other writer on this scope. Owner reports retired shell flash, reloading after check and missing automatic images. Local branch codex/quiet-day-mail-20261224 only. No PR, release, production access, mailbox, schema or auth changes. Existing clinical programmes unchanged.
+
+Suppress all retired entry UI before deferred scripts, avoid hidden recent list fetch on Day. Preserve synthetic and legacy paths. For exact local confirmed consecutive check/restore, update loaded rows and selection without refetching list or peek. Maintain mailbox, actor and revision checks, pagination and remote invalidation. Do not mark next email automatically. Show embedded JPEG/PNG/WebP previews in the selected authorized no-store message only, reusing bounded MIME bytes and signature checks with cumulative limits, including inline image parts without filename. No remote load, HTML, external links, SVG, active content, new image route, or persistent preview cache. Keep explicit downloads. Synthetic tests only. R2 privacy pre/post review.
+
 ## 24 December 2026 · Visit-aware patient obligations · verified
 
 [Cockpit #344](https://github.com/athpapachr-cmd/osteoporosis/pull/344) installed at `6970977829b280fb5d284c7ea0e2a1017bd60e72` on [Render dep-dcmhr2k0916s73c48ts0](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmhr2k0916s73c48ts0), live 2026-12-24T13:28:08.638052Z. The clinician approved the prototype, integration and installation after checks. R2 design 5e780505 passed. Post-code P2 on b6991815 closed at `231946c84a45f53b97698ffea4ab34e7b01aeb7c` by sharing current signed membership after category corrections. Reviewed and merged tree `28a5c22226e4e313a986e80ffbdc322ca4cebf24`.
