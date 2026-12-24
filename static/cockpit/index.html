@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/static/cockpit/clinical-day.css" />
   <link rel="stylesheet" href="/static/cockpit/patients-v2.css?v=unified-20261224" />
   <link rel="stylesheet" href="/static/cockpit/clinic-desk.css?v=inbox2" />
+  <link rel="stylesheet" href="/static/cockpit/worklist.css?v=ob2" />
 
 </head>
 <body>
@@ -248,17 +249,25 @@ ENCOUNTER DETAIL
         </div>
         <button id="doctorObligationsBack" class="doctor-command-button" type="button">← Αρχική</button>
       </header>
-      <p class="doctor-obligations-intro">Από τις αποθηκευμένες επισκέψεις. Για αποτελέσματα άνοιξε τα <a href="/static/cockpit/#icloud-mail">Εισερχόμενα</a>. Η παραλαβή και η αξιολόγηση καταγράφονται χωριστά.</p>
-      <div class="doctor-obligation-stats" aria-label="Ενδεικτικοί αριθμοί τρέχουσας προβολής">
+      <div id="wlBuckets" aria-label="Προβολή υποχρεώσεων"></div>
+      <div class="wl-layout">
+      <div class="wl-list">
+      <div class="doctor-obligation-stats" hidden aria-label="Ενδεικτικοί αριθμοί τρέχουσας προβολής">
         <div><strong id="doctorObligationsTotal">—</strong><span>Ανοικτές</span></div>
         <div><strong id="doctorObligationsOverdue">—</strong><span>Εκπρόθεσμες</span></div>
         <div><strong id="doctorObligationsToday">—</strong><span>Για σήμερα</span></div>
       </div>
-      <div id="deskTaskTypes" class="desk-filter" role="group" aria-label="Αντικείμενο υποχρέωσης"></div>
+      <div class="wl-toolbar">
+        <input id="doctorObligationsSearch" type="search" aria-label="Αναζήτηση ασθενούς ή υποχρέωσης" placeholder="Ασθενής ή υποχρέωση…" autocomplete="off" />
+        <select id="deskTaskTypes" aria-label="Αντικείμενο υποχρέωσης"></select>
+        <select id="wlSort" aria-label="Ταξινόμηση ασθενών">
+          <option value="priority">Προτεραιότητα</option><option value="due">Προθεσμία</option>
+          <option value="new">Νεότερη επίσκεψη</option><option value="old">Παλαιότερη επίσκεψη</option>
+          <option value="name">Όνομα ασθενούς</option>
+        </select>
+      </div>
+      <details id="wlOptions"><summary>Πρόσθετα φίλτρα και ομαδοποίηση</summary>
       <div class="doctor-obligation-toolbar">
-        <label>Αναζήτηση ασθενούς ή υποχρέωσης
-          <input id="doctorObligationsSearch" type="search" placeholder="Όνομα ή περιγραφή…" autocomplete="off" />
-        </label>
         <label>Κατάσταση
           <select id="doctorObligationsStatusFilter">
             <option value="">Όλες οι ανοικτές</option>
@@ -284,14 +293,18 @@ ENCOUNTER DETAIL
         <button type="button" data-doctor-obligation-group="category" aria-pressed="false">Ανά κατηγορία</button>
         <button type="button" data-doctor-obligation-group="date" aria-pressed="false">Ανά προθεσμία</button>
       </nav>
+      </details>
       <div class="doctor-obligation-actions">
         <p id="doctorObligationsState" role="status" aria-live="polite"></p>
         <button id="doctorObligationsReload" type="button" class="doctor-command-button">Ανανέωση</button>
       </div>
-      <p class="doctor-obligations-coverage">Οι αριθμοί και τα φίλτρα αφορούν έως 100 πρόσφατα ενημερωμένες ενεργές υποχρεώσεις. Για παλιότερες έλεγξε τον φάκελο του ασθενούς.</p>
       <p id="doctorObligationsShown" class="doctor-obligations-shown" aria-live="polite"></p>
       <div id="doctorObligationsFeedback" class="doctor-obligations-feedback" role="status" aria-live="polite"></div>
       <div id="doctorObligationsRows" class="doctor-obligations-rows"></div>
+      <div id="wlPages"></div>
+      </div>
+      <aside id="wlRail" aria-label="Προετοιμασία επισκέψεων"></aside>
+      </div>
       <dialog id="doctorObligationDialog" class="doctor-obligation-dialog" aria-label="Ενέργειες υποχρέωσης"></dialog>
       <div class="doctor-obligations-footer">
         <button id="doctorObligationsScope" class="doctor-command-button" type="button">Προβολή δοκιμαστικού ασθενούς</button>
@@ -643,15 +656,15 @@ ENCOUNTER DETAIL
   <script src="/static/cockpit/patient-chart.js?v=unified-20261224" defer></script>
   <script src="/static/cockpit/patient-entry.js?v=chart-continuity-20261018" defer></script>
   <script src="/static/cockpit/clinic-desk.js?v=inbox2" defer></script>
-  <script src="/static/cockpit/obligations-view.js?v=desk1" defer></script>
+  <script src="/static/cockpit/obligations-view.js?v=ob2" defer></script>
   <script src="/static/cockpit/clinical-inbox.js?v=one-tap-source-review-20261024" defer></script>
   <script src="/static/cockpit/icloud-triage.js?v=inbox2" defer></script>
-  <script src="/static/cockpit/icloud-inbox.js?v=inbox2" defer></script>
+  <script src="/static/cockpit/icloud-inbox.js?v=ob2" defer></script>
   <script src="/static/cockpit/doctor-shell.js?v=inbox2" defer></script>
   <script src="/static/cockpit/home-agenda.js?v=quiet-home-20261119" defer></script>
   <script src="/static/cockpit/shared-nav.js?v=desk1" defer></script>
-  <script src="/static/cockpit/clinical-day.js?v=inbox2" defer></script>
-  <script src="/static/cockpit/home-attention.js?v=request-attention-20261211" defer></script>
-  <script src="/static/cockpit/patients-v2.js?v=desk1" defer></script>
+  <script src="/static/cockpit/clinical-day.js?v=ob2" defer></script>
+  <script src="/static/cockpit/home-attention.js?v=ob2" defer></script>
+  <script src="/static/cockpit/patients-v2.js?v=ob2" defer></script>
 </body>
 </html>

@@ -7,7 +7,8 @@ import os
 import secrets
 import re
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from typing import Literal, Optional
 from uuid import uuid4
 
@@ -82,6 +83,15 @@ class PendingLifecycleAction(BaseModel):
     expected_revision: int = Field(ge=0)
     cancellation_event_id: str | None = Field(default=None, max_length=36)
     idempotency_key: str = Field(min_length=16, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
+
+class WorklistChoice(BaseModel):
+    """Where to revisit a task. Does not confirm any clinical step."""
+    model_config = {"extra": "forbid", "strict": True}
+    mode: Literal["visit", "attention", "information", "default"]
+    reminder: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    expected_revision: int = Field(ge=0)
+    idempotency_key: str = Field(min_length=16, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
+
 
 class PendingMetadataEdit(BaseModel):
     """Explicit clinician correction of current task metadata, not a visit edit."""
@@ -181,13 +191,22 @@ def _effective(events):
     not_yet={e.checkpoint_key:e.recorded_at for e in events if e.kind=="not_yet_observed"}
     return confirmed,not_yet
 
-def project_lifecycle(session,row):
-    events=_events(session,row)
+def project_lifecycle(session,row,events=None):
+    if events is None:
+        events=_events(session,row)
+    # Later clinical events always supersede an earlier display preference.
+    route = {}
+    if events and events[-1].kind == "worklist" and row.status in ("open","awaiting_patient","awaiting_result"):
+        value = events[-1].plan_json or {}
+        if value.get("mode") in ("visit", "attention", "information"):
+            route = {"worklist": {"mode": value["mode"], "reminder": value.get("reminder")}}
     active=next((e for e in reversed(events) if e.kind in ("cancelled","reopened")),None)
-    return {"revision":_revision(events), "cancellation_event_id":active.id if active and active.kind=="cancelled" and row.status=="cancelled" else None}
+    return {**route, "revision":_revision(events), "cancellation_event_id":active.id if active and active.kind=="cancelled" and row.status=="cancelled" else None}
 
-def project_checkpoint(session,row):
-    events=_events(session,row);plan=_approved_plan(events)
+def project_checkpoint(session,row,events=None):
+    if events is None:
+        events=_events(session,row)
+    plan=_approved_plan(events)
     if plan is None or row.status=="deleted":return None
     confirmed,not_yet=_effective(events)
     steps=[dict(key=step.key,question=step.question,meaning=step.meaning,
@@ -203,7 +222,7 @@ def project_checkpoint(session,row):
         "confirmed_keys":list(confirmed),"completed":all(step.key in confirmed for step in plan.steps),
         "history":[{"id":e.id,"checkpoint_key":e.checkpoint_key,"kind":e.kind,"recorded_at":e.recorded_at.isoformat()+"Z",
             "label":("Αναίρεση · " if e.kind=="retracted" else "Όχι ακόμη · " if e.kind=="not_yet_observed" else "")+labels.get(e.checkpoint_key,"Παρακολούθηση υποχρέωσης"),
-            "retracts_event_id":e.retracts_event_id} for e in events if e.kind not in ("plan_approved","cancelled","reopened","permanently_deleted","metadata_corrected")]}
+            "retracts_event_id":e.retracts_event_id} for e in events if e.kind not in ("plan_approved","cancelled","reopened","permanently_deleted","metadata_corrected","worklist")]}
 
 def cancel_pending(db,row,actor,expected_revision,idempotency_key):
     """Same cancellation owner, also used inside an atomic visit amendment."""
@@ -266,6 +285,42 @@ def attach_pending_one_tap_routes(router,engine,protected):
         try:db.commit()
         except IntegrityError:
             db.rollback();raise HTTPException(409,"Checkpoint changed; reload") from None
+
+    @router.post("/patient/{patient_id}/pending/{pending_id}/worklist",dependencies=protected)
+    def route_obligation(patient_id:str,pending_id:str,action:WorklistChoice,request:Request):
+        with pending_write_session(engine) as db:
+            row,actor=load(db,patient_id,pending_id,request)
+            _current_member(db,row)
+            desired={"mode":action.mode,"reminder":action.reminder}
+            prior=replay(db,row,actor,action.idempotency_key,"worklist","__worklist__",
+                         plan=desired,expected_revision=action.expected_revision)
+            if prior:
+                return {"replayed":True,"event_id":prior["event_id"],"lifecycle":project_lifecycle(db,row)}
+            events=_events(db,row)
+            if row.status not in ("open","awaiting_patient","awaiting_result") or _revision(events)!=action.expected_revision:
+                raise HTTPException(409,"Reload active obligation")
+            today=datetime.now(ZoneInfo("Asia/Nicosia")).date().isoformat()
+            if action.mode=="visit":
+                try:
+                    valid=bool(action.reminder and date.fromisoformat(action.reminder).isoformat()==action.reminder)
+                except ValueError:
+                    valid=False
+                if not valid or action.reminder<=today:
+                    raise HTTPException(422,"Select a future reminder")
+                if row.review_date and row.review_date<=today:
+                    raise HTTPException(409,"Current deadline takes precedence")
+            elif action.reminder is not None:
+                raise HTTPException(422,"Reminder only for visit")
+            event=PendingCheckpointEventORM(
+                id=str(uuid4()),idempotency_key=action.idempotency_key,pending_id=row.id,
+                patient_id=patient_id,checkpoint_key="__worklist__",plan_version=1,kind="worklist",
+                revision=action.expected_revision+1,recorded_at=utcnow(),
+                actor_principal_id=actor.principal_id,actor_role=actor.role,plan_json=desired)
+            row.updated_at=event.recorded_at
+            db.add(event)
+            result={"replayed":False,"event_id":event.id,"lifecycle":project_lifecycle(db,row,[*events,event])}
+            commit(db)
+            return result
 
     @router.post("/patient/{patient_id}/pending/{pending_id}/metadata",dependencies=protected)
     def correct_metadata(patient_id:str,pending_id:str,action:PendingMetadataEdit,request:Request):

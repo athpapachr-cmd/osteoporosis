@@ -1,0 +1,64 @@
+/* Clinical continuity. Keep wide, readable summaries and reveal actions on demand. */
+#doctorObligationsView{--wl-line:#d5e4e3;--wl-ink:#19313c;--wl-teal:#08685e;color:var(--wl-ink)}
+#wlBuckets,.wl-layout,.wl-toolbar,.wl-head{display:grid;gap:12px}
+#wlBuckets{grid-template-columns:repeat(5,minmax(0,1fr));margin:18px 0 22px}
+#wlBuckets button,.wl-list,#wlRail section{background:white;border:1px solid var(--wl-line);border-radius:15px}
+#wlBuckets button{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:4px;
+ color:#45616f;font-size:15px;font-weight:650;min-height:60px;text-align:left;overflow-wrap:anywhere}
+#wlBuckets button strong{font-size:20px}
+#wlBuckets button[aria-pressed=true]{color:white;background:var(--wl-teal);border-color:var(--wl-teal);box-shadow:0 3px 7px #14453914}
+#wlBuckets button:hover{border-color:var(--wl-teal)}
+.wl-layout{grid-template-columns:minmax(0,2.5fr) minmax(280px,1fr);align-items:start;gap:22px}
+.wl-list,#wlRail,.wl-toolbar>*{min-width:0}
+.wl-toolbar{grid-template-columns:minmax(0,1fr) minmax(135px,21%) minmax(164px,26%);padding:16px 16px 8px}
+.wl-toolbar input,.wl-toolbar select,.wl-actions input{font:inherit;font-size:14px;width:100%;margin:0;min-height:41px;border-radius:8px;
+ border:1px solid #c9dddd;background-color:white;color:var(--wl-ink);padding:7px 10px}
+.wl-toolbar select{padding-right:26px}
+#wlOptions{margin:4px 17px 9px;font-size:13px;color:var(--wl-teal)}
+#wlOptions summary{cursor:pointer}
+#doctorObligationsView .doctor-obligation-stats[hidden]{display:none}
+.wl-list .doctor-obligation-actions{margin:4px 16px 10px}
+.wl-list #doctorObligationsShown{max-width:none;font-size:14px;font-weight:650;padding:14px 18px;background:#f6faf9;color:#41606e;margin:0;border-block:1px solid var(--wl-line)}
+.wl-list .doctor-obligations-rows{display:block;margin:0}
+#doctorObligationsView .wl-list .wl-patient{border:0;border-radius:0;border-bottom:1px solid var(--wl-line);margin:0;padding:0;box-shadow:none}
+.wl-patient .wl-head{width:100%;text-align:left;background:white;align-items:center;grid-template-columns:1.1fr 1.7fr .82fr 14px;
+ font-size:15px;line-height:1.45;font-weight:500;min-height:82px;padding:15px 19px;border:0;border-radius:0;color:var(--wl-ink)}
+.wl-head:hover,.wl-head[aria-expanded=true]{background:#f1faf7}
+.wl-head span,#wlRail strong{overflow-wrap:anywhere;min-width:0}
+.wl-head b{font-size:12px;color:#116357;background:#e6f4f0;border-radius:6px;padding:4px 7px;display:inline-block}
+.wl-head .wl-red{color:#ac2c22;background:#ffede9}
+.wl-head .wl-amber{color:#8e4901;background:#fff2dc}
+.wl-list small,#wlRail small,#wlRail p{display:block;color:#46616e;font-size:13px;line-height:1.5;margin:3px 0 0;font-weight:400}
+.wl-arrow{font-size:23px;color:var(--wl-teal)}
+.wl-list .wl-link,#wlRail .wl-link,.wl-actions button{background:transparent;padding:7px 10px;color:var(--wl-teal);font-size:14px;border:0;font-weight:650}
+.wl-list .wl-link:hover,#wlRail .wl-link:hover{text-decoration:underline}
+#wlRail section{padding:20px;margin-bottom:16px}
+#wlRail section+section{background:#e8f4f0}
+#wlRail h3{margin:0 0 10px;font-size:19px}
+#wlRail section>div{border-top:1px solid var(--wl-line);margin-top:16px;padding-top:15px}
+#wlRail .wl-link{margin-top:7px;padding-left:0}
+#wlPages,.wl-actions,.wl-actions form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#wlPages:not(:empty){padding:12px 16px}
+#wlPages small{margin-right:auto}
+.wl-actions{margin:0 12px 12px;font-size:13px}
+.wl-actions button{border:1px solid var(--wl-line);border-radius:7px;background:white}
+.wl-actions input{width:auto}
+.wl-task{border-bottom:1px solid var(--wl-line)}
+.wl-detail .doctor-obligation-main{overflow-wrap:anywhere}
+@media(max-width:1020px){
+ .wl-layout{grid-template-columns:minmax(0,1fr)}
+ #wlBuckets button{padding:10px;font-size:14px}
+}
+@media(max-width:720px){
+ #wlBuckets{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+ #wlBuckets button{min-height:44px}
+ #wlBuckets button:last-child,.wl-toolbar input{grid-column:1/-1}
+ .wl-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:7px}
+ .wl-toolbar select{font-size:13px;padding-left:5px}
+ .wl-patient .wl-head{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:14px}
+ .wl-head span:nth-child(2){grid-row:2;grid-column:1/-1}
+ .wl-head span:nth-child(3){grid-column:2;grid-row:1;max-width:132px}
+ .wl-arrow{display:none}
+ .wl-actions input{width:100%}
+ .wl-actions form,.wl-actions label{min-width:0}
+}

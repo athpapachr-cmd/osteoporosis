@@ -176,7 +176,7 @@ async function run() {
   buttons(target).find(b=>text(b).includes("Παλιότερη ημερομηνία")).click();
   buttons(target).find(b=>text(b).includes("Υποχρεώσεις 2")).click();
   assert.doesNotMatch(text(target), /Παλιά Έκθεση/);
-  assert.match(text(target), /3 ενεργές εγγραφές στην προβολή έως 100/);
+  assert.match(text(target), /3 ενεργές εγγραφές/);
   // All five old groups: expansion cannot hide any already visible row.
   fixtures.tasks.items=Array.from({length:5},(_,i)=>({patient_id:"old-"+i,patient_name:"Παλιός "+i,description:"Παλιά "+i,pending_id:"id-"+i,status:"open",review_date:"2026-07-0"+(i+1)}));
   fixtures.reports.cases=[];fixtures.rf.applications=[];

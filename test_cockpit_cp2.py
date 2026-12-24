@@ -445,6 +445,8 @@ def test_browser_metadata_edition_and_relative_title_requires_explicit_save(setu
             expect(page.locator("#doctorObligationsView")).to_be_hidden()
             page.locator("#doctorPopoverContent").get_by_role("button",name="Όλες οι υποχρεώσεις").click()
             expect(page.locator("#doctorObligationsView")).to_be_visible()
+            page.locator('[data-bucket="all"]').click()
+            page.locator(".wl-head").first.click()
             entry=page.locator(".doctor-obligation-entry").filter(has_text=title)
             expect(entry).to_have_count(1)
             entry.locator(".doctor-obligation-edit").click()
@@ -759,7 +761,7 @@ def test_patient_task_groups_and_incoming_sources_remain_separate(setup,tmp_path
                 expect(page.locator('#visitRecentRows .clinical-patient-row')).to_have_count(2)
                 # Day Home now independently loads its own obligation projection.
                 # Isolate the inbox click, which must not load patient tasks itself.
-                expect(page.locator('#doctorAttentionList')).to_contain_text('έως 100 πρόσφατες υποχρεώσεις')
+                expect(page.locator('#doctorAttentionList')).to_contain_text('ενεργές υποχρεώσεις')
                 reads.clear()
                 page.locator('#doctorInboxButton').click();expect(page.locator('#doctorPopoverTitle')).to_have_text('Κλινικά εισερχόμενα')
                 # This fixture omits preference/source adapters: stop at the first unqualified gate.
@@ -776,8 +778,12 @@ def test_patient_task_groups_and_incoming_sources_remain_separate(setup,tmp_path
                 expect(page.locator('#doctorObligationsView')).to_be_visible()
                 expect(page.locator('#doctorPopover')).to_be_hidden()
                 expect(page.locator('#doctorObligationsTotal')).to_have_text('4')
+                page.locator('[data-bucket="all"]').click()
                 groups=page.locator('#doctorObligationsRows .doctor-obligation-group');expect(groups).to_have_count(2)
-                expect(groups.locator('h3')).to_have_count(2)
+                expect(groups.locator('.wl-head strong')).to_have_count(2)
+                for head in groups.locator('.wl-head').all():
+                    head.click()
+                page.locator("#wlOptions summary").click()
                 expect(groups.locator('.doctor-obligation-row')).to_have_count(4)
                 assert sorted(groups.evaluate_all('gs=>gs.map(g=>g.querySelectorAll("button.doctor-obligation-row").length)'))==[1,3]
                 assert len(set(groups.locator('.doctor-obligation-row').evaluate_all('ns=>ns.map(n=>n.dataset.pendingId)')))==4
@@ -914,6 +920,20 @@ def test_icloud_signed_only_pending_filter_reuses_current_signed_visit(setup):
     ]
     assert TestClient(app).get(target + '?signed_only=true').status_code == 401
 
+    # A legitimate metadata correction changes the live category only.
+    path = target + '/' + pending['pending_id']
+    category = "result" if pending["item_type"] != "result" else "test"
+    edit = dict(item_type=category, review_date=None, expected_revision=0, idempotency_key=uuid4().hex)
+    assert client.post(path+'/metadata', json=edit).status_code == 200
+    rows = client.get(target + '?signed_only=true').json()
+    assert [(x['pending_id'],x['item_type']) for x in rows] == [(pending['pending_id'],category)]
+    flag = dict(mode="information", expected_revision=1, idempotency_key=uuid4().hex)
+    assert client.post(path+'/worklist', json=flag).status_code == 200
+    refreshed = client.get('/clinical/patient/'+TEST_ID+'/chart').json()['pending'][0]
+    assert refreshed['lifecycle']['worklist']['mode'] == 'information'
+    assert refreshed['status'] == pending['status']
+    assert refreshed['checkpoints'] == pending['checkpoints']
+
     stale_id = 'synthetic-icloud-orphan-pending'
     with Session(engine) as db:
         original = db.get(ClinicalPendingORM, pending['pending_id'])
@@ -946,4 +966,63 @@ def test_icloud_signed_only_pending_filter_reuses_current_signed_visit(setup):
 
     # Amendment removed this member even though its stale row stays active.
     assert client.get(target + '?signed_only=true').json() == []
+    assert client.post(path+'/worklist',json={**flag,"expected_revision":2,
+                                              "idempotency_key":uuid4().hex}).status_code==409
     assert len(client.get(target).json()) == 2
+
+
+def test_visit_reminder_is_audited_reversible_and_never_resolves_or_changes_deadline(setup):
+    app,engine=setup
+    c,p,path=real_seed(app,engine)
+    url=path+"/worklist"
+    read="/clinical/clinical-updates?scope=real&active_only=true&worklist=true"
+    def current():
+        return next(i for i in c.get(read).json()["items"] if i["pending_id"]==p["pending_id"])
+    item=current()
+    plan={"mode":"visit","reminder":"2099-01-02","expected_revision":0,"idempotency_key":uuid4().hex}
+    assert TestClient(app).post(url,json=plan).status_code in (401,403)
+    assert c.post(url.replace("outside-synthetic-scope",TEST_ID),json=plan).status_code==404
+    for invalid in [None,"2001-01-01","2099-02-29"]:
+        assert c.post(url,json={**plan,"reminder":invalid}).status_code==422
+    assert c.post(url,json=plan).status_code==200
+    assert c.post(url,json=plan).json()["replayed"]
+    assert c.post(url,json={**plan,"reminder":"2099-02-01"}).status_code==409
+    assert c.post(url,json={**plan,"idempotency_key":uuid4().hex}).status_code==409
+    state=current()
+    assert state["lifecycle"]["worklist"]=={"mode":"visit","reminder":"2099-01-02"}
+    assert login(app).get("/clinical/patient/outside-synthetic-scope/chart").json()["pending"][0]["lifecycle"]==state["lifecycle"]
+    for field in ("status","review_date","source_date","description","checkpoints"):
+        assert state[field]==item[field]
+    for rev,mode in enumerate(["information","attention","default"],1):
+        assert c.post(url,json={"expected_revision":rev,"mode":mode,"idempotency_key":uuid4().hex}).status_code==200
+        assert current()["lifecycle"].get("worklist",{}).get("mode","default")==mode
+    assert c.post(url,json={**plan,"expected_revision":4,"idempotency_key":uuid4().hex}).status_code==200
+    edit={"item_type":"result","review_date":"2020-01-01","expected_revision":5,"idempotency_key":uuid4().hex}
+    assert c.post(path+"/metadata",json=edit).status_code==200
+    assert "worklist" not in current()["lifecycle"]
+    assert c.post(url,json={**plan,"expected_revision":6,"idempotency_key":uuid4().hex}).status_code==409
+    with Session(engine) as db:
+        row=db.get(ClinicalPendingORM,p["pending_id"])
+        source=db.get(EncounterORM,row.source_encounter_id)
+        signed=source.payload_json["_visit_capture_v1"]
+        source.payload_json={**source.payload_json,"_visit_capture_v1":{**signed,"pending_ids":[]}}
+        db.commit()
+    assert c.post(url,json={"expected_revision":6,"mode":"attention","idempotency_key":uuid4().hex}).status_code==409
+
+
+def test_worklist_continuation_across_identical_timestamps(setup):
+    app,engine=setup
+    c,p,path=real_seed(app,engine)
+    with Session(engine) as db:
+        row=db.get(ClinicalPendingORM,p["pending_id"])
+        for _ in range(102):
+            db.add(ClinicalPendingORM(id=str(uuid4()),**{col.name:getattr(row,col.name)
+                for col in row.__table__.columns if col.name!="id"}))
+        db.commit()
+    url="/clinical/clinical-updates?scope=real&active_only=true&worklist=true"
+    first=c.get(url).json()
+    assert len(first["items"])==100
+    second=c.get(url+"&after="+first["next_after"]).json()
+    assert second["next_after"] is None
+    ids=[i["pending_id"] for i in first["items"]+second["items"]]
+    assert len(ids)==len(set(ids))==103

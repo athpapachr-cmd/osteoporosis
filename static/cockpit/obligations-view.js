@@ -85,7 +85,7 @@
       (!q || fold(item.patient_name+" "+item.description+" "+label(item)).includes(q)));
   }
   function groupRows(items){
-    const mode=state.grouping,today=cyprusToday(),groups=new Map();
+    const mode=state.preparing?"patient":state.grouping,today=cyprusToday(),groups=new Map();
     for(const item of items){
       const category=categoryKey(item);
       const key=mode==="patient"?item.patient_id:
@@ -112,6 +112,251 @@
     return item?.checkpoint_write_allowed===true &&
       Number.isInteger(item?.lifecycle?.revision)&&item.lifecycle.revision>=0 &&
       ["open","awaiting_patient","awaiting_result"].includes(item.status);
+  }
+  const buckets=[
+    ["now","Προσοχή","Προθεσμίες, νέα στοιχεία και αποφάσεις"],
+    ["wait","Σε αναμονή","Αναμονή αποτελέσματος ή ασθενούς"],
+    ["visit","Στην επίσκεψη","Για την επόμενη επίσκεψη"],
+    ["later","Μελλοντικές","Επόμενες προθεσμίες"],
+    ["all","Όλες","Όλες οι ενεργές υποχρεώσεις"]
+  ];
+  function classify(item,today){
+    const {mode,reminder}=item.lifecycle?.worklist||{};
+    const due=iso(item.review_date), alarm=mode==="visit" && iso(reminder);
+    const date=alarm&&(!due||alarm<due)?alarm:due;
+    const info=mode==="information", received=item.checkpoints?.confirmed_keys?.includes("received") &&
+      !item.checkpoints.completed;
+    if(date&&date<=today)return {key:"now",date,rank:date<today?0:1,
+      reason:(date===alarm?"Υπενθύμιση":date<today?"Εκπρόθεσμη":"Σήμερα")+(info?" · Νέο στοιχείο":"")};
+    if(info)return {key:"now",rank:2,date,reason:"Νέο στοιχείο"};
+    if(mode==="attention")return {key:"now",rank:3,date,reason:"Για έλεγχο"};
+    if(alarm)return {key:"visit",rank:5,date,reason:"Στην επίσκεψη"};
+    if(received)return {key:"now",rank:2,date,reason:"Παραλήφθηκε"};
+    if(item.status!=="open")return {key:"wait",rank:6,date,reason:item.status==="awaiting_result"?"Αποτέλεσμα":"Από ασθενή"};
+    return date?{key:"later",rank:7,date,reason:"Μελλοντική"}:{key:"now",rank:4,date,reason:"Προς απόφαση"};
+  }
+  async function collect(read){
+    const items=[],seen=new Set();
+    let after="";
+    do{
+      const data=await read("&worklist=true"+(after?"&after="+encodeURIComponent(after):""));
+      if(!Array.isArray(data?.items)||data.items.length>100)throw Error("Invalid page");
+      for(const row of data.items){
+        if(!row?.pending_id||seen.has(row.pending_id))throw Error("Invalid identity");
+        seen.add(row.pending_id);items.push(row);
+      }
+      after=data.next_after;
+      if(after!=null && (!after||typeof after!=="string"||after!==data.items.at(-1)?.pending_id))
+        throw Error("Invalid continuation");
+    }while(after);
+    return {items};
+  }
+  window.CockpitWorklist={classify,collect};
+  const pageSize=5;
+  function resetList(){
+    Object.assign(state,{bucket:"now",page:0,expanded:new Set(),preparing:null,slots:new Map(),
+      agendaNote:"",more:new Set(),saving:false});
+    $("wlOptions").open=false;
+    $("wlSort").value="priority";
+    for(const id of ["wlBuckets","wlRail","wlPages"])$(id).replaceChildren();
+  }
+  function filterChanged(){
+    state.page=0;state.preparing=null;state.expanded.clear();render();
+  }
+  function renderBuckets(items,today){
+    const bar=$("wlBuckets");bar.replaceChildren();
+    for(const [key,title] of buckets){
+      const count=key==="all"?items.length:items.filter(i=>classify(i,today).key===key).length;
+      const button=makeButton(bar,title,()=>{state.bucket=key;filterChanged();});
+      button.dataset.bucket=key;
+      button.setAttribute("aria-pressed",String(key===state.bucket&&!state.preparing));
+      button.append(node("strong","",count));
+    }
+  }
+  function priority(a,b,today){
+    const x=classify(a,today),y=classify(b,today);
+    return x.rank-y.rank||(x.date||"9999").localeCompare(y.date||"9999")||
+      (a.source_date||"9999").localeCompare(b.source_date||"9999");
+  }
+  function patientGroups(items,today){
+    const groups=groupRows(items),sort=$("wlSort").value;
+    for(const g of groups){
+      g.items.sort((a,b)=>priority(a,b,today));
+      const dates=g.items.map(i=>iso(i.source_date)).filter(Boolean).sort();
+      g.visit=sort==="new"?dates.at(-1):dates[0];
+      g.due=g.items.map(i=>classify(i,today).date).filter(Boolean).sort()[0];
+    }
+    const compare=(a,b)=>{
+      if(sort==="name")return localeName(a.heading,b.heading);
+      if(sort==="due")return (a.due||"9999").localeCompare(b.due||"9999");
+      if(sort==="old")return (a.visit||"9999").localeCompare(b.visit||"9999");
+      if(sort==="new")return (b.visit||"").localeCompare(a.visit||"");
+      return priority(a.items[0],b.items[0],today);
+    };
+    return groups.sort((a,b)=>compare(a,b)||localeName(a.heading,b.heading));
+  }
+  function showPatients(root,items,today){
+    const groups=patientGroups(items,today),pages=$("wlPages");
+    const preparing=state.preparing;
+    if(preparing){
+      makeButton(root,"← Επιστροφή στη λίστα",()=>{state.preparing=null;render();},"wl-link");
+      const first=items[0];
+      if(first)makeButton(root,"Άνοιγμα στον φάκελο",()=>state.openPending?.(first.patient_id,first.pending_id),"wl-link");
+    }
+    const last=Math.max(0,Math.ceil(groups.length/pageSize)-1);
+    state.page=Math.min(state.page,last);
+    const start=preparing?0:state.page*pageSize;
+    for(const {key,heading,items:tasks} of groups.slice(start,start+pageSize)){
+      const item=tasks[0],status=classify(item,today);
+      const section=node("section","doctor-obligation-group wl-patient");
+      const head=node("button","wl-head");head.type="button";
+      const identity=node("span"),text=node("span","",item.description),when=node("span");
+      identity.append(node("strong","",heading),node("small","",subjects(item).join(" · ")+
+        (iso(item.source_date)?" · "+dateText(item.source_date):"")));
+      const extra=state.rows.filter(i=>i.patient_id===key).length-tasks.length;
+      if(tasks.length>1)text.append(node("small","","+"+(tasks.length-1)+" ακόμη σε αυτή την προβολή"));
+      if(extra)text.append(node("small","","Επιπλέον στον φάκελο · "+extra));
+      when.append(node("b",status.rank===0?"wl-red":status.key==="now"?"wl-amber":"",status.reason),
+        node("small","",status.date?dateText(status.date):"Χωρίς προθεσμία"));
+      const details=node("div","wl-detail"),arrow=node("span","wl-arrow");
+      head.append(identity,text,when,arrow);
+      function toggle(open){
+        head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"⌄":"›";
+        details.hidden=!open;details.replaceChildren();
+        if(open){
+          for(const task of tasks)details.append(rowFor(task));
+          if(extra)makeButton(details,"Όλες οι υποχρεώσεις ασθενούς",()=>prepare(key),"wl-link");
+        }
+      }
+      toggle(preparing===key||state.expanded.has(key));
+      head.onclick=()=>{
+        if(details.hidden)state.expanded.add(key);else state.expanded.delete(key);
+        toggle(details.hidden);
+      };
+      section.append(head,details);
+      root.append(section);
+    }
+    if(preparing)return;
+    const move=step=>{state.page+=step;render();$("wlBuckets").scrollIntoView({block:"center"});};
+    if(start)makeButton(pages,"‹ Προηγούμενοι",()=>move(-1),"wl-link");
+    pages.append(node("small","",(start+1)+"–"+Math.min(groups.length,start+pageSize)+" από "+groups.length+" ασθενείς"));
+    if(state.page<last)makeButton(pages,$("wlSort").value==="new"?"Παλαιότερες επισκέψεις ›":"Επόμενοι ›",()=>move(1),"wl-link");
+    if($("wlSort").value!=="new")makeButton(pages,"Παλαιότερες επισκέψεις",()=>{
+      $("wlSort").value="old";filterChanged();
+    },"wl-link");
+  }
+  function prepare(id){
+    state.preparing=id;render();$("doctorObligationsShown").scrollIntoView({block:"center"});
+  }
+  function renderRail(){
+    const rail=$("wlRail");rail.replaceChildren();
+    if(state.scope!=="real"||window.CockpitSynthetic===true)return;
+    const waiting=new Map(),booked=new Map(),today=cyprusToday();
+    for(const i of state.rows){
+      const id=i.patient_id,slots=state.slots.get(id);
+      if(!slots&&i.lifecycle?.worklist?.mode!=="visit")continue;
+      const map=slots?booked:waiting;
+      if(!map.has(id))map.set(id,{id,name:i.patient_name,slots,items:[]});
+      map.get(id).items.push(i);
+    }
+    function panel(title,subtitle,map,upcoming){
+      const box=node("section");box.append(node("h3","",title),node("p","",subtitle));
+      const rows=Array.from(map.values());
+      for(const g of rows){
+        g.items.sort((a,b)=>priority(a,b,today));
+        g.order=upcoming?g.slots[0].date+g.slots[0].time:classify(g.items[0],today).date;
+      }
+      rows.sort((a,b)=>String(a.order).localeCompare(String(b.order)));
+      for(const g of rows.slice(0,state.more.has(title)?rows.length:3)){
+        const line=node("div");
+        line.append(node("strong","",g.name),node("small","",upcoming?
+          g.slots.map(s=>(s.date===today?"Σήμερα":"Αύριο")+" · "+s.time).join(" / "):
+          "Υπενθύμιση · "+dateText(g.items[0].lifecycle.worklist.reminder)),
+          node("small","",g.items.length+" "+(g.items.length===1?"σημείο":"σημεία")+" · "+subjects(g.items[0]).join(" · ")));
+        makeButton(line,upcoming?"Προετοιμασία ›":"Δες την υποχρέωση ›",()=>prepare(g.id),"wl-link");
+        box.append(line);
+      }
+      if(rows.length>3)makeButton(box,state.more.has(title)?"Λιγότερα":"Περισσότερα ("+(rows.length-3)+")",()=>{
+        if(state.more.has(title))state.more.delete(title);else state.more.add(title);renderRail();
+      },"wl-link");
+      rail.append(box);
+    }
+    panel("Στις επόμενες επισκέψεις",state.agendaNote||(booked.size?
+      "Σήμερα και αύριο · επιβεβαιωμένες συνδέσεις με φάκελο.":
+      "Δεν βρέθηκε συνδεδεμένο ραντεβού με ανοικτά σημεία σήμερα ή αύριο."),booked,true);
+    if(waiting.size)panel(state.agendaNote?"Υπενθυμίσεις επίσκεψης":"Χωρίς σύνδεση σήμερα ή αύριο",
+      "Στην ημερομηνία υπενθύμισης η υποχρέωση επανέρχεται στην Προσοχή.",waiting,false);
+  }
+  async function agenda(ticket,signal){
+    const today=cyprusToday(),tomorrow=nextDay(today);
+    const days=await Promise.allSettled([today,tomorrow].map(async day=>{
+      const response=await fetch("/clinical/patients-v2/agenda"+(day===today?"":"?tomorrow=true"),
+        {credentials:"same-origin",cache:"no-store",signal});
+      if(!response.ok)throw Error("Unavailable");
+      const body=await response.json();
+      if(body?.day!==day||!Array.isArray(body.slots))throw Error("Invalid day");
+      return body.slots.filter(s=>s.patient&&!s.ambiguous&&s.date===day&&/^\d\d:\d\d$/.test(s.time));
+    }));
+    if(!state.active||state.generation!==ticket||view.hidden)return;
+    const missing=[];
+    days.forEach((result,k)=>{
+      if(result.status!=="fulfilled"){missing.push(k?"αύριο":"σήμερα");return;}
+      for(const {patient,date,time} of result.value){
+        if(!state.rows.some(i=>i.patient_id===patient))continue;
+        if(!state.slots.has(patient))state.slots.set(patient,[]);
+        state.slots.get(patient).push({date,time});
+      }
+    });
+    state.agendaNote=missing.length?"Μη διαθέσιμο πρόγραμμα για "+missing.join(" και ")+".":"";
+    renderRail();
+  }
+  function nextDay(day){
+    return new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
+  }
+  async function routeTask(item,mode,reminder=null,undo=false){
+    if(state.saving||!state.active||!isWritable(item))return;
+    const ticket=state.generation,old=item.lifecycle.worklist;
+    state.saving=true;
+    setFeedback("Αποθήκευση επιλογής…");
+    try{
+      const data=await postTask(item,"/worklist",{mode,reminder,
+        expected_revision:item.lifecycle.revision,idempotency_key:crypto.randomUUID()});
+      if(!state.active||ticket!==state.generation)return;
+      if(data?.lifecycle?.revision!==item.lifecycle.revision+1)throw Error("Verify routing");
+      const saved={...item,lifecycle:data.lifecycle};
+      const next=classify(saved,cyprusToday()).key;
+      setFeedback(item.patient_name+" · "+buckets.find(b=>b[0]===next)[1]+
+        (reminder?" · Υπενθύμιση "+dateText(reminder):"")+". Η υποχρέωση παραμένει ανοικτή.");
+      if(!undo)makeButton(feedback,"Αναίρεση",()=>routeTask(saved,old?.mode||"default",old?.reminder||null,true),"wl-link");
+      state.saving=false;
+      window.dispatchEvent(new Event("cockpit:clinical-updates-changed"));
+    }catch(error){
+      if(ticket!==state.generation||!state.active)return;
+      state.saving=false;
+      setFeedback(writeErrorText(error));
+      load(true);
+    }
+  }
+  function routing(item){
+    const tools=node("div","wl-actions"),old=item.lifecycle.worklist,today=cyprusToday();
+    if(old)tools.append(node("strong","",old.mode==="visit"?"Υπενθύμιση επίσκεψης · "+dateText(old.reminder):
+      old.mode==="information"?"Νέο στοιχείο":"Για έλεγχο"));
+    if(!item.review_date||item.review_date>today){
+      makeButton(tools,old?.mode==="visit"?"Αλλαγή υπενθύμισης":"Στην επίσκεψη",()=>{
+        const form=node("form"),date=node("input"),label=node("label","","Υπενθύμιση έως ");
+        date.type="date";date.required=true;date.min=nextDay(today);
+        const slot=state.slots.get(item.patient_id)?.find(s=>s.date>today);
+        date.value=(old?.reminder>today?old.reminder:slot?.date)||"";
+        label.append(date);form.append(label,node("small","","Η αρχική προθεσμία παραμένει σε ισχύ."));
+        const submit=node("button","","Αποθήκευση");submit.type="submit";form.append(submit);
+        makeButton(form,"Άκυρο",()=>tools.replaceWith(routing(item)));
+        form.onsubmit=e=>{e.preventDefault();routeTask(item,"visit",date.value);};
+        tools.replaceChildren(form);date.focus();
+      });
+    }
+    if(classify(item,today).key!=="now")makeButton(tools,"Στην Προσοχή",()=>routeTask(item,"attention"));
+    if(old)makeButton(tools,"Αρχική ταξινόμηση",()=>routeTask(item,"default"));
+    return tools;
   }
   function rowFor(item){
     const entry=node("div","doctor-obligation-entry");
@@ -169,26 +414,35 @@
         "doctor-obligation-edit");
       edit.setAttribute("aria-label","Επεξεργασία κατηγορίας και προθεσμίας: "+item.description);
     }
+    if(window.CockpitSynthetic!==true&&isWritable(item)){
+      const wrap=node("div","wl-task");wrap.append(entry,routing(item));return wrap;
+    }
     return entry;
   }
   function render() {
     if(!state.active)return;
     const root=$("doctorObligationsRows");
     root.replaceChildren();
-    const candidates=rowsToShow(true);
-    const groups=new Map();
-    for(const item of candidates)for(const group of subjects(item))groups.set(group,(groups.get(group)||0)+1);
-    if(!groups.has(topic))topic="";
-    window.CockpitDesk?.filters($("deskTaskTypes"),[["",candidates.length],...Array.from(groups).sort(([a],[b])=>localeName(a,b))],topic,value=>{topic=value;render();});
-    const visible=rowsToShow();
-    $("doctorObligationsShown").textContent=String(visible.length)+" από "+state.rows.length+
-      " εγγραφές της τρέχουσας προβολής";
+    const today=cyprusToday(),options=$("deskTaskTypes"),choices=new Set(state.rows.flatMap(subjects));
+    if(!choices.has(topic))topic="";
+    options.replaceChildren(new Option("Όλα τα θέματα",""),...[...choices].sort(localeName).map(s=>new Option(s,s)));
+    options.value=topic;
+    $("wlPages").replaceChildren();
+    const filtered=rowsToShow();
+    renderBuckets(filtered,today);renderRail();
+    if(state.preparing&&!state.rows.some(x=>x.patient_id===state.preparing))state.preparing=null;
+    const visible=state.preparing?state.rows.filter(x=>x.patient_id===state.preparing):
+      filtered.filter(x=>state.bucket==="all"||classify(x,today).key===state.bucket);
+    const heading=state.preparing?"Προετοιμασία · όλες οι ενεργές υποχρεώσεις":buckets.find(b=>b[0]===state.bucket)[2];
+    $("doctorObligationsShown").textContent=heading+" · "+visible.length+" από "+state.rows.length;
+    $("wlSort").disabled=state.grouping!=="patient"||!!state.preparing;
     if(!visible.length){
       root.append(node("p","doctor-obligations-empty",state.rows.length?
         "Δεν υπάρχουν υποχρεώσεις με αυτά τα φίλτρα.":
         "Δεν υπάρχουν καταγεγραμμένες ενεργές υποχρεώσεις στην τρέχουσα προβολή."));
       return;
     }
+    if(state.grouping==="patient"||state.preparing)return showPatients(root,visible,today);
     for(const group of groupRows(visible)){
       const section=node("section","doctor-obligation-group");
       const heading=node("h3","",group.heading);
@@ -284,7 +538,7 @@
       });
       if(!current())return;
       setFeedback("Η υποχρέωση επανήλθε.");
-      load(true);
+      window.dispatchEvent(new Event("cockpit:clinical-updates-changed"));
     }catch(err){
       if(!current())return;
       setFeedback(writeErrorText(err));
@@ -474,8 +728,8 @@
   });
 
   function resetContents() {
-    topic="";$("deskTaskTypes")?.replaceChildren();
-    state.rows=[];
+    resetList();topic="";$("deskTaskTypes")?.replaceChildren();
+    state.rows=[];state.loadedDay=null;
     $("doctorObligationsRows").replaceChildren();
     $("doctorObligationsState").textContent="";
     $("doctorObligationsShown").textContent="";
@@ -515,27 +769,23 @@
       // normal Cockpit always uses the actual protected /clinical owner.
       const base=window.CockpitSynthetic===true && window.CockpitClinicalBase==="/clinical/synthetic-161"
         ? window.CockpitClinicalBase : "/clinical";
-      const response=await fetch(base+"/clinical-updates?scope="+
-        encodeURIComponent(state.scope)+"&active_only=true",{
-        credentials:"same-origin",cache:"no-store",signal:controller.signal,
-        headers:{"Accept":"application/json"}
-      });
-      if(!response.ok) {
-        const err=new Error("Request failed");err.status=response.status;throw err;
-      }
-      const body=await response.json();
+      const read=async suffix=>{
+        const response=await fetch(base+"/clinical-updates?scope="+encodeURIComponent(state.scope)+"&active_only=true"+suffix,{
+          credentials:"same-origin",cache:"no-store",signal:controller.signal,headers:{"Accept":"application/json"}});
+        if(!response.ok)throw Object.assign(Error("Request failed"),{status:response.status});
+        return response.json();
+      };
+      const body=base==="/clinical"?await collect(read):await read("");
       if(!state.active||ticket!==state.generation||view.hidden)return;
-      if(!body||!Array.isArray(body.items))throw Error("Invalid protected projection");
-      // Synthetic #161 predates active_only and returns resolved history too.
-      // The clinic endpoint filters active tasks *before* its 100-row limit.
-      const active=body.items.filter(x=>["open","awaiting_patient","awaiting_result"].includes(x?.status));
-      if(active.some(x=>!validItem(x))||active.length>100)
-        throw Error("Invalid protected projection");
+      const active=base==="/clinical"?body.items:body.items.filter(i=>Object.hasOwn(statuses,i.status));
+      if(active.some(x=>!validItem(x)))throw Error("Invalid protected projection");
       const previousScroll=preserveRows?window.scrollY:null;
-      state.rows=active;
+      state.rows=active;state.saving=false;state.loadedDay=cyprusToday();
+      state.slots.clear();state.agendaNote="Έλεγχος προγράμματος…";
+      if(base==="/clinical"&&state.scope==="real")void agenda(ticket,controller.signal);
       $("doctorObligationsState").textContent=state.scope==="test"?
         "Δοκιμαστικός φάκελος · χωρίς ανάμειξη με πραγματικές εγγραφές.":
-        "Επίλεξε μια υποχρέωση για αλλαγές και διαγραφή εδώ, χωρίς επιστροφή στον φάκελο.";
+        "Επίλεξε μια υποχρέωση ανοίγοντας τη γραμμή του ασθενούς.";
       summary();render();
       const focusId=state.focusPending;
       state.focusPending=null;
@@ -548,12 +798,12 @@
             .find(x=>x.dataset.pendingId===focusId);
           matching?.focus();
         }else $("doctorObligationsState").textContent=
-          "Η υποχρέωση δεν περιλαμβάνεται στην τρέχουσα προβολή έως 100 εγγραφών.";
+          "Η υποχρέωση δεν περιλαμβάνεται στις ενεργές υποχρεώσεις.";
       }
       if(previousScroll!==null)window.scrollTo({top:previousScroll,behavior:"auto"});
     }catch(err){
       if(!state.active||ticket!==state.generation||view.hidden)return;
-      resetContents();
+      resetFeedback();resetContents();
       $("doctorObligationsState").textContent=
         err.status===401||err.status===403?
           "Απαιτείται έγκυρη κλινική σύνδεση. Δεν εμφανίζονται στοιχεία ασθενών.":
@@ -579,13 +829,14 @@
     });
     load();
   }
-  $("doctorObligationsSearch").addEventListener("input",render);
-  $("doctorObligationsStatusFilter").addEventListener("change",render);
-  $("doctorObligationsTypeFilter").addEventListener("change",render);
+  $("doctorObligationsSearch").addEventListener("input",filterChanged);
+  $("deskTaskTypes").addEventListener("change",e=>{topic=e.target.value;filterChanged();});
+  for(const id of ["wlSort","doctorObligationsStatusFilter","doctorObligationsTypeFilter"])
+    $(id).addEventListener("change",filterChanged);
   document.querySelectorAll("[data-doctor-obligation-group]").forEach(button=>{
     button.addEventListener("click",()=>{
       if(!state.active)return;
-      state.grouping=button.dataset.doctorObligationGroup;
+      state.preparing=null;state.grouping=button.dataset.doctorObligationGroup;
       document.querySelectorAll("[data-doctor-obligation-group]").forEach(other=>{
         const selected=other===button;
         other.classList.toggle("selected",selected);
@@ -594,11 +845,12 @@
       render();
     });
   });
-  $("doctorObligationsReload").addEventListener("click",()=>{if(state.active)load();});
+  $("doctorObligationsReload").addEventListener("click",()=>{if(state.active)load(true);});
   $("doctorObligationsScope").addEventListener("click",()=>{
     if(!state.active)return;
     closeDialog();
     resetFeedback(); // no real-patient undo authority in the synthetic scope
+    $("doctorObligationsSearch").value="";
     state.scope=state.scope==="real"?"test":"real";load();
   });
   window.addEventListener("clinical:unauthenticated",close);
@@ -619,5 +871,14 @@
   window.addEventListener("cockpit:clinical-updates-changed",()=>{
     if(state.active&&!state.modalBusy)load(true);
   });
+  function checkDay(){
+    if(state.active&&!view.hidden&&!document.hidden&&!dialog.open&&!state.saving&&
+       state.loadedDay&&state.loadedDay!==cyprusToday()){
+      state.loadedDay=null;load(true);
+    }
+  }
+  document.addEventListener("visibilitychange",checkDay);
+  window.addEventListener("focus",checkDay);
+  window.setInterval(checkDay,60000);
   window.CockpitObligations={open,close};
 })();

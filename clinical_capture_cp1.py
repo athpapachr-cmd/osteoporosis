@@ -392,7 +392,7 @@ def attach_cp1(router, engine, protected, context_for, ensure_patient):
     from clinical_pending_one_tap import attach_pending_one_tap_routes, project_checkpoint, project_lifecycle, installed, can_write
     attach_pending_one_tap_routes(router, engine, protected)
 
-    def pending_view(db,p,request,ready):
+    def pending_view(db,p,request,ready,events=None):
         value=_pending_record(p).model_dump(mode="json")
         source=db.get(EncounterORM,p.source_encounter_id)
         if not source or source.patient_id!=p.patient_id:
@@ -405,9 +405,9 @@ def attach_cp1(router, engine, protected, context_for, ensure_patient):
         # and checkpoint history remain the ONLY clinical follow-through.
         # Never query uninstalled optional email tables inside a clinical read.
         return {**value,"source_date":source.encounter_date,"source_excerpt":excerpt,
-            "checkpoints":project_checkpoint(db,p) if ready else None,
+            "checkpoints":project_checkpoint(db,p,events) if ready else None,
             "checkpoint_storage_ready":ready,
-            "lifecycle":project_lifecycle(db,p) if ready else None,
+            "lifecycle":project_lifecycle(db,p,events) if ready else None,
             "checkpoint_write_allowed":ready and can_write(request,db.get(PatientORM,p.patient_id)),
             "mail_followthrough":[]}
 
@@ -431,14 +431,37 @@ def attach_cp1(router, engine, protected, context_for, ensure_patient):
             return {"patient_id":patient_id,"demographics":patient.demographics_json,"visits":visits,"pending":pending}
 
     @router.get("/clinical-updates", dependencies=protected)
-    def updates(response: Response, request: Request, scope: str=Query(default="real",pattern="^(real|test)$"), active_only: bool=False):
+    def updates(response: Response, request: Request, scope: str=Query(default="real",pattern="^(real|test)$"), active_only: bool=False,
+                worklist: bool=False, after: str | None=Query(None,min_length=1,max_length=120)):
         response.headers["Cache-Control"]="no-store"
         with Session(engine) as db:
             test_ids=(*SYNTHETIC_161_PATIENT_IDS,TEST_ID)
             stmt=select(ClinicalPendingORM,PatientORM).where(ClinicalPendingORM.status!="deleted").join(PatientORM,PatientORM.patient_id==ClinicalPendingORM.patient_id)
             stmt=stmt.where(PatientORM.patient_id==TEST_ID if scope=="test" else PatientORM.patient_id.not_in(test_ids))
             if active_only:stmt=stmt.where(ClinicalPendingORM.status.in_(("open","awaiting_patient","awaiting_result")))
-            rows=db.execute(stmt.order_by(ClinicalPendingORM.updated_at.desc()).limit(100)).all()
             ready=installed(db.connection())
+            if worklist:
+                if not active_only:
+                    raise HTTPException(422,"Active obligations only")
+                # Immutable ID order: edits cannot move an item across a continuation.
+                if after:
+                    stmt=stmt.where(ClinicalPendingORM.id>after)
+                batch=db.execute(stmt.order_by(ClinicalPendingORM.id).limit(101)).all()
+                rows=batch[:100]
+                by_id={p.id:[] for p,_ in rows}
+                if ready and rows:
+                    from clinical_pending_one_tap import PendingCheckpointEventORM as Event
+                    for event in db.scalars(select(Event).where(Event.pending_id.in_(list(by_id))).order_by(Event.revision)):
+                        by_id[event.pending_id].append(event)
+                sources={e.id:e for e in db.scalars(select(EncounterORM).where(
+                    EncounterORM.id.in_([p.source_encounter_id for p,_ in rows])))}
+                items=[]
+                for p,patient in rows:
+                    if p.source_encounter_id not in sources or any(e.patient_id!=p.patient_id for e in by_id[p.id]):
+                        raise HTTPException(409,"Obligation identity changed")
+                    info=pending_view(db,p,request,ready,by_id[p.id])
+                    items.append({**info,"patient_name":(patient.demographics_json or {}).get("full_name") or "Κλινικός φάκελος"})
+                return {"items":items,"shown":len(items),"next_after":rows[-1][0].id if len(batch)>100 else None}
+            rows=db.execute(stmt.order_by(ClinicalPendingORM.updated_at.desc(),ClinicalPendingORM.id).limit(100)).all()
             items=[{**pending_view(db,p,request,ready),"patient_name":(patient.demographics_json or {}).get("full_name") or "Κλινικός φάκελος"} for p,patient in rows]
             return {"items":items,"shown":len(items)}

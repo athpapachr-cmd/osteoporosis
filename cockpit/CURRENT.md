@@ -1,3 +1,31 @@
+## Visit-aware obligations · #344 targeted correction tested
+
+Reused existing signed membership for the read-only inbox lookup. Regression shows a corrected category stays eligible for explicit information flag without receipt or evaluation. Orphan and removed members excluded. 138 targeted tests passed, SQLite-only test inapplicable to PostgreSQL. Unaffected prior evidence retained. Await exact closure and updated CI.
+
+## Visit-aware obligations · #344 review hold
+
+Independent post-code review found P2 at b6991815. Signed-only inbox lookup still compares the mutable category to the original signed category. Reuse the current signed membership check from the event owner. Retest corrected category, explicit information flag, and unsigned/amended exclusions before delta plus cumulative closure.
+
+## Visit-aware obligations · PR #344 open
+
+Exact candidate b6991815392b982906cabd93c550783b345271cf tree 9b47502329a4861d61644f8add1c9f8e315feff0 vs a8e71b0d. Independent post-code review and hosted checks required for merge.
+
+## Visit-aware obligations · implementation tested
+
+From design 5e780505. Patient summaries, deadline-first buckets, paged reads, signed reversible routing with fallback, calendar today and tomorrow, day, chart preparation and explicit email flag implemented. No schema or access change. Local synthetic checks 153 passed, one PostgreSQL parameter inapplicable to SQLite-only journal conflict. Six JS suites and separate Chromium doctor shell passed. Visual checks at 1440 and 390. No production data. Await exact implementation review and hosted checks before merge and native installation.
+
+## Visit-aware obligations · R2 design PASS
+
+Independent review of 5e780505 vs a8e71b0d passed. Keep deadlines visible, latest-event routing only, verified agenda links, explicit email flag, stable cursor for equal times. Proceed with implementation and synthetic checks.
+
+## Visit-aware obligations · approved design and scoped writer
+
+2026-12-24 · Fresh main a8e71b0d7e8a6e8e8726d22c216a550e59082f80, #342 live and #343 closed. Guided consultation and review programme unchanged. No overlapping writer. Clinician approved compact prototype, production integration and installation after gates. codex/visit-obligations-20261224 owns existing clinical pending event/reads, compact obligations, connected day, visit and mail interfaces, tests and records.
+
+R2 design. Preserve open, waiting, due dates, signed source, evaluation and closure. Clinician-only routing preference on active signed Pending via existing actor, source/member locks, revision and idempotent audited event table. No schema/grants. Only latest applicable routing event affects grouping. A subsequent clinical step, reopened or changed obligation must not be hidden. Explicit visit with mandatory fallback date, explicit attention or new information, restore default, undo. Never suppress overdue or due today. Date in Cyprus, review remains active on missed appointment. Today/tomorrow via existing verified agenda patient links only. Show in chart preparation. Inbox is read-only and has no installed email-action store. After clinician selects a signed obligation and confirms a match explicitly, allow flagging new information for attention only. No automated identity, no mail persistence, no inferred receipt or clinical completion. No patient/provider actions in validation.
+
+Five buckets, compact summaries by patient, expandable actions, five patients/page, filters and chronological sorting. Use opt-in bounded stable pages for the protected active list beyond 100, preserve existing consumers. Never present incomplete data as complete. Exact-head independent pre/post review, synthetic browser/API checks, then hosted checks, native deployment, anonymous validation and canonical closeout.
+
 ## 24 December 2026 · Clinical-first inbox and reversible review · verified
 
 [Cockpit #342](https://github.com/athpapachr-cmd/osteoporosis/pull/342) installed at `f2d71ba519b6a61536c98d3dfafb7d1047ec8252` on [Render dep-dcmh7lnb9u1s73ct8l80](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmh7lnb9u1s73ct8l80), live 2026-12-24T12:46:49.795899Z. Clinician approved installation after final checks. R2 design a65296b1 and implementation `c582f68b905132d346205ed973f52320c7cc65f8` passed. Reviewed and merged tree `b162c16cedee12a1c0ea05db64870ccc2d543bc0`.

@@ -15,6 +15,7 @@ CSS = "\n".join((ROOT / part).read_text(encoding="utf-8") for part in (
     "static/cockpit/styles.css",
     "static/cockpit/clinical-workspace.css",
     "static/cockpit/doctor-shell.css",
+    "static/cockpit/worklist.css",
     "static/cockpit/clinical-inbox.css",
     "static/cockpit/shared-nav.css",
 ))
@@ -278,6 +279,12 @@ def exercise_obligations(page,width):
     expect(page.locator("#doctorObligationsTotal")).to_have_text("4")
     expect(page.locator("#doctorObligationsOverdue")).to_have_text("1")
     expect(page.locator("#doctorObligationsToday")).to_have_text("1")
+    expect(page.locator('[data-bucket="now"]')).to_have_attribute("aria-pressed","true")
+    page.locator('[data-bucket="all"]').click()
+    expect(page.locator(".wl-head")).to_have_count(2)
+    for head in page.locator(".wl-head").all():
+        head.click()
+    page.locator("#wlOptions summary").click()
     expect(page.locator(".doctor-obligation-row")).to_have_count(4)
     expect(page.locator(".doctor-obligation-group")).to_have_count(2)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), "task-screen horizontal overflow"

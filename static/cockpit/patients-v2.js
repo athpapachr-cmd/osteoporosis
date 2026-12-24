@@ -390,7 +390,13 @@
       return card('Εκκρεμότητες',state?button('＋ Προσωπική εργασία',()=>edit('task','Εργασία φακέλου')):null,
         state?button('Κλήση για ραντεβού',()=>edit('task','Αναμονή από Γραμματεία · Χωρίς αυτόματη κλήση',
           {waiting:'Γραμματεία',text:'Τηλεφωνική επικοινωνία για ραντεβού επανεξέτασης'})):null,
-        ...data.pending.filter(active).map(t=>div('pv-line',button(t.description,()=>ui.pending(t),'pv-link'),hint([labels[t.status],fmt(t.review_date)].filter(Boolean).join(' · ')))),
+        ...data.pending.filter(active).sort((a,b)=>Number(b.lifecycle?.worklist?.mode==='visit')-Number(a.lifecycle?.worklist?.mode==='visit')).map(t=>{
+          const choice=t.lifecycle?.worklist;
+          const note=choice?.mode==='visit'?'Στην επίσκεψη · υπενθύμιση '+fmt(choice.reminder):
+            choice?.mode==='information'?'Νέο στοιχείο προς έλεγχο':choice?.mode==='attention'?'Προσοχή':'';
+          return div('pv-line',button(t.description,()=>ui.pending(t),'pv-link'),
+            hint([note,labels[t.status],t.review_date?'Προθεσμία '+fmt(t.review_date):''].filter(Boolean).join(' · ')));
+        }),
         ...outstanding().map(x=>div('pv-line',strong(x.text),hint((x.waiting||'Δική μου ενέργεια')+' · '+fmt(x.day)),button('Ολοκλήρωση',()=>save({kind:'done',source:x.id})))),
         !outstanding().length&&!data.pending.some(active)?hint(state?'Καμία ενεργή εργασία.':'Φόρτωση συμπληρωματικών εργασιών…'):null);
     }

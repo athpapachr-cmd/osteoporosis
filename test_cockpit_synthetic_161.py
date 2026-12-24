@@ -199,6 +199,7 @@ def test_real_browser_two_sessions_refresh_and_complete_chart(setup, tmp_path):
                 page.locator("#doctorPopoverContent").get_by_role("button",name="Όλες οι υποχρεώσεις").click()
                 expect(page.locator("#doctorObligationsView")).to_be_visible()
                 expect(page.locator("#doctorObligationsTotal")).to_have_text("3")
+                page.locator('[data-bucket="all"]').click()
                 expect(page.locator("#doctorObligationsRows")).to_contain_text("Δοκιμαστικός Ασθενής 161 2")
                 page.locator("#doctorInboxButton").click()
                 expect(page.locator("#doctorPopover")).to_be_visible()
@@ -268,6 +269,8 @@ def test_real_browser_two_sessions_refresh_and_complete_chart(setup, tmp_path):
                 page.locator("#doctorTasksButton").click()
                 expect(page.locator("#doctorPopover")).to_be_visible()
                 page.locator("#doctorPopoverContent").get_by_role("button",name="Όλες οι υποχρεώσεις").click()
+                page.locator('[data-bucket="all"]').click()
+                page.locator('.wl-head').filter(has_text="Δοκιμαστικός Ασθενής 161 2").click()
                 page.locator("#doctorObligationsRows .doctor-obligation-group").filter(
                     has_text="Δοκιμαστικός Ασθενής 161 2").locator(".doctor-obligation-row").first.click()
                 expect(page.locator("#visitSelectedName")).to_have_text("Δοκιμαστικός Ασθενής 161 2")

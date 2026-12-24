@@ -494,7 +494,7 @@
     ];
     for(const [key,label] of [["surgeries","Χειρουργεία"],["tasks","Ενεργές υποχρεώσεις"],["rf","Εγκεκριμένες RF"],["reports","Εκθέσεις"]]){
       const data=clinical?.[key];
-      lines.push(label+" · "+(data==null?"Δεν επιβεβαιώθηκε":data.partial||data.items?.length===100?"Μερική προβολή":"Διαθέσιμη προβολή"));
+      lines.push(label+" · "+(data==null?"Δεν επιβεβαιώθηκε":data.partial?"Μερική προβολή":"Διαθέσιμη προβολή"));
     }
     if(failed.length)lines.push("Απέτυχε η ανανέωση · "+failed.join(", "));
     return lines;
@@ -555,10 +555,13 @@
     if(surgery?.undated)job("Ιατρείο",surgery.undated+" χειρουργεία χωρίς ημερομηνία","Χειρουργεία",()=>nav.cases("surgery"));
     if(surgery?.later)job("Ιατρείο",surgery.later+" χειρουργεία μετά το επταήμερο","Χειρουργεία",()=>nav.cases("surgery"),"","wait");
     for(const r of clinical.tasks?.items||[]){
-      const d=r.review_date;
-      const wait=(d>today())||(r.status!=="open" && (!d||d>today()));
+      const task=window.CockpitWorklist?.classify(r,today());
+      const d=task?.date||r.review_date;
+      const wait=task?task.key!=="now":(d>today()||(r.status!=="open"&&!d));
       const open=()=>nav.obligations(clinical.tasks.actionsAvailable?r.pending_id:undefined);
-      if(d&&d<today())flag(r.patient_name,r.description,"Εκπρόθεσμο · "+dayLabel(d),open,{glyph:"tasks",label:"Υποχρέωση"});
+      if(d&&d<today())flag(r.patient_name,r.description,(task?.reason||"Εκπρόθεσμο")+" · "+dayLabel(d),open,{glyph:"tasks",label:"Υποχρέωση"});
+      else if(task?.key==="now"&&(task.rank===2||r.lifecycle?.worklist))
+        flag(r.patient_name,r.description,task.reason+(d?" · "+dayLabel(d):""),open,{glyph:"tasks",label:"Υποχρέωση"});
       else job(r.patient_name,r.description,"Υποχρεώσεις",open,
         d?dayLabel(d):"Χωρίς προθεσμία",d===tomorrow?"tomorrow":wait?"wait":"today",
         {priority:d&&d<=today()?0:2,types:["Υποχρεώσεις",...(window.CockpitDesk?.topics(r.description)||[])]});
@@ -605,7 +608,7 @@
     for(const [key,name] of [["surgeries","Χειρουργεία"],["tasks","Υποχρεώσεις"],["rf","RF"],["reports","Εκθέσεις"]]){
       if(clinical[key]===null)failedKeys.push(name);
     }
-    const partial=clinical.rf?.partial || clinical.reports?.partial || clinical.tasks?.items?.length===100;
+    const partial=clinical.rf?.partial || clinical.reports?.partial;
     if(clinical.tasks && !clinical.tasks.actionsAvailable)failedKeys.push("Ταυτοποίηση υποχρεώσεων");
     const total=calls?.filter(r=>!r.handled).length;
     attention.append(el("div","cd-between cd-head",heading("flag","Χρειάζεται προσοχή",pill(flags.length)),
@@ -659,7 +662,7 @@
     if(!list.length)panel.append(el("p","cd-hint","Δεν εμφανίζονται εργασίες με αυτή την επιλογή."));
     if(!all && list.length>5)panel.append(button("Άλλες "+(list.length-5)+" εργασίες",()=>{all=true;draw();},"cd-link cd-expand"));
     if(clinical.tasks)panel.append(el("details","cd-hint",el("summary","","Κάλυψη εργασιών"),
-      el("p","","Η προβολή περιλαμβάνει έως 100 πρόσφατες υποχρεώσεις από τις ενεργές κλινικές εγγραφές. Για παλιότερες έλεγξε τον φάκελο του ασθενούς.")));
+      el("p","","Οι ενεργές υποχρεώσεις περιλαμβάνουν τις υπενθυμίσεις για την επόμενη επίσκεψη.")));
     if(partial)panel.append(el("p","cd-hint","Μερική κάλυψη · Δες τις πηγές για λεπτομέρειες."));
     if(tab==="done")panel.append(el("p","cd-hint","Διεκπεραιωμένα αιτήματα και έλεγχοι κρατήσεων της διαθέσιμης περιόδου."));
     const old=document.activeElement,focus=root.contains(old)?old.getAttribute("aria-label")||old.textContent:null;
