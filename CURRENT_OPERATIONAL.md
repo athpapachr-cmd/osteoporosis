@@ -1,3 +1,15 @@
+## Visit-aware obligations · #344 targeted correction tested
+
+Reused existing signed membership for the read-only inbox lookup. Regression shows a corrected category stays eligible for explicit information flag without receipt or evaluation. Orphan and removed members excluded. 138 targeted tests passed, SQLite-only test inapplicable to PostgreSQL. Unaffected prior evidence retained. Await exact closure and updated CI.
+
+## Visit-aware obligations · #344 review hold
+
+Independent post-code review found P2 at b6991815. Signed-only inbox lookup still compares the mutable category to the original signed category. Reuse the current signed membership check from the event owner. Retest corrected category, explicit information flag, and unsigned/amended exclusions before delta plus cumulative closure.
+
+## Visit-aware obligations · PR #344 open
+
+Exact candidate b6991815392b982906cabd93c550783b345271cf tree 9b47502329a4861d61644f8add1c9f8e315feff0 vs a8e71b0d. Independent post-code review and hosted checks required for merge.
+
 ## Visit-aware obligations · implementation tested
 
 From design 5e780505. Patient summaries, deadline-first buckets, paged reads, signed reversible routing with fallback, calendar today and tomorrow, day, chart preparation and explicit email flag implemented. No schema or access change. Local synthetic checks 153 passed, one PostgreSQL parameter inapplicable to SQLite-only journal conflict. Six JS suites and separate Chromium doctor shell passed. Visual checks at 1440 and 390. No production data. Await exact implementation review and hosted checks before merge and native installation.

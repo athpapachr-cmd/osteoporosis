@@ -1295,24 +1295,16 @@ def build_clinical_router(engine: Engine) -> APIRouter:
                 def currently_signed(pending: ClinicalPendingORM) -> bool:
                     if pending.status not in ("open", "awaiting_patient", "awaiting_result"):
                         return False
-                    encounter = session.get(EncounterORM, pending.source_encounter_id)
-                    if (not encounter or encounter.patient_id != patient_id
-                            or encounter.status not in ("completed", "amended")):
+                    # Same membership as the protected writer. The clinician
+                    # can correct a category without editing the signed visit.
+                    from clinical_pending_one_tap import _current_member
+                    try:
+                        _current_member(session, pending)
+                    except HTTPException as error:
+                        if error.status_code != 409:
+                            raise
                         return False
-                    payload = encounter.payload_json
-                    signed = payload.get("_visit_capture_v1") if isinstance(payload, dict) else None
-                    if (not isinstance(signed, dict)
-                            or signed.get("signed") is not True or not signed.get("signed_at")):
-                        return False
-                    ids = signed.get("pending_ids")
-                    candidate = signed.get("candidate")
-                    steps = candidate.get("pending") if isinstance(candidate, dict) else None
-                    if (not isinstance(ids, list) or not isinstance(steps, list)
-                            or len(ids) != len(steps) or ids.count(pending.id) != 1
-                            or any(not isinstance(identifier, str) for identifier in ids)):
-                        return False
-                    item = steps[ids.index(pending.id)]
-                    return isinstance(item, dict) and item.get("item_type") == pending.item_type
+                    return True
 
                 rows = [row for row in rows if currently_signed(row)]
             return [_pending_record(row) for row in rows]

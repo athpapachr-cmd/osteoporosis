@@ -920,6 +920,20 @@ def test_icloud_signed_only_pending_filter_reuses_current_signed_visit(setup):
     ]
     assert TestClient(app).get(target + '?signed_only=true').status_code == 401
 
+    # A legitimate metadata correction changes the live category only.
+    path = target + '/' + pending['pending_id']
+    category = "result" if pending["item_type"] != "result" else "test"
+    edit = dict(item_type=category, review_date=None, expected_revision=0, idempotency_key=uuid4().hex)
+    assert client.post(path+'/metadata', json=edit).status_code == 200
+    rows = client.get(target + '?signed_only=true').json()
+    assert [(x['pending_id'],x['item_type']) for x in rows] == [(pending['pending_id'],category)]
+    flag = dict(mode="information", expected_revision=1, idempotency_key=uuid4().hex)
+    assert client.post(path+'/worklist', json=flag).status_code == 200
+    refreshed = client.get('/clinical/patient/'+TEST_ID+'/chart').json()['pending'][0]
+    assert refreshed['lifecycle']['worklist']['mode'] == 'information'
+    assert refreshed['status'] == pending['status']
+    assert refreshed['checkpoints'] == pending['checkpoints']
+
     stale_id = 'synthetic-icloud-orphan-pending'
     with Session(engine) as db:
         original = db.get(ClinicalPendingORM, pending['pending_id'])
@@ -952,6 +966,8 @@ def test_icloud_signed_only_pending_filter_reuses_current_signed_visit(setup):
 
     # Amendment removed this member even though its stale row stays active.
     assert client.get(target + '?signed_only=true').json() == []
+    assert client.post(path+'/worklist',json={**flag,"expected_revision":2,
+                                              "idempotency_key":uuid4().hex}).status_code==409
     assert len(client.get(target).json()) == 2
 
 
