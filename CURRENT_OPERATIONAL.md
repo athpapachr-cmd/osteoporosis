@@ -1,6 +1,10 @@
-## 24 December 2026 · Unified next-visit review in progress
+## 24 December 2026 · Unified AI questions installed
 
-Scoped writer codex/unified-ai-review-20261224 for approved chart review persistence and two-tab presentation. [Design and status](cockpit/CURRENT.md). Independent design review and local synthetic checks passed. Pending independent code review and hosted checks before installation. #335 remains live.
+[Cockpit #338](https://github.com/athpapachr-cmd/osteoporosis/pull/338) shipped `66985042e200476b78e79086765e3e9f7dd301b8` on [Render dep-dcmeddp7lnhs73d0r92g](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmeddp7lnhs73d0r92g) at 2026-12-24T09:34:26.996266Z. The deployed tree matches reviewed head `eb1e6416dcea821594d25d66b5c1ea83eef4aca7`. The signed visit stays unchanged. New checked questions are saved separately for that patient, encounter and revision. Overview and Next visit share the pending, selected and removed items. Only explicit selections become reminders. No automatic AI, schema or permission change.
+
+Independent R2 design and final implementation review passed after closing the temporary wording and duplicate reminder findings. Local synthetic checks passed (4 workspace, 55 related). 20 hosted checks passed. Verification matched seven served assets including versioned scripts and CSS. Health returned 200 and anonymous registry, agenda and workspace reads returned 401. No production chart opened, clinical write or live AI request during verification.
+
+[Cockpit verification](cockpit/CURRENT.md). Scoped release writer closed. No remaining installation step.
 
 ## Patients and unified chart · 24 December 2026 · live, release writer closed
 
