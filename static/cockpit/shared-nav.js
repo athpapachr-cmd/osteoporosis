@@ -107,7 +107,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
         a.href=ROOT+"?view="+view;
         a.title=label;a.setAttribute("aria-label",label);a.append(icon(key));
         access.before(a);
-        const item=element("a","ce-global-shortcut",label);item.href=a.href;panel.append(item);
+        const item=element("a","ce-global-shortcut",label);item.href=ROOT+"?view="+view;panel.append(item);
       }
       const create=element("button","ce-global-button pv-new");
       create.type="button";create.append(icon("plus"),element("span","ce-wide","Ενέργειες"));
