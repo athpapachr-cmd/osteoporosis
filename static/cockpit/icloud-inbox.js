@@ -303,7 +303,22 @@
       state.view==="checked"?"Ελεγμένα στο Cockpit":
       state.view==="administrative"?"Οργάνωση και λοιπά":"Όλα προς το email του ιατρείου"));
   }
-  async function load(focusId) {
+  function presentList(data,cursor){
+    if(data.triage?.available===false){state.view="all";updateViews();}
+    if(cursor===null && (!triage||data.triage?.available)){state.latest=data;state.latestAt=Date.now();}
+    state.projection=data.triage;
+    state.listProjection=data.triage;
+    state.items = data.items;
+    state.nextCursor = data.next_cursor;
+    state.skipped = data.skipped_count;
+    state.coverageComplete = data.coverage_complete;
+    $("doctorIcloudInboxState").textContent =
+      "Ενημέρωση "+new Date().toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit"})+" · Οι κατηγορίες είναι προτάσεις ταξινόμησης, όχι ιατρική αξιολόγηση ή σύνδεση με φάκελο.";
+    if(data.triage?.available===false)$("doctorIcloudInboxState").textContent=
+      "Οι αποθηκευμένες κατηγορίες δεν επιβεβαιώθηκαν. Προβάλλονται όλα τα email χωρίς φιλτράρισμα· οι αλλαγές δεν είναι διαθέσιμες.";
+    rows();
+  }
+  async function load(focusId,force=false) {
     if (!state.active)return;
     if(secretaryIcloudSession() && !(await guardSecretarySession()))return;
     if(!state.active||view.hidden)return; // Closed while role verification ran.
@@ -330,27 +345,22 @@
       if(!current(ticket))return;
       const params=new URLSearchParams({view:state.view});
       if(cursor)params.set("cursor",cursor);
-      if(triage){try{await triage.qualify();}catch(error){if(error.status===401||error.status===403)throw error;}}
+      if(triage&&!cursor)params.set("mode",force?"refresh":"sync");
+      else if(triage){try{await triage.qualify();}catch(error){if(error.status===401||error.status===403)throw error;}}
       if(!current(ticket))return;
       const data = await api("?" + params.toString(), controller.signal);
       sourceReturned=true;
       if (!current(ticket)) return;
       const invalid=listContractCode(data);
       if(invalid){const err=new Error("Invalid list contract");err.clientCode=invalid;throw err;}
-      if(triage && data.triage?.available && !triage.accept(data.triage))throw {status:409};
-      if(data.triage?.available===false){state.view="all";updateViews();}
-      if(cursor===null && (!triage||data.triage?.available)){state.latest=data;state.latestAt=Date.now();}
-      state.projection=data.triage;
-      state.listProjection=data.triage;
-      state.items = data.items;
-      state.nextCursor = data.next_cursor;
-      state.skipped = data.skipped_count;
-      state.coverageComplete = data.coverage_complete;
-      $("doctorIcloudInboxState").textContent =
-        "Οι κατηγορίες είναι προτάσεις ταξινόμησης, όχι ιατρική αξιολόγηση ή σύνδεση με φάκελο.";
-      if(data.triage?.available===false)$("doctorIcloudInboxState").textContent=
-        "Οι αποθηκευμένες κατηγορίες δεν επιβεβαιώθηκαν. Προβάλλονται όλα τα email χωρίς φιλτράρισμα· οι αλλαγές δεν είναι διαθέσιμες.";
-      rows();
+      // The list already reselects INBOX and reads the current preferences.
+      // Independently confirm a changed mailbox before accepting a new epoch.
+      if(triage && data.triage?.available && !triage.accept(data.triage)){
+        const prefs=await triage.qualify();
+        if(!current(ticket))return;
+        if(!triage.same(prefs.triage,data.triage)||!triage.accept(data.triage))throw {status:409};
+      }
+      presentList(data,cursor);
       if (focusId && /^[1-9][0-9]{0,18}-[1-9][0-9]{0,18}$/.test(focusId)) select(focusId);
     } catch (error) {
       if (!current(ticket)) return;
@@ -708,7 +718,7 @@
     });
   });
   $("doctorIcloudInboxReload").addEventListener("click", () => {
-    state.pages = [null];state.pageIndex = 0;load();
+    state.pages = [null];state.pageIndex = 0;load(null,true);
   });
   $("doctorIcloudRules")?.addEventListener("click",()=>{
     if(!state.active||!triage||state.updatingId)return;
@@ -872,5 +882,38 @@
   window.addEventListener("clinical:authenticated", ()=>close(true));
   // Automatic 5-minute refresh belongs to the unread preview owner.
   // Never replace an actively opened full-message view on a preview tick.
-  window.CockpitIcloudInbox = {open,close};
+  let background=null;
+  const idleList=()=>state.active&&!view.hidden&&!state.id&&!state.manager&&!state.updatingId&&
+    state.pageIndex===0&&state.listProjection?.available&&state.categoriesKnown&&
+    !$("doctorIcloudInboxRows").contains(document.activeElement);
+  async function sync(){
+    if(!triage||background||document.hidden||secretaryIcloudSession())return;
+    if(state.active&&!state.listProjection&&!state.id)return;
+    const controller=new AbortController();
+    background=controller;
+    const ticket=state.epoch,selection=state.selection,projection=state.listProjection;
+    const visible=idleList();
+    const unchanged=()=>visible&&current(ticket)&&selection===state.selection&&
+      projection===state.listProjection&&idleList()&&!document.hidden;
+    try{
+      if(!visible){await api("/sync",controller.signal);return;}
+      const data=await api("?view="+state.view+"&mode=sync",controller.signal);
+      if(!unchanged())return;
+      if(listContractCode(data)||!data.triage?.available)throw Error("Sync unavailable");
+      if(!triage.accept(data.triage)||!triage.same(projection,data.triage)){
+        void load();return;
+      }
+      presentList(data,null);
+    }catch(error){
+      if(controller.signal.aborted)return;
+      if(error.status===401||error.status===403){
+        if(ticket===state.epoch)window.dispatchEvent(new Event("clinical:unauthenticated"));
+      }else if(unchanged()){
+        $("doctorIcloudInboxState").textContent="Η ενημέρωση απέτυχε. Εμφανίζεται η τελευταία επιβεβαιωμένη λίστα.";
+      }
+    }finally{if(background===controller)background=null;}
+  }
+  for(const name of ["clinical:unauthenticated","clinical:authenticated"])
+    window.addEventListener(name,()=>{background?.abort();background=null;});
+  window.CockpitIcloudInbox = {open,close,sync};
 })();

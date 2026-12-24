@@ -1,3 +1,23 @@
+## Background inbox sync · R2 implementation PASS
+
+Independent R2 post-code PASS at 519c8caf438dc02ce41b6c7f71651353f53b0337 vs 1ea7cf58, COMPLETE_FOR_DECLARED_SCOPE, no material findings. Candidate ready for hosted checks. Owner authorised squash, automatic deployment and read-only production verification after passing checks. Main f272c528 and Render #346 revalidated.
+
+## Background inbox sync · local implementation verified
+
+Temporary authenticated header sync, real Day navigation and safe idle-list update every 90 seconds while visible. R2 pre-code PASS at 1ea7cf58. Local synthetic IMAP and actual Chromium / SQLite / isolated PostgreSQL, 171 applicable checks passed cumulatively. One SQLite-specific condition inapplicable on PostgreSQL. First run 169 passed and 2 mobile failures. Corrected the mobile menu path, all four Day→Inbox cases passed on rerun. Six JS suites and independent browser shell smoke passed. Next independent R2 implementation review, hosted checks, deploy and read-only real timings.
+
+## Background inbox sync · R2 design PASS
+
+Independent review PASS on 1ea7cf58. Implement the bounded, temporary synchronizer. Verify header binding, expiry and scope changes, clinician state and separate first versus prepared entry timing.
+
+## Background inbox sync · bounded design and release writer
+
+Owner authorises implementation, checks, installation and live speed verification. Writer codex/icloud-background-sync-20261224 from main f272c5289c5b6054ea636f1b676830d180672b88, live #346. Earlier first list still loading after 16s. Up to 80 serial header reads, additional IMAP qualification and full Day→mail navigation observed in source. No competing scope. R2 privacy.
+
+Prepare first-page clinical mail while an authenticated clinician uses the visible Cockpit, periodically and at entry. Server warm path behind current clinician guard with private no-store, no browser persistence. Reuse a single serialised read-only IMAP session per router, close and erase after short idle and absolute lifetime, isolate by current settings and UIDVALIDITY. Cache up to 80 validated recipient-bound header summaries and sender/subject classification inputs in RAM, never message bodies, flags or preference projections. Each foreground list freshly EXAMINE, bounded SEARCH for actual membership, current preference read and reprojection, UID-bound header batches for missing items with bounded fallback. Preserve list limits, cursor, coverage, explicit manual refresh, source failure, checked and degraded behavior. No change to unseen peek truth, detail/download or write qualification. No schema, clinical or mailbox mutation.
+
+In-page Day→Inbox via existing guarded navigation where safe. Remove duplicate pre-list preferences IMAP round trip for synchronized requests only, preserve scope/epoch/revision checks, race and auth clearing. Foreground lists authoritative. Background work must not interrupt active messages, drafts, pagination or explicit check and restore. Verify real paths locally with synthetic sources and hosted checks, then read-only aggregate timing in production. No live flag changes.
+
 ## 24 December 2026 · Day startup and in-place mail review · live
 
 [Cockpit #346](https://github.com/athpapachr-cmd/osteoporosis/pull/346) merged at `bda979a34255f29a7297c43ddc83074c834e1a05` and deployed via [Render dep-dcmiaaa9lscs73f97uq0](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmiaaa9lscs73f97uq0) at 2026-12-24T14:00:32.838086Z. Owner authorised installation and real-data verification. R2 design 0ef93502, closure 308258dc after bounding inline icons while preserving downloads. Only release records changed before the final head d3028dc912db077b6add0c7f0376880accb039fe. All 24 hosted checks passed. Merged tree 1980c031ea170151e2a877cf2b2e83ba4a14c70a matched.

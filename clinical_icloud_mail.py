@@ -1,6 +1,6 @@
 """Read-only, alias-scoped iCloud clinical mail intake.
 
-No mailbox data is stored. The Apple app-specific password stays server-side.
+A short-lived, per-router RAM buffer holds validated first-page header facts only. The Apple app-specific password stays server-side.
 The existing Cockpit clinician cookie authorizes reads; no clinical chart,
 pending task, mailbox flag, or provider write is performed.
 """
@@ -16,8 +16,9 @@ import os
 import re
 import ssl
 import time
+import threading
 import unicodedata
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import timezone
 from email import policy
 from email.parser import BytesParser
@@ -113,25 +114,29 @@ def _session(username: str, password: str):
             raise _StageFailure("IMAP_AUTH_FAILED") from None
         if status != "OK":
             raise _StageFailure("IMAP_AUTH_FAILED")
-        try:
-            status, _ = mail.select("INBOX", readonly=True)
-        except Exception:
-            raise _StageFailure("INBOX_SELECT_FAILED") from None
-        if status != "OK":
-            raise _StageFailure("INBOX_SELECT_FAILED")
-        try:
-            _, values = mail.response("UIDVALIDITY")
-            raw = next((v for v in (values or []) if isinstance(v, bytes)), b"")
-        except Exception:
-            raise _StageFailure("UIDVALIDITY_OR_UIDNEXT_FAILED") from None
-        if not raw.isdigit() or not (0 < int(raw) < 10**19):
-            raise _StageFailure("UIDVALIDITY_OR_UIDNEXT_FAILED")
-        yield mail, str(int(raw))
+        yield mail, _select_inbox(mail)
     finally:
         try:
             mail.logout()
         except Exception:
             pass
+
+
+def _select_inbox(mail):
+    try:
+        status, _ = mail.select("INBOX", readonly=True)
+    except Exception:
+        raise _StageFailure("INBOX_SELECT_FAILED") from None
+    if status != "OK":
+        raise _StageFailure("INBOX_SELECT_FAILED")
+    try:
+        _, values = mail.response("UIDVALIDITY")
+        raw = next((v for v in (values or []) if isinstance(v, bytes)), b"")
+    except Exception:
+        raise _StageFailure("UIDVALIDITY_OR_UIDNEXT_FAILED") from None
+    if not raw.isdigit() or not (0 < int(raw) < 10**19):
+        raise _StageFailure("UIDVALIDITY_OR_UIDNEXT_FAILED")
+    return str(int(raw))
 
 
 def _clean(value: str, limit: int) -> str:
@@ -167,12 +172,13 @@ _FETCH_SIZE_NAME = re.compile(rb"(?:^|[\s(])RFC822\.SIZE(?=[\s)]|$)", re.I)
 _FETCH_SIZE_VALUE = re.compile(rb"(?:^|[\s(])RFC822\.SIZE[ \t]+([0-9]{1,20})(?=[\s)]|$)", re.I)
 
 
-def _fetch_literal_for_uid(items, uid: str, *, require_size: bool) -> tuple[bytes, int | None]:
+def _fetch_literal_for_uid(items, uid: str, *, require_size: bool, batch_size: int = 1) -> tuple[bytes, int | None]:
     """Select one UID-matched FETCH literal, never another message's metadata."""
     if not isinstance(uid, str) or not re.fullmatch(r"[1-9][0-9]{0,18}", uid):
         raise _BadMessage()
     if not isinstance(items, (list, tuple)):
         raise _BadMessage()
+    metadata_limit = _MAX_FETCH_METADATA_BYTES * batch_size
     requested = uid.encode("ascii")
     selected = None
     metadata_bytes = 0
@@ -185,7 +191,7 @@ def _fetch_literal_for_uid(items, uid: str, *, require_size: bool) -> tuple[byte
                 metadata_bytes += len(row)
             elif row is not None:
                 raise _BadMessage()
-            if metadata_bytes > _MAX_FETCH_METADATA_BYTES:
+            if metadata_bytes > metadata_limit:
                 raise _BadMessage()
             continue
         if len(row) != 2 or not isinstance(row[0], bytes) or not isinstance(row[1], bytes):
@@ -202,7 +208,7 @@ def _fetch_literal_for_uid(items, uid: str, *, require_size: bool) -> tuple[byte
                 trailer = following
                 index += 1
         metadata_bytes += len(prefix) + len(trailer)
-        if metadata_bytes > _MAX_FETCH_METADATA_BYTES:
+        if metadata_bytes > metadata_limit or len(prefix) + len(trailer) > _MAX_FETCH_METADATA_BYTES:
             raise _BadMessage()
         metadata = prefix + b" " + trailer
         uids = _FETCH_UID_VALUE.findall(metadata)
@@ -231,7 +237,11 @@ def _fetch_headers(mail, uid: str):
         raise _StageFailure("IMAP_HEADER_FETCH_FAILED") from None
     if status != "OK":
         raise _StageFailure("IMAP_HEADER_FETCH_FAILED")
-    header, size = _fetch_literal_for_uid(items, uid, require_size=True)
+    return _parse_header(items, uid)
+
+
+def _parse_header(items, uid, batch_size=1):
+    header, size = _fetch_literal_for_uid(items, uid, require_size=True, batch_size=batch_size)
     if len(header) > _MAX_HEADER_BYTES:
         raise _BadMessage()
     try:
@@ -347,7 +357,38 @@ def _uid_is_unseen(mail, uid: str) -> bool:
     return verified
 
 
-def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None = None, *, unseen_only: bool = False, view: str = "clinical", override_lookup=None, project_header=None):
+def _prepare_headers(mail, validity, alias, candidates, cache):
+    """Buffer only immutable, alias-qualified facts. The fresh SEARCH owns membership."""
+    missing = [str(n) for n in candidates if n not in cache]
+    for start in range(0, len(missing), 16):
+        batch = missing[start:start + 16]
+        try:
+            status, parts = mail.uid("FETCH", ",".join(batch), _HEADER_FETCH)
+        except imaplib.IMAP4.abort:
+            raise _StageFailure("IMAP_HEADER_FETCH_FAILED") from None
+        except imaplib.IMAP4.error:
+            status = "BAD"
+        except Exception:
+            raise _StageFailure("IMAP_HEADER_FETCH_FAILED") from None
+        # A provider rejecting sequence sets can use the existing bounded
+        # single-header path. Never use a partial or misbound literal as proof.
+        if status != "OK" and len(batch) == 1:
+            raise _StageFailure("IMAP_HEADER_FETCH_FAILED")
+        for uid in batch:
+            try:
+                header, _ = (_parse_header(parts, uid, len(batch)) if status == "OK"
+                             else _fetch_headers(mail, uid))
+                item = _summary(uid, validity, header, alias, include_nonclinical=True)
+                if item is not None:
+                    facts = {k: str(header.get(k, "")) for k in ("From", "Subject")}
+                    cache[int(uid)] = (item, facts)
+                else:
+                    cache[int(uid)] = None  # Search false positive, no foreign metadata.
+            except (_BadMessage, ValueError, TypeError, UnicodeError):
+                continue
+
+
+def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None = None, *, unseen_only: bool = False, view: str = "clinical", override_lookup=None, project_header=None, header_cache=None):
     last_uid = _uid_next(mail) - 1
     if cursor is not None:
         match = _ITEM_RE.fullmatch(cursor)
@@ -364,10 +405,19 @@ def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None 
     result = []
     skipped = 0
     headers_checked = 0
+    scanned = set()
     windows = 0
     while high > 0 and windows < _MAX_WINDOWS and headers_checked < _MAX_CANDIDATES:
         low = max(1, high - _UID_WINDOW + 1)
         found = _search_window(mail, alias, low, high)
+        if header_cache is not None:
+            candidates = found[:_MAX_CANDIDATES - headers_checked]
+            scanned.update(candidates)
+            for old in sorted(header_cache.keys() - scanned):
+                if len(scanned) + len(header_cache.keys() - scanned) <= _MAX_CANDIDATES:
+                    break
+                del header_cache[old]
+            _prepare_headers(mail, validity, alias, candidates, header_cache)
         overrides = override_lookup(validity, found) if override_lookup else {}
         windows += 1
         exhausted_early = False
@@ -380,8 +430,14 @@ def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None 
                 if unseen_only and not _uid_is_unseen(mail, str(uid)):
                     item = None
                 else:
-                    header, _ = _fetch_headers(mail, str(uid))
-                    item = _summary(str(uid), validity, header, alias, include_nonclinical=True)
+                    if header_cache is None:
+                        header, _ = _fetch_headers(mail, str(uid))
+                        item = _summary(str(uid), validity, header, alias, include_nonclinical=True)
+                    else:
+                        if uid not in header_cache:
+                            raise _BadMessage()
+                        entry = header_cache[uid]
+                        item, header = (entry[0].copy(), entry[1]) if entry else (None, None)
                     if item is not None:
                         item["category"] = overrides.get(item["id"], item["category"])
                         if project_header:
@@ -587,8 +643,80 @@ def _no_store(response: Response):
     response.headers["X-Content-Type-Options"] = "nosniff"
 
 
-def _read(operation):
+class _InboxSync:
+    """One read-only IMAP connection per router. No user response or body cache."""
+    IDLE = 180
+    LIFETIME = 600
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.session = ExitStack()
+        self.mail = self.timer = self.identity = None
+        self.expires = self.deadline = self.last_sync = 0
+        self.headers = {}
+
+    def _drop(self):
+        if self.timer:
+            self.timer.cancel()
+        self.mail = self.timer = self.identity = None
+        self.headers.clear()
+        self.last_sync = 0
+        self.session.close()
+
+    def _expire(self):
+        with self.lock:
+            if self.mail is not None and time.monotonic() >= self.deadline:
+                self._drop()
+
+    def _connect(self, settings, identity):
+        if self.mail is not None:
+            try:
+                validity = _select_inbox(self.mail)
+            except _StageFailure:
+                self._drop()  # Provider idle disconnect: reconnect once.
+            else:
+                if validity != self.validity:
+                    self.headers.clear()
+                self.validity = validity
+                return
+        self.mail, self.validity = self.session.enter_context(_session(*settings[:2]))
+        self.identity = identity
+        self.expires = time.monotonic() + self.LIFETIME
+
+    def run(self, operation, *, warm=False, refresh=False):
+        if not self.lock.acquire(blocking=not warm):
+            return {"prepared": False}
+        try:
+            settings = _settings()
+            identity = hashlib.sha256(json.dumps(settings).encode()).digest()
+            now = time.monotonic()
+            if self.identity != identity or now >= self.deadline:
+                self._drop()
+            if warm and self.mail is not None and now - self.last_sync < 30:
+                return {"prepared": True}
+            self._connect(settings, identity)
+            if refresh:
+                self.headers.clear()
+            result = operation(self.mail, self.validity, settings[2], self.headers)
+            self.last_sync = time.monotonic()
+            self.deadline = min(self.last_sync + self.IDLE, self.expires)
+            if self.timer:
+                self.timer.cancel()
+            self.timer = threading.Timer(max(0, self.deadline - self.last_sync), self._expire)
+            self.timer.daemon = True
+            self.timer.start()
+            return result
+        except Exception:
+            self._drop()
+            raise
+        finally:
+            self.lock.release()
+
+
+def _read(operation, *, sync=None, warm=False, refresh=False):
     try:
+        if sync is not None:
+            return sync.run(operation, warm=warm, refresh=refresh)
         username, password, alias = _settings()
         with _session(username, password) as (mail, validity):
             return operation(mail, validity, alias)
@@ -719,10 +847,12 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
                     state, scope, validity, item["id"].split("-")[1], message, item["category"])
         return meta, project
 
-    def listed(mail, validity, alias, limit, cursor=None, *, unseen=False, view="clinical"):
+    sync = _InboxSync()
+
+    def listed(mail, validity, alias, limit, cursor=None, *, unseen=False, view="clinical", headers=None):
         meta, project = preferences(validity, alias)
         result = _list_items(mail, validity, alias, limit, cursor, unseen_only=unseen,
-            view="all" if meta and not meta["available"] else view, project_header=project)
+            view="all" if meta and not meta["available"] else view, project_header=project, header_cache=headers)
         if meta is not None:
             result["triage"] = meta
         return result
@@ -793,18 +923,33 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
                 mail, validity, alias, 4, unseen=True)),
         }
 
+    @router.get("/sync")
+    def prepare_mail(response: Response):
+        _no_store(response)
+
+        def prepare(mail, validity, alias, headers):
+            _list_items(mail, validity, alias, _MAX_CANDIDATES, view="all", header_cache=headers)
+            return {"prepared": True}
+
+        return _read(prepare, sync=sync, warm=True)
+
     @router.get("")
     def list_mail(
         response: Response,
         limit: int = Query(default=20, ge=1, le=25),
         cursor: str | None = Query(default=None, max_length=40),
         view: str = Query(default="clinical", pattern="^(clinical|all|administrative|checked)$"),
+        mode: str = Query(default="direct", pattern="^(direct|sync|refresh)$"),
     ):
         _no_store(response)
+        def read_page(mail, validity, alias, headers=None):
+            return listed(mail, validity, alias, limit, cursor, view=view, headers=headers)
+
+        synchronized = mode != "direct" and cursor is None
         return {
             "source": "icloud_mail", "scope": "recipient_alias_inbox_only",
             "filter": "all", "view": view,
-            **_read(lambda mail, validity, alias: listed(mail, validity, alias, limit, cursor, view=view)),
+            **_read(read_page, sync=sync if synchronized else None, refresh=mode == "refresh"),
         }
 
     @router.get("/items/{item_id}")

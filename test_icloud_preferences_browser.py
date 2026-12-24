@@ -641,6 +641,39 @@ def test_late_rule_manager_qualification_cannot_cover_new_selection(category_bro
     assert source_counts(requests,fake)==baseline
 
 
+def test_background_day_to_mail_and_selection(category_browser):
+    page, _, url, fake, requests = category_browser
+    page.goto(url + "/static/cockpit/?view=day")
+    page.wait_for_load_state("networkidle")
+    assert any(u.endswith("/icloud-mail/sync") for _, u in requests)
+    page.evaluate("window.__sameDocument=true")
+    requests.clear()
+    fake.operations.clear()
+    if page.viewport_size["width"] < 1020:
+        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
+    expect(page.locator("#ceGlobalShortcutsPanel")).to_be_hidden()
+    rows = page.locator("#doctorIcloudInboxRows")
+    expect(rows).to_contain_text("Αποτελέσματα MRI")
+    assert page.evaluate("window.__sameDocument") and page.url.endswith("#icloud-mail")
+    assert any("view=clinical&mode=sync" in u for _, u in requests)
+    assert not any(u.endswith("/preferences") for _, u in requests)
+    assert [op for op, _ in fake.operations] == ["SEARCH"]
+    fake.rows["5"] = mail(subject="MRI arrival")
+    page.evaluate("window.CockpitIcloudInbox.sync()")
+    expect(rows).to_contain_text("MRI arrival")
+    rows.get_by_text("MRI arrival", exact=False).click()
+    details = page.locator("#doctorIcloudInboxDetails .doctor-icloud-body")
+    expect(details).to_be_visible()
+    fake.rows["6"] = mail(subject="MRI newer")
+    page.evaluate("window.CockpitIcloudInbox.sync()")
+    expect(details).to_be_visible()
+    expect(rows).not_to_contain_text("MRI newer")
+    page.locator("#doctorIcloudInboxReload").click()
+    expect(rows).to_contain_text("MRI newer")
+    assert any("mode=refresh" in u for _, u in requests)
+
+
 def test_checked_worklist(category_browser, tmp_path):
     page, context, url, fake, requests = category_browser
     fake.rows["5"] = mail(subject="XRAYS", sender="radiology@example.invalid")

@@ -131,6 +131,14 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     menu.before(links);
     access.before(mask);
     nav.addEventListener("click",event=>{
+      if(!event.defaultPrevented&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&
+         event.target.closest("a")?.href===sections[4].href&&sections[0].getAttribute("aria-current")==="page"&&
+         typeof window.CockpitOpenIcloudMail==="function"){
+        event.preventDefault();
+        if(!panel.hidden){panel.hidden=true;menu.setAttribute("aria-expanded","false");}
+        window.CockpitOpenIcloudMail(null,"clinical");
+        return;
+      }
       if(event.target.closest("a") && window.CockpitStoredChart?.canLeave?.()===false) event.preventDefault();
     });
     const tools=document.querySelector(".pr-page .tools");

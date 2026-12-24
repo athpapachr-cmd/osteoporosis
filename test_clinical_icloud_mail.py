@@ -44,6 +44,7 @@ class FakeMail:
                       attached=True),
         }
         self.operations = []
+        self.validity = b'765'
         self.seen = set()  # Server-side Seen flags in synthetic read-only mailbox.
 
     def uid(self, operation, *args):
@@ -61,6 +62,17 @@ class FakeMail:
             if spec == "(UID FLAGS)":
                 flag = b"\\Seen" if uid in self.seen else b""
                 return "OK", [b"1 (UID " + uid.encode() + b" FLAGS (" + flag + b"))"]
+            if "," in uid:
+                assert spec == ic._HEADER_FETCH
+                parts = []
+                for key in reversed(uid.split(",")):
+                    if key not in self.rows:
+                        continue
+                    data = self.rows[key]
+                    header = data.split(b"\n\n", 1)[0] + b"\r\n\r\n"
+                    parts.extend([(b"1 (BODY[HEADER] {" + str(len(header)).encode() + b"}", header),
+                                  b" UID " + key.encode() + b" RFC822.SIZE " + str(len(data)).encode() + b")"])
+                return "OK", parts
             row = self.rows.get(uid)
             if row is None:
                 return "OK", [None]
@@ -73,7 +85,13 @@ class FakeMail:
             return "OK", [(b"1 (UID " + uid.encode() + b" BODY[])", row)]
         raise AssertionError("Mutation or unexpected IMAP operation: " + operation)
 
+    def select(self, box, readonly):
+        assert box == "INBOX" and readonly
+        return "OK", []
+
     def response(self, key):
+        if key == "UIDVALIDITY":
+            return key, [self.validity]
         assert key == "UIDNEXT"
         next_uid = max((int(uid) for uid in self.rows), default=0) + 1
         return "UIDNEXT", [str(next_uid).encode("ascii")]
@@ -91,7 +109,7 @@ def client(monkeypatch):
     def source(username, password):
         assert username == "primary_icloud_mail"
         assert password == "synthetic-only-password"
-        yield fake, "765"
+        yield fake, fake.validity.decode()
     monkeypatch.setattr(ic, "_session", source)
     app = FastAPI()
     app.include_router(ic.build_icloud_mail_router())
@@ -101,6 +119,60 @@ def client(monkeypatch):
 def get(client, path):
     return client.get("/clinical/icloud-mail" + path,
                       headers={"X-Clinical-Key": "synthetic-clinical-key"})
+
+
+def test_background_sync_membership_order_and_scope(client, monkeypatch):
+    http, fake = client
+    assert http.get("/clinical/icloud-mail/sync").status_code == 401
+    assert http.get("/clinical/icloud-mail?mode=sync").status_code == 401
+    assert not fake.operations
+    fake.rows.update({str(i): mail(subject=f"MRI {i}") for i in range(5, 85)})
+    fake.rows["83"] = fake.rows["1"]
+    warm = get(http, "/sync")
+    assert warm.json() == {"prepared": True}
+    assert warm.headers["Cache-Control"] == "private, no-store"
+    batches = [args for op, args in fake.operations if op == "FETCH"]
+    assert len(batches) == 5 and all(len(ids.split(",")) == 16 and spec == ic._HEADER_FETCH for ids, spec in batches)
+    fake.operations.clear()
+    assert get(http, "/sync").json()["prepared"] and not fake.operations
+    first = get(http, "?mode=sync").json()
+    assert [op for op, _ in fake.operations] == ["SEARCH"]
+    assert first == get(http, "").json()
+    assert first["items"][0]["subject"] == "MRI 84"
+    assert first["items"][1]["subject"] == "MRI 82"
+    assert get(http, "?mode=sync&cursor=" + first["next_cursor"]).json() == get(http, "?cursor=" + first["next_cursor"]).json()
+    del fake.rows["84"]
+    fake.rows["85"] = mail(subject="MRI new")
+    fake.operations.clear()
+    updated = get(http, "?mode=sync").json()
+    assert updated["items"][0]["subject"] == "MRI new"
+    assert "765-84" not in str(updated)
+    assert [args[0] for op, args in fake.operations if op == "FETCH"] == ["85"]
+    fake.operations.clear()
+    assert get(http, "?mode=refresh").json() == updated
+    assert any(op == "FETCH" for op, _ in fake.operations)
+    fake.validity = b"766"
+    fake.rows = {"85": mail(subject="MRI new epoch")}
+    item = get(http, "?mode=sync").json()["items"][0]
+    assert item["id"] == "766-85" and item["subject"] == "MRI new epoch"
+    monkeypatch.delenv("ICLOUD_CLINICAL_READ_ENABLED")
+    assert get(http, "?mode=sync").status_code == 503
+
+
+def test_background_session_expiry_and_failure(client, monkeypatch):
+    _, fake = client
+    sync = ic._InboxSync()
+    def prepare(mail, epoch, alias, headers):
+        return ic._list_items(mail, epoch, alias, 20, header_cache=headers)
+    assert sync.run(prepare)["items"] and sync.headers
+    sync.deadline = 0
+    sync._expire()
+    assert not sync.headers and sync.mail is None
+    assert sync.run(prepare)["items"]
+    monkeypatch.setattr(fake, "uid", lambda *args: ("NO", []))
+    with pytest.raises(ic._StageFailure):
+        sync.run(prepare)
+    assert not sync.headers and sync.mail is None
 
 
 def test_authorization_and_disabled_fail_closed(client, monkeypatch):
