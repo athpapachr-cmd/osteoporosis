@@ -1,3 +1,7 @@
+## Background inbox sync · #349 timing closure PASS
+
+Independent R2 delta and affected cumulative coverage PASS on 7409b7b8, no remaining findings. Update PR for hosted qualification.
+
 ## Background inbox sync · #349 timing fix tested
 
 Only skip the automatic sync tick during a current foreground read. Explicit change of page and refresh remain available. 16/16 focused real Chromium tests passed against synthetic iCloud on both databases including the hosted failures, blocked live read and selection. Syntax, node UI and whitespace clean.
