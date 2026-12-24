@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
 import hmac
+import unicodedata
 
 from fastapi import Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, UUID4
@@ -11,6 +12,7 @@ from sqlalchemy import Column, DateTime, JSON, String, UniqueConstraint, func, s
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from clinical_data import grounded_heidi_visit_focus, heidi_advice_grounded
 from clinical_data import (
     ClinicalBase, ClinicalPendingORM, EncounterORM, LabSnapshotORM, PatientORM,
     SYNTHETIC_161_PATIENT_IDS, utcnow,
@@ -207,12 +209,6 @@ def attach_patients(router, engine, protected):
             db.commit()
         return dict(day=day, slots=sorted(slots, key=lambda x: x["time"]))
 
-    def patient_lock(db, pid, lock):
-        stmt = select(PatientORM).where(PatientORM.patient_id == pid)
-        patient = db.scalar(stmt.with_for_update() if lock else stmt)
-        if not patient or not real(patient):
-            raise HTTPException(404, "Patient unavailable")
-
     @router.get("/patient/{pid}/workspace", dependencies=secured)
     def read_workspace(pid: str):
         with Session(engine) as db:
@@ -249,3 +245,66 @@ def attach_patients(router, engine, protected):
                     db.rollback()
                     raise HTTPException(409, "Refresh chart") from None
             return snapshot(db, pid)
+
+
+def patient_lock(db, pid, lock):
+    stmt = select(PatientORM).where(PatientORM.patient_id == pid)
+    patient = db.scalar(stmt.with_for_update() if lock else stmt)
+    if not patient or not real(patient):
+        raise HTTPException(404, "Patient unavailable")
+
+
+def review_workspace(db, pid, visit, actor, token, intent):
+    state = snapshot(db, pid, True)
+    if (visit, intent.revision) != (state["visit"], state["revision"]):
+        raise HTTPException(409, "Refresh chart")
+    binding = dict(kind="ai_review", visit=visit, revision=intent.revision,
+                   fingerprint=digest([token, actor.role]))
+    existing = db.get(ChartEntry, str(intent.request_id))
+    if existing:
+        if ((pid, actor.principal_id, intent.version) !=
+                (existing.patient_id, existing.actor, existing.base_version)
+                or any(existing.body.get(k) != v for k, v in binding.items())):
+            raise HTTPException(409, "Request conflict")
+        return state, binding, len(existing.body["suggestions"])
+    if state["version"] != intent.version:
+        raise HTTPException(409, "Refresh chart")
+    return state, binding, None
+
+
+def new_questions(candidate, state, suggestions):
+    def key(text):
+        value = " ".join(unicodedata.normalize("NFC", text).lower().split())
+        return value.rstrip("?;").rstrip()
+
+    seen = {key(x.text) for x in grounded_heidi_visit_focus(candidate)}
+    for event in state["entries"]:
+        if (event["visit"], event["revision"]) != (state["visit"], state["revision"]):
+            continue
+        if event["kind"] == "ai_review":
+            seen.update(key(x["text"]) for x in event["suggestions"])
+        elif event["kind"] in ("keep", "dismiss", "restore"):
+            seen.update(key(event.get(k, "")) for k in ("text", "proposal"))
+    items = []
+    for item in suggestions:
+        identity = key(item.text)
+        if (identity and identity not in seen and item.evidence_basis == "saved_visit"
+                and item.source_anchors and item.provenance == ["heidi_today"]
+                and item.purpose == candidate.reason_for_visit.text and heidi_advice_grounded(candidate, item)):
+            items.append(item.model_dump(mode="json"))
+            seen.add(identity)
+    return items
+
+
+def append_review(db, intent, actor, state, binding, items):
+    pid = state["patient_id"]
+    db.add(ChartEntry(id=str(intent.request_id), patient_id=pid, actor=actor.principal_id,
+                      body=dict(binding, suggestions=items), base_version=intent.version, created_at=utcnow()))
+    try:
+        db.flush()
+        updated = snapshot(db, pid)
+        db.commit()
+        return updated
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Refresh chart") from None

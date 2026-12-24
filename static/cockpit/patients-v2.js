@@ -255,7 +255,7 @@
     const path=base+'/workspace';
     const tabs=div('pv pv-tabs'),body=div('pv'),status=div('pv pv-status');
     status.setAttribute('role','status');
-    let tab=desired||'overview',selected=0,key,state=null,generated=[],aiBusy=false;
+    let tab=desired||'overview',selected=0,key,state=null,aiBusy=false;
     desired=null;
     const top=ui.overview;
     const old=[...top.children].filter(x=>!x.classList.contains('patient-chart-heading'));
@@ -263,12 +263,29 @@
     top.classList.add('pv-ready');
     const events=kind=>(state?.entries||[]).filter(r=>r.kind===kind);
     const current=(r,visit=latest)=>r.visit===(visit?.encounter_id||'')&&r.revision===(visit?.revision||0);
-    const choices=()=>{
-      const values=new Map();
-      for(const e of state?.entries||[])if(current(e)&&['keep','dismiss','restore'].includes(e.kind))values.set(e.source||e.id,e);
-      return [...values].map(([source,row])=>({...row,source}));
-    };
-    const kept=()=>choices().filter(x=>x.kind==='keep');
+    const questionKey=text=>String(text||'').normalize('NFC').toLowerCase().trim().replace(/\s+/gu,' ').replace(/[?;]+$/u,'').trim();
+    function questions(){
+      const originals=new Map(),values=new Map(),seen=new Set();
+      for(const q of saved)originals.set(questionKey(q.text),q);
+      for(const e of state.entries){
+        if(!current(e))continue;
+        if(e.kind==='ai_review'){
+          for(const q of e.suggestions){
+            const key=questionKey(q.text);
+            if(!originals.has(key)&&matchesSource(q))originals.set(key,q);
+          }
+        }
+        if(!['keep','dismiss','restore'].includes(e.kind))continue;
+        const source=e.source||e.id;
+        const original=values.get(source)?.original||e.proposal||e.text;
+        values.set(source,{...e,source,original,advice:originals.get(questionKey(original))});
+        seen.add(questionKey(e.text));seen.add(questionKey(original));
+      }
+      const rows=[...values.values()];
+      for(const [key,advice] of originals)if(!seen.has(key))rows.push({kind:'pending',text:advice.text,advice});
+      return rows;
+    }
+    const kept=()=>questions().filter(x=>x.kind==='keep');
     const show=(k)=>{tab=k;paint();tabs.scrollIntoView({block:'nearest'});};
     const compatible=s=>s.patient_id===id&&s.visit===(latest?.encounter_id||'')&&s.revision===(latest?.revision||0);
     const reload=()=>{desired=tab;window.CockpitStoredChart.open(id);};
@@ -278,14 +295,14 @@
     }
     async function save(change){
       if(!valid()||!state||busy)return;
-      busy=true;
+      busy=true;paint();
       try{
         const result=await api(path,{request_id:crypto.randomUUID(),version:state.version,visit:state.visit,revision:state.revision,...change});
         if(!valid())return;
         if(!compatible(result)){stale();return;}
-        state=result;status.textContent='Αποθηκεύτηκε στον φάκελο.';paint();
+        state=result;status.textContent='Αποθηκεύτηκε στον φάκελο.';
       }catch{if(valid())stale();}
-      finally{if(valid())busy=false;}
+      finally{if(valid()){busy=false;if(state)paint();}}
     }
     function edit(kind,label,init={},source=''){
       if(!state||!valid()||busy)return;
@@ -389,60 +406,85 @@
     const matchesSource=x=>x.purpose===v?.reason_for_visit?.text&&x.source_excerpts?.length&&ui.grounded(v,x);
     const saved=(v?.next_visit_focus||[]).filter(x=>!ui.heidi(v)||matchesSource(x));
     async function checkAI(){
-      if(aiBusy||!valid()||!eligible||!ui.available())return;
-      aiBusy=true;paint();status.textContent='Έλεγχος της αποθηκευμένης επίσκεψης με AI…';
+      if(busy||!state||!valid()||!eligible||!ui.available())return;
+      busy=aiBusy=true;paint();status.textContent='Έλεγχος της αποθηκευμένης επίσκεψης με AI…';
       const endpoint=base+'/visit/'+encodeURIComponent(latest.encounter_id);
       const same=x=>x.patient_id===id&&x.encounter_id===latest.encounter_id;
       try{
         const edit=await api(endpoint+'/edit');
         if(!valid()||!ui.available())return;
-        if(!same(edit)||edit.revision!==(latest.revision||0)||!edit.expected_token){stale();return;}
-        const response=await api(endpoint+'/review',{expected_token:edit.expected_token});
-        if(!valid()||!ui.available())return;
-        if(!same(response)||response.expected_token!==edit.expected_token){stale();return;}
-        generated=response.status==='ready'?response.suggestions.filter(x=>x.evidence_basis==='saved_visit'&&matchesSource(x)):[];
-        status.textContent=generated.length?'Οι προτάσεις είναι προς κρίση. Δεν άλλαξε η επίσκεψη.':
-          response.status==='insufficient_evidence'?'Δεν βρέθηκαν αρκετά σαφή κλινικά στοιχεία.':'Δεν υπάρχουν διαθέσιμες νέες προτάσεις.';
-      }catch(e){if(valid()){if(e.message==='409')stale();else status.textContent='Δεν ολοκληρώθηκε ο έλεγχος AI. Η καταγραφή διατηρήθηκε.';}}
-      finally{if(valid()){aiBusy=false;paint();}}
+        if(!same(edit)||edit.revision!==state.revision||!edit.expected_token){stale();return;}
+        const chart={request_id:crypto.randomUUID(),version:state.version,revision:state.revision};
+        const response=await api(endpoint+'/review',{expected_token:edit.expected_token,chart});
+        if(!valid())return;
+        if(!same(response)||response.expected_token!==edit.expected_token||!response.workspace||
+           !compatible(response.workspace)){stale();return;}
+        state=response.workspace;
+        status.textContent=response.added?'Νέες προτάσεις προς κρίση · '+response.added+'. Αποθηκεύτηκαν χωριστά από την επίσκεψη.':
+          response.status==='insufficient_evidence'?'Δεν βρέθηκαν αρκετά σαφή κλινικά στοιχεία.':
+          ['unavailable','input_limit'].includes(response.status)?'Ο έλεγχος AI δεν ολοκληρώθηκε. Οι υπάρχουσες προτάσεις διατηρήθηκαν.':
+          'Δεν προέκυψαν νέες προτάσεις. Οι υπάρχουσες διατηρήθηκαν.';
+      }catch{if(valid())stale();}
+      finally{if(valid()){busy=aiBusy=false;if(state)paint();}}
     }
-    function review(){
-      const left=card('Για την επόμενη επίσκεψη');
+    function topic(q){
+      const kinds=(q.source_anchors||[]).map(x=>x.kind);
+      if(kinds.includes('uncertainty')||/διευκρίν|εννοείται|ασάφει/iu.test(q.text))return 'Διευκρίνιση';
+      if(q.impact==='safety'||kinds.includes('safety'))return 'Ασφάλεια';
+      if(/ανταπόκρι|έχει αλλάξει|βελτίω/iu.test(q.text))return 'Ανταπόκριση';
+      return kinds.some(k=>['decision','recommendation','follow_up','option'].includes(k))?'Πλάνο':'Επανεκτίμηση';
+    }
+    function counts(rows){
+      const n=kind=>rows.filter(r=>r.kind===kind).length;
+      return 'Προς κρίση '+(rows.length-n('keep')-n('dismiss'))+' · Επιλεγμένα '+n('keep')+' · Αφαιρεμένα '+n('dismiss');
+    }
+    function questionCard(rows){
+      const left=card('Για την επόμενη επίσκεψη',div('pv-counts',counts(rows)));
       const run=button(aiBusy?'Έλεγχος…':'Έλεγχος επίσκεψης με AI',checkAI);
-      run.disabled=aiBusy;
       left.append(div('pv-inline',eligible?run:null,button('＋ Δικό μου σημείο',()=>edit('keep','Τι να ελέγξω'))),
-        hint(eligible?'Ο έλεγχος χρησιμοποιεί τα κλινικά στοιχεία της τελευταίας αποθηκευμένης επίσκεψης Heidi μέσω OpenAI.':
-         'Ο νέος έλεγχος AI απαιτεί επιλέξιμη αποθηκευμένη σύνοψη Heidi με σαφή σκοπό.'));
-      const all=choices(),seen=new Set(state.entries.filter(e=>current(e)&&['keep','restore','dismiss'].includes(e.kind)).flatMap(e=>[e.text,e.proposal]));
-      const hidden=el('details','',el('summary','','Αφαιρεμένα σημεία'));
-      for(const x of all){
-        if(x.kind==='dismiss'){
-          hidden.append(div('pv-line',x.text,button('Επαναφορά',()=>save({kind:'restore',text:x.text,source:x.source}))));continue;
-        }
-        left.append(div('pv-line',hint(x.kind==='keep'?'Επιλεγμένο · υπενθύμιση':'Προς κρίση'),strong(x.text),
-          div('pv-inline',button('Επεξεργασία',()=>edit('keep','Επεξεργασία υπενθύμισης',x,x.source)),
-            x.kind==='restore'?button('Κράτησέ το',()=>save({kind:'keep',text:x.text,source:x.source})):null,
-            button('Αφαίρεση',()=>save({kind:'dismiss',text:x.text,source:x.source}),'pv-link'))));
-      }
-      for(const x of [...saved,...generated]){
-        if(seen.has(x.text))continue;seen.add(x.text);
-        left.append(div('pv-line',hint('Πρόταση AI · προς κρίση'),strong(x.text),x.rationale,
-          el('details','',el('summary','','Πηγή · '+fmt(latest.date)),...(x.source_excerpts||[]).map(t=>el('blockquote','',t))),
-          div('pv-inline',action('Κράτησέ το',()=>save({kind:'keep',text:x.text})),
-            button('Επεξεργασία και επιλογή',()=>edit('keep','Τι να ελέγξω',{...x,proposal:x.text})),
-            button('Αφαίρεση',()=>save({kind:'dismiss',text:x.text}),'pv-link'))));
+        hint(eligible?'Ο έλεγχος μέσω OpenAI αποθηκεύει ξεχωριστά τις νέες προτάσεις για την τελευταία επίσκεψη Heidi.':
+         'Ο νέος έλεγχος AI απαιτεί αποθηκευμένη σύνοψη Heidi με σαφή σκοπό.'),
+        hint('Στη νέα επίσκεψη υπενθυμίζονται μόνο τα επιλεγμένα σημεία.'));
+      const hidden=el('details','pv-removed',el('summary','','Αφαιρεμένα σημεία'));
+      for(const x of rows){
+        const q=x.advice,selected=x.kind==='keep',removed=x.kind==='dismiss';
+        const change=kind=>save({kind,text:x.text,source:x.source||''});
+        const label=removed?'Αφαιρεμένο':selected?'Επιλεγμένο · υπενθύμιση':'Προς κρίση';
+        const evidence=q?el('details','',el('summary','','Πηγή · '+fmt(latest.date)),
+          q.text!==x.text?div('','Αρχική πρόταση AI · '+q.text):null,
+          div('','Σκοπός · '+q.purpose),...(q.source_excerpts||[]).map(t=>el('blockquote','',t))):null;
+        const actions=removed?button('Επαναφορά',()=>change('restore')):
+          div('pv-inline',selected?null:action('Κράτησέ το',()=>change('keep')),
+            button(selected?'Επεξεργασία':'Επεξεργασία και επιλογή',()=>edit('keep','Τι να ελέγξω',
+              {text:x.text,proposal:q?.text||x.proposal},x.source)),
+            button('Αφαίρεση',()=>change('dismiss'),'pv-link'));
+        const row=div('pv-line pv-question',div('pv-inline',strong(label),q?hint('AI · '+topic(q)):null),
+          strong(x.text),q?div('pv-reason',(x.text===q.text?'':'Αρχικό σκεπτικό AI · ')+q.rationale):null,evidence,actions);
+        (removed?hidden:left).append(row);
       }
       if(hidden.children.length>1)left.append(hidden);
-      left.append(hint('Μόνο τα επιλεγμένα σημεία εμφανίζονται ως υπενθυμίσεις κατά τη νέα επίσκεψη.'));
+      if(!rows.length)left.append(hint('Δεν υπάρχουν ακόμη σημεία για την επόμενη επίσκεψη.'));
+      if(busy)left.querySelectorAll('button').forEach(b=>b.disabled=true);
+      return left;
+    }
+    function review(){
+      const rows=questions(),left=questionCard(rows);
       if(!latest)return div('pv-grid',left,tasks());
-      const reviewed=events('review').filter(e=>current(e));
-      const progress=[facts(v,'completed_actions','what_changed'),...origin(latest).filter(t=>t.status==='resolved').map(t=>'Κλειστή υποχρέωση · '+t.description),
-        ...events('call').filter(e=>current(e)).map(e=>'Επικοινωνία · '+e.text)].filter(Boolean);
+      const recorded=(label,text)=>text?pair(label,text):null;
+      const evidence=facts(v,'clinical_impression','findings','history').split('\n').filter(Boolean);
+      const progress=facts(v,'what_changed','completed_actions');
+      const follow=[facts(v,'uncertainties','safety_net'),...(v?.next_contact?.assess||[])].filter(Boolean).join('\n');
+      const topics=[...new Set(rows.filter(r=>r.advice&&['pending','restore'].includes(r.kind)).map(r=>topic(r.advice)))];
       return div('pv-grid',left,div('pv-stack',card('Ανασκόπηση · '+fmt(latest.date),
-        pair('Πλάνο',plan(v)),pair('Τι τεκμηριώνεται',progress.join('\n')),
-        pair('Προς έλεγχο',[facts(v,'uncertainties','safety_net'),...(v?.next_contact?.assess||[]),
-          ...origin(latest).filter(active).map(t=>t.description)].filter(Boolean).join('\n')||'Δεν υπάρχουν καταγεγραμμένες εκκρεμότητες ή ασάφειες στην επίσκεψη.'),
-        ...reviewed.map(x=>pair('Δική μου κρίση · '+fmt(x.at),x.text)),
+        recorded('Σκοπός',v?.reason_for_visit?.text),
+        evidence.length?pair('Τι καταγράφηκε',div('',evidence[0],evidence.length>1?
+          el('details','',el('summary','','Περισσότερα στοιχεία · '+(evidence.length-1)),...evidence.slice(1).map(t=>el('p','',t))):null)):null,
+        recorded('Πλάνο',plan(v)),recorded('Προτιμήσεις',facts(v,'patient_preferences')),
+        recorded('Μεταβολές και ενέργειες',progress),recorded('Προς έλεγχο στην καταγραφή',follow),
+        ...origin(latest).filter(t=>t.status==='resolved').map(t=>pair('Κλειστή υποχρέωση',t.description)),
+        ...events('call').filter(e=>current(e)).map(e=>pair('Επικοινωνία',e.text)),
+        topics.length?div('pv-note',strong('Ερωτήματα AI προς κρίση'),div('',topics.join(' · '))):null,
+        ...events('review').filter(e=>current(e)).map(x=>pair('Δική μου κρίση · '+fmt(x.at),x.text)),
         div('pv-inline',button('Δική μου κρίση',()=>edit('review','Αξιολόγηση προηγούμενης επίσκεψης')),
           button('Αποτελέσματα',()=>show('files'),'pv-link'),button('Πλήρης επίσκεψη',()=>ui.visit(latest),'pv-link'))),tasks()));
     }
@@ -463,8 +505,12 @@
         const b=button(name,()=>show(k),'pv-tab');b.setAttribute('aria-pressed',String(tab===k));return b;
       }));
       for(const section of old)section.hidden=tab!=='overview';
+      const rows=state&&tab==='overview'?questions():[];
+      ui.planning.hidden=!rows.length;
+      ui.planning.parentElement.classList.toggle('has-stored-focus',!!rows.length);
+      ui.planning.replaceChildren(...(rows.length?[questionCard(rows)]:[]));
       const views={
-        overview:()=>div('pv-note pv-between',div('',strong('Επόμενη επίσκεψη'),hint(kept().length+' επιλεγμένα σημεία · '+saved.length+' αποθηκευμένες προτάσεις · '+outstanding().length+' προσωπικές εργασίες')),
+        overview:()=>div('pv-note pv-between',div('',strong('Επόμενη επίσκεψη'),hint(counts(rows)+' · '+outstanding().length+' προσωπικές εργασίες')),
           button('Προετοιμασία',()=>show('review'))),
         vis:()=>card('Ιστορικό επισκέψεων',...visits.map(x=>div('pv-line',button(fmt(x.date)+' · '+title(x),()=>ui.visit(x),'pv-link'),plan(x.clinical))),visits.length?null:hint('Δεν έχει καταγραφεί επίσκεψη.')),
         timeline:journey,files:results,review,com:communication,todo:()=>div('pv-stack',tasks(),card('Ιστορικό εργασιών',
