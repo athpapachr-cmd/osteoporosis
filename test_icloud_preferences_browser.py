@@ -227,6 +227,16 @@ def category_browser(server, request):
               // Deliberately ignore abort, so generation checks must reject late results.
               return fetchSource(input,{...options,signal:undefined});
             }
+            if(u.pathname==='/clinical/icloud-mail' && u.searchParams.get('mode')==='sync' && window.__holdLive){
+              window.__holdLive=false;
+              await new Promise(resolve=>{window.__releaseLive=resolve;});
+            }
+            if(u.pathname==='/clinical/icloud-mail/recent' && window.__holdRecent){
+              window.__holdRecent=false;
+              const response=await fetchSource(input,options);
+              await new Promise(resolve=>{window.__releaseRecent=resolve;});
+              return response;
+            }
             const label=u.pathname==='/clinical/icloud-mail/category-projection'?'ProjectionReply':
               u.pathname==='/clinical/icloud-mail/preferences'?
               (options.method==='POST'?'SaveReply':'Qualify'):null;
@@ -655,6 +665,7 @@ def test_background_day_to_mail_and_selection(category_browser):
     expect(page.locator("#ceGlobalShortcutsPanel")).to_be_hidden()
     rows = page.locator("#doctorIcloudInboxRows")
     expect(rows).to_contain_text("Αποτελέσματα MRI")
+    expect(page.locator("#doctorIcloudInboxState")).to_contain_text("Ενημέρωση")
     assert page.evaluate("window.__sameDocument") and page.url.endswith("#icloud-mail")
     assert any("view=clinical&mode=sync" in u for _, u in requests)
     assert not any(u.endswith("/preferences") for _, u in requests)
@@ -672,6 +683,62 @@ def test_background_day_to_mail_and_selection(category_browser):
     page.locator("#doctorIcloudInboxReload").click()
     expect(rows).to_contain_text("MRI newer")
     assert any("mode=refresh" in u for _, u in requests)
+
+
+def test_instant_list_before_provider_then_live_without_losing_edit(category_browser):
+    page, _, url, fake, requests = category_browser
+    page.goto(url + "/static/cockpit/?view=day")
+    page.wait_for_load_state("networkidle")
+    page.evaluate("window.__holdLive=true")
+    fake.rows["5"] = mail(subject="MRI arrival")
+    if page.viewport_size["width"] < 1020:
+        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
+    status = page.locator("#doctorIcloudInboxState")
+    rows = page.locator("#doctorIcloudInboxRows")
+    expect(status).to_contain_text("Έλεγχος για νέα email")
+    expect(rows).not_to_contain_text("MRI arrival")
+    page.wait_for_function("typeof window.__releaseLive === 'function'")
+    count = source_counts(requests, fake)
+    page.evaluate("window.CockpitIcloudInbox.sync()")
+    assert source_counts(requests, fake) == count
+    rows.get_by_text("Αποτελέσματα MRI", exact=False).click()
+    draft = page.locator("#doctorIcloudInboxDetails .doctor-icloud-preferences select").first
+    draft.select_option("administrative")
+    page.evaluate("window.__releaseLive()")
+    expect(rows).to_contain_text("MRI arrival")
+    expect(status).to_contain_text("Ενημέρωση")
+    expect(draft).to_have_value("administrative")
+    page.evaluate("window.__holdRecent=true")
+    page.locator('[data-icloud-view="all"]').click()
+    page.wait_for_function("typeof window.__releaseRecent === 'function'")
+    expect(status).to_contain_text("Ενημέρωση")
+    page.evaluate("window.__releaseRecent()")
+    page.wait_for_load_state("networkidle")
+    expect(status).not_to_contain_text("Έλεγχος για νέα email")
+    assert not any(m == "POST" and u.endswith("/preferences") for m, u in requests)
+
+
+def test_checked_during_recent_list_finishes_notice(category_browser):
+    page, _, url, _, requests = category_browser
+    page.goto(url + "/static/cockpit/?view=day")
+    page.wait_for_load_state("networkidle")
+    page.evaluate("window.__holdLive=true")
+    if page.viewport_size["width"] < 1020:
+        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
+    status = page.locator("#doctorIcloudInboxState")
+    rows = page.locator("#doctorIcloudInboxRows")
+    expect(status).to_contain_text("Έλεγχος για νέα email")
+    rows.get_by_text("Αποτελέσματα MRI", exact=False).click()
+    page.locator("#doctorIcloudInboxDetails").get_by_role("button", name="Ελέγχθηκε", exact=True).click()
+    expect(page.locator("#doctorIcloudReviewNotice")).to_contain_text("Ελέγχθηκε στο Cockpit")
+    expect(rows).not_to_contain_text("Αποτελέσματα MRI")
+    page.evaluate("window.__releaseLive()")
+    expect(status).to_contain_text("Επίλεξε Ανανέωση")
+    expect(status).not_to_contain_text("Έλεγχος για νέα email")
+    expect(rows).not_to_contain_text("Αποτελέσματα MRI")
+    assert sum(m == "POST" and u.endswith("/preferences") for m, u in requests) == 1
 
 
 def test_checked_worklist(category_browser, tmp_path):

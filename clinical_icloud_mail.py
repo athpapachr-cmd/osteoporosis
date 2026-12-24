@@ -388,8 +388,10 @@ def _prepare_headers(mail, validity, alias, candidates, cache):
                 continue
 
 
-def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None = None, *, unseen_only: bool = False, view: str = "clinical", override_lookup=None, project_header=None, header_cache=None):
-    last_uid = _uid_next(mail) - 1
+def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None = None, *, unseen_only: bool = False, view: str = "clinical", override_lookup=None, project_header=None, header_cache=None, recent=False):
+    last_uid = header_cache.last_uid if recent else _uid_next(mail) - 1
+    if isinstance(header_cache, _HeaderBuffer) and not recent:
+        header_cache.last_uid = last_uid
     if cursor is not None:
         match = _ITEM_RE.fullmatch(cursor)
         if not match:
@@ -409,9 +411,16 @@ def _list_items(mail, validity: str, alias: str, limit: int, cursor: str | None 
     windows = 0
     while high > 0 and windows < _MAX_WINDOWS and headers_checked < _MAX_CANDIDATES:
         low = max(1, high - _UID_WINDOW + 1)
-        found = _search_window(mail, alias, low, high)
-        if header_cache is not None:
+        if recent:
+            found = header_cache.windows.get((low, high))
+            if found is None:
+                return None  # The requested filter needs more source coverage.
+        else:
+            found = _search_window(mail, alias, low, high)
+        if header_cache is not None and not recent:
             candidates = found[:_MAX_CANDIDATES - headers_checked]
+            if isinstance(header_cache, _HeaderBuffer):
+                header_cache.windows[low, high] = tuple(candidates)
             scanned.update(candidates)
             for old in sorted(header_cache.keys() - scanned):
                 if len(scanned) + len(header_cache.keys() - scanned) <= _MAX_CANDIDATES:
@@ -643,6 +652,22 @@ def _no_store(response: Response):
     response.headers["X-Content-Type-Options"] = "nosniff"
 
 
+class _HeaderBuffer(dict):
+    """Build privately, then publish by one reference swap for concurrent readers."""
+    def __init__(self, previous, identity, validity):
+        super().__init__(previous)
+        self.identity = identity
+        self.validity = validity
+        self.windows = {}
+        self.last_uid = 0
+        self.started = time.monotonic()
+        self.captured_at = int(time.time())
+
+
+def _source_identity(settings):
+    return hashlib.sha256(json.dumps(settings).encode()).digest()
+
+
 class _InboxSync:
     """One read-only IMAP connection per router. No user response or body cache."""
     IDLE = 180
@@ -659,7 +684,7 @@ class _InboxSync:
         if self.timer:
             self.timer.cancel()
         self.mail = self.timer = self.identity = None
-        self.headers.clear()
+        self.headers = {}
         self.last_sync = 0
         self.session.close()
 
@@ -676,28 +701,42 @@ class _InboxSync:
                 self._drop()  # Provider idle disconnect: reconnect once.
             else:
                 if validity != self.validity:
-                    self.headers.clear()
+                    self.headers = {}
                 self.validity = validity
                 return
         self.mail, self.validity = self.session.enter_context(_session(*settings[:2]))
         self.identity = identity
         self.expires = time.monotonic() + self.LIFETIME
 
+    def recent(self):
+        # Never queue the first paint behind the in-flight provider read.
+        snapshot = self.headers
+        if not isinstance(snapshot, _HeaderBuffer):
+            return None
+        now = time.monotonic()
+        if now >= min(snapshot.started + 120, self.deadline) or snapshot.validity != self.validity:
+            return None
+        try:
+            settings = _settings()
+        except _StageFailure:
+            return None
+        return snapshot if snapshot.identity == _source_identity(settings) else None
+
     def run(self, operation, *, warm=False, refresh=False):
         if not self.lock.acquire(blocking=not warm):
             return {"prepared": False}
         try:
             settings = _settings()
-            identity = hashlib.sha256(json.dumps(settings).encode()).digest()
+            identity = _source_identity(settings)
             now = time.monotonic()
             if self.identity != identity or now >= self.deadline:
                 self._drop()
             if warm and self.mail is not None and now - self.last_sync < 30:
                 return {"prepared": True}
             self._connect(settings, identity)
-            if refresh:
-                self.headers.clear()
-            result = operation(self.mail, self.validity, settings[2], self.headers)
+            pending = _HeaderBuffer({} if refresh else self.headers, identity, self.validity)
+            result = operation(self.mail, self.validity, settings[2], pending)
+            self.headers = pending
             self.last_sync = time.monotonic()
             self.deadline = min(self.last_sync + self.IDLE, self.expires)
             if self.timer:
@@ -922,6 +961,26 @@ def build_icloud_mail_router(engine=None) -> APIRouter:
             **_read(lambda mail, validity, alias: listed(
                 mail, validity, alias, 4, unseen=True)),
         }
+
+    @router.get("/recent")
+    def recent_mail(response: Response,
+                    view: str = Query(default="clinical", pattern="^(clinical|all|administrative|checked)$")):
+        _no_store(response)
+        snapshot = sync.recent()
+        if snapshot is None or engine is None:
+            return {"available": False}
+        validity = snapshot.validity
+        alias = _settings()[2]
+        meta, project = preferences(validity, alias)
+        if not meta["available"]:
+            return {"available": False}
+        result = _list_items(None, validity, alias, 20, view=view, project_header=project,
+                             header_cache=snapshot, recent=True)
+        if not result or not result["items"] or result["skipped_count"] or sync.recent() is not snapshot:
+            return {"available": False}
+        return {"available": True, "captured_at": snapshot.captured_at, "triage": meta,
+                "source": "icloud_mail", "scope": "recipient_alias_inbox_only",
+                "filter": "all", "view": view, **result}
 
     @router.get("/sync")
     def prepare_mail(response: Response):

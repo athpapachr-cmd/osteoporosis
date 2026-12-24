@@ -1,3 +1,68 @@
+## Background inbox sync · #349 timing closure PASS
+
+Independent R2 delta and affected cumulative coverage PASS on 7409b7b8, no remaining findings. Update PR for hosted qualification.
+
+## Background inbox sync · #349 timing fix tested
+
+Only skip the automatic sync tick during a current foreground read. Explicit change of page and refresh remain available. 16/16 focused real Chromium tests passed against synthetic iCloud on both databases including the hosted failures, blocked live read and selection. Syntax, node UI and whitespace clean.
+
+## Background inbox sync · #349 hosted timing correction
+
+22/24 successful. Runs 51607248095 and 51607221121 observe provisional rows before the first live SEARCH or launch a second idle sync during the slower first scan. Keep the asynchronous display, explicitly await the live confirmation in the periodic-arrival test. Prevent overlapping idle scan on the same live list while it qualifies.
+
+## Background inbox sync · #349 open
+
+PR #349 head d8d9592b3febd957b845873de62ba3750c3eaeb1, tree 9ec19c0d44883fbf52317528fbf41fa6dafd9e4d, base c6fbcbf8895a803aa0da8589baefe6dd135e81d2. Only two checkpoints changed from R2 approved code.
+
+## Background inbox sync · R2 closure PASS
+
+Independent review PASS d8c64991. P2 resolved, COMPLETE_FOR_DECLARED_SCOPE. No additional findings. Authorised release after final hosted checks, verify first rows and live revalidation separately.
+
+## Background inbox sync · bounded P2 tested
+
+Close pending indicator also on changed list projection. Confirmed check retained and no duplicate write even before provider response. 12/12 focused browser cases, syntax, iCloud UI and diff checks pass. No other runtime changes.
+
+## Background inbox sync · bounded P2 correction
+
+Review of 9f99ded1 found stale checking notice after a confirmed check changes the local projection before live validation returns. Close the notice, preserve the confirmed action, guide refresh. Reproduce in delayed live test. One delta plus affected cumulative review.
+
+## Background inbox sync · immediate display implementation tested
+
+177 applicable local checks passed cumulatively. One SQLite-specific condition inapplicable to PostgreSQL. Initial run 173 passed, 4 new delay checks failed because delay hooks were in a different fixture. Moved hooks into the correct harness and 12/12 affected Chromium cases passed on mobile and desktop with both stores. All six JS suites passed. Synthetic only, includes delayed live list, delayed snapshot, selection and pending edit retention, current preference changes, scope changes, expiry and no waiting behind sync lock. Next independent R2 review.
+
+## Background inbox sync · immediate display R2 pre-code PASS
+
+4561ef5a approved. Non-blocking, epoch-checked temporary list, expiry 120 seconds. Distinguish time to usable rows and source confirmation.
+
+## Background inbox sync · bounded follow-up design
+
+Continue on codex/icloud-immediate-list-20261224 from #348 c6fbcbf8895a803aa0da8589baefe6dd135e81d2. Measured 4.2–6.4 seconds even after repeated opens. Same goal and installation authority. R2 refinement. Reuse the same 80-header RAM budget, retain the successful first search's UID windows alongside their facts, never previously rendered replies. A separate protected no-store /recent read provides a provisional list only within 120s of source capture, under identical enabled settings and last verified mailbox epoch, reprojected with current database preferences. A missing, incomplete, unqualified or expired snapshot falls through to normal live loading. Keep a single published immutable snapshot while updating. Purge on failures, epoch change or expiry.
+Start provisional and live reads on first page together. Show recent non-empty list with explicit timestamp and live check status. Manual refresh and pagination always go direct to live source. Do not treat preview as source proof. Revalidate each entry. Preserve selection, draft, check, remote invalidation and auth races, fail closed for revoked access and epoch change. Detail/actions still independently qualify. Test delayed source with real UI, scope, revision and expiry. Measure on production using read-only aggregate timing.
+
+## Background inbox sync · #348 live speed PARTIAL · bounded correction
+
+Authenticated in-app verification after one initial browser navigation failure. Day→clinical first successful opening 4243 ms then 5144, 5971, 6401 ms for 20 rows, manual refresh 5703 ms. Checked 4 in 5596 ms, clinical 20 in 5304 ms. No message opened or status changed. Still waiting for live revalidation. Continue same authorised writer for a small protected, clearly timestamped provisional first list concurrent with full revalidation.
+
+## Background inbox sync · served release verified
+
+Health 200, both entry pages and all three changed assets identical to merged code. Five protected read requests including sync denied anonymously (401). Next authenticated browser speed verification, read-only.
+
+## Background inbox sync · installed
+
+Render dep-dcmioubl550s73cdq87g live 2026-12-24T14:32:23.303302Z, commit c6fbcbf8895a803aa0da8589baefe6dd135e81d2. Verify production.
+
+## Background inbox sync · installation started
+
+Render dep-dcmioubl550s73cdq87g automatic build_in_progress on c6fbcbf8895a803aa0da8589baefe6dd135e81d2. Await live and check served release.
+
+## Background inbox sync · merged #348
+
+All 24 hosted checks passed. Squash c6fbcbf8895a803aa0da8589baefe6dd135e81d2 verified on main with identical tree 0fbe5af31c06a58b8f50dd09dd072244f7f054b4. Observe automatic installation.
+
+## Background inbox sync · PR #348 open
+
+PR #348 head 9bb8758769e69b020a0b769d3513d47ae310ef05 tree 0fbe5af31c06a58b8f50dd09dd072244f7f054b4 base f272c5289c5b6054ea636f1b676830d180672b88. Only two checkpoints changed from R2 approved code. Await hosted checks.
+
 ## Background inbox sync · R2 implementation PASS
 
 Independent R2 post-code PASS at 519c8caf438dc02ce41b6c7f71651353f53b0337 vs 1ea7cf58, COMPLETE_FOR_DECLARED_SCOPE, no material findings. Candidate ready for hosted checks. Owner authorised squash, automatic deployment and read-only production verification after passing checks. Main f272c528 and Render #346 revalidated.

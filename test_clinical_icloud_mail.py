@@ -123,6 +123,7 @@ def get(client, path):
 
 def test_background_sync_membership_order_and_scope(client, monkeypatch):
     http, fake = client
+    assert http.get("/clinical/icloud-mail/recent").status_code == 401
     assert http.get("/clinical/icloud-mail/sync").status_code == 401
     assert http.get("/clinical/icloud-mail?mode=sync").status_code == 401
     assert not fake.operations
@@ -165,9 +166,13 @@ def test_background_session_expiry_and_failure(client, monkeypatch):
     def prepare(mail, epoch, alias, headers):
         return ic._list_items(mail, epoch, alias, 20, header_cache=headers)
     assert sync.run(prepare)["items"] and sync.headers
+    with sync.lock:  # A live IMAP read must not stall the provisional read.
+        assert sync.recent() is sync.headers
+    sync.headers.started -= 120
+    assert sync.recent() is None
     sync.deadline = 0
     sync._expire()
-    assert not sync.headers and sync.mail is None
+    assert not sync.headers and sync.mail is None and sync.recent() is None
     assert sync.run(prepare)["items"]
     monkeypatch.setattr(fake, "uid", lambda *args: ("NO", []))
     with pytest.raises(ic._StageFailure):

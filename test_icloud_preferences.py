@@ -433,6 +433,29 @@ def test_projection_signed_shape_key_rotation_and_stream_limits(api, monkeypatch
     assert fake.operations==[]
 
 
+def test_recent_uses_only_qualified_snapshot_and_current_preferences(api, monkeypatch):
+    c, fake = api
+    assert c.get(BASE + "/recent").json() == {"available": False}
+    assert c.get(BASE + "/sync").json()["prepared"]
+    fake.operations.clear()
+    response = c.get(BASE + "/recent")
+    assert response.headers["Cache-Control"] == "private, no-store"
+    preview = response.json()
+    assert preview["available"] and preview["captured_at"] > 0
+    assert [item["id"] for item in preview["items"]] == ["765-4", "765-3"]
+    assert not fake.operations
+    post(c, change(category="administrative"))
+    fake.operations.clear()
+    assert [item["id"] for item in c.get(BASE + "/recent").json()["items"]] == ["765-4"]
+    assert not fake.operations
+    fake.validity = b"766"
+    del fake.rows["4"]
+    c.get(BASE + "?mode=sync").raise_for_status()
+    assert [item["id"] for item in c.get(BASE + "/recent").json()["items"]] == ["766-3"]
+    monkeypatch.setenv("ICLOUD_CLINICAL_ALIAS", "different@example.invalid")
+    assert c.get(BASE + "/recent").json() == {"available": False}
+
+
 def test_reviewed_worklist_scope_replay_projection_and_restore(api, store):
     c, fake = api
     post(c, change(item_id="765-4", category="clinical"))
@@ -452,6 +475,7 @@ def test_reviewed_worklist_scope_replay_projection_and_restore(api, store):
     for path in ("?view=clinical&limit=1", "?view=clinical&limit=1&mode=sync", "/peek"):
         assert [x["id"] for x in c.get(BASE + path).json()["items"]] == ["765-3"]
     assert [x["id"] for x in c.get(BASE + "?view=checked").json()["items"]] == ["765-4"]
+    assert [x["id"] for x in c.get(BASE + "/recent?view=checked").json()["items"]] == ["765-4"]
     assert c.get(BASE + "/items/765-4").json()["item"]["checked"]
     assert c.get(BASE + "?view=all").json()["items"][0]["checked"]
     projected = c.post(BASE + "/category-projection", json={"items": [
