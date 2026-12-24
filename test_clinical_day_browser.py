@@ -1,0 +1,176 @@
+"""Production entry and assets. Intercept every request with synthetic records."""
+import shutil
+from pathlib import Path
+from datetime import datetime, timezone
+from urllib.parse import urlsplit
+from playwright.sync_api import expect, sync_playwright
+
+BASE = "https://day.test"
+API = "/clinical/reception-calls/requests"
+DAY = "2026-12-11"
+OTHER = "2026-12-22"
+CHECK = "schedule_check_" + "b" * 64
+
+
+def slot(uid, hour, day=OTHER):
+    return dict(uid=uid, start=f"{day}T{hour}:00:00+02:00", end=f"{day}T{hour}:20:00+02:00",
+                day=day, clinic="limassol", reason="Συνθετικό ραντεβού", future=True)
+
+
+def test_day():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        try:
+            for width in (1440, 390, 320):
+                exercise(browser, width)
+        finally:
+            browser.close()
+
+
+def exercise(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 1024}, timezone_id="Asia/Nicosia")
+    page.set_default_timeout(4500)
+    page.clock.install(time=datetime(2026, 12, 11, 8, 15, tzinfo=timezone.utc))
+    errors, writes = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    state = dict(slots=2, online=True, agenda=True, handled=False, fail=True, authorized=True)
+    pair = [slot("first", "09"), slot("second", "11")]
+    calls = [dict(todo_id="req-"+str(i), name="Δοκιμή Σύνοψης", summary="Αίτημα ενημέρωσης για MRI",
+                  types=["results"], logged_at=DAY+f"T0{i}:15:00Z", phone="+357 00 000000",
+                  handled=False, urgent=False, repeat=2) for i in [6, 7]]
+    calls.append({**calls[0], "todo_id": "req-b", "name": "Δείγμα Επικοινωνίας", "types": ["documents"],
+                  "repeat": 0, "summary": "Έκδοση αναρρωτικής άδειας"})
+
+    def handle(route):
+        req = route.request
+        path = urlsplit(req.url).path
+        if not req.url.startswith(BASE):
+            return route.abort()
+        if path.startswith("/static/"):
+            file = Path(path[1:])
+            return route.fulfill(path=file / "index.html" if path.endswith("/") else file)
+        if not state["authorized"]:
+            return route.fulfill(status=401)
+        if req.method != "GET":
+            if path == "/clinical/clinic-utilities/rf/api/outcomes/search":
+                return route.fulfill(json=dict(applications=[], counts={}))
+            body = req.post_data_json
+            writes.append((path, body))
+            if path == API+"/context/handled":
+                assert body["todo_id"] == CHECK
+                state["handled"] = body["handled"]
+            elif path == API+"/handled":
+                if state["fail"] and body["todo_id"] == "req-7":
+                    return route.fulfill(status=503)
+                next(x for x in calls if x["todo_id"] == body["todo_id"])["handled"] = body["handled"]
+            else:
+                errors.append(path)
+                return route.abort()
+            return route.fulfill(json=body)
+        if path == API:
+            count = sum(not x["handled"] for x in calls[:2])
+            for row in calls[:2]:
+                row["repeat"] = count if not row["handled"] else 0
+            return route.fulfill(json=dict(source="reception_requests", requests=calls, coverage="known_reception_requests"))
+        if path == API+"/context":
+            if not state["online"]:
+                return route.fulfill(status=503)
+            schedule = dict(name="Συνθετική Κράτηση", day=OTHER, todo_id=CHECK, bookings=pair, handled=state["handled"])
+            return route.fulfill(json=dict(coverage_start=DAY, coverage_end="2027-01-10", fetched_at=DAY+"T08:15:00Z",
+                                           checks=[schedule] if state["slots"] == 2 else [], matches={}, possible_groups=[]))
+        if path == "/clinical/calendar/agenda":
+            other = "2026-12-21" in req.url
+            if other and not state["agenda"]:
+                return route.fulfill(status=503)
+            items = pair[:state["slots"]] if other else [slot(str(n), n, DAY) for n in range(11, 16)]
+            return route.fulfill(json=[dict(appointment_id="cal.com:"+s["uid"], start_at=s["start"], end_at=s["end"],
+                                            patient_display_name="Συνθετικός Ασθενής", reason="Επανέλεγχος", clinic="limassol")
+                                       for s in items])
+        return route.fulfill(json=dict(authenticated=True, staff_role="clinician", applications=[], cases=[],
+                                       has_more=False, items=[], appointments=[], total=0, upcoming=[]))
+
+    page.route("**/*", handle)
+    page.goto(BASE+"/static/cockpit/?view=day")
+    root = page.locator("#doctorAttentionList")
+    dialog = page.locator(".cd-dialog")
+    expect(root).to_contain_text("Δύο κρατήσεις")
+    expect(root).to_contain_text("Επαναλαμβανόμενο")
+    expect(page.locator(".hg-row.next")).to_contain_text("Προετοιμασία")
+    assert not errors and not writes
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    out = Path("cockpit-v4-browser-evidence")
+    out.mkdir(exist_ok=True)
+    page.screenshot(path=out / f"day-{width}.png", full_page=True)
+    page.get_by_title("Απόκρυψη οθόνης").click()
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(page.locator(".ce-shield")).to_be_visible()
+    page.get_by_text("Εμφάνιση οθόνης", exact=True).click()
+    if width != 1440:
+        page.locator("#ceGlobalShortcuts").click()
+        expect(page.get_by_text("Ασθενείς", exact=True).filter(visible=True).first).to_be_visible()
+        page.close()
+        return
+    root.locator("select").select_option(label="Έγγραφα")
+    expect(root).to_contain_text("Έκδοση αναρρωτικής")
+    root.get_by_text("Έλεγχος ωρών").click()
+    dialog.get_by_text("Ισχύουν όλες οι κρατήσεις").click()
+    expect(root).not_to_contain_text("Δύο κρατήσεις")
+    assert writes == [(API+"/context/handled", {"todo_id": CHECK, "handled": True})]
+    assert not any(c["handled"] for c in calls)
+    root.locator("select").select_option("")
+    root.get_by_text("Ολοκληρωμένα", exact=False).first.click()
+    root.get_by_text("Επιβεβαιωμένες κρατήσεις").click()
+    dialog.get_by_text("Επαναφορά ελέγχου").click()
+    expect(root).to_contain_text("Δύο κρατήσεις")
+    state.update(online=False, slots=1)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Δεν επιβεβαιώθηκαν")
+    expect(root).to_contain_text("Δύο κρατήσεις")
+    state.update(online=True, agenda=False)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Αλλαγή κρατήσεων")
+    state.update(agenda=True, slots=0)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Δεν βρέθηκε καμία")
+    state.update(slots=1)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Απομένει μία")
+    expect(page.locator(".cd-feedback").last).to_contain_text("Απομένει μία")
+    state.update(slots=0)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Δεν βρέθηκε καμία")
+    expect(page.locator("#visitWorkspaceHome")).not_to_contain_text("Απομένει μία")
+    state.update(slots=1)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Απομένει μία")
+    state.update(online=False)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Χρειάζεται επανέλεγχος")
+    expect(page.locator("#visitWorkspaceHome")).not_to_contain_text("Απομένει μία")
+    state.update(online=True)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(root).to_contain_text("Απομένει μία")
+    assert len(writes) == 2
+    root.get_by_text("Διαχείριση κλήσεων").click()
+    for box in dialog.get_by_role("checkbox").all():
+        box.check()
+    dialog.get_by_text("Καταχώριση απάντησης").click()
+    expect(page.locator(".cd-feedback").first).to_contain_text("1 από 2")
+    expect(root).to_contain_text("Αναμένεται ακόμη απάντηση")
+    assert calls[0]["handled"] and not calls[1]["handled"]
+    root.get_by_text("Διαχείριση κλήσεων").click()
+    dialog.get_by_text("Δεν απάντησε", exact=False).click()
+    dialog.locator("input").fill("10:16")
+    dialog.get_by_text("Ορισμός επανάκλησης").click()
+    expect(root).to_contain_text("10:16")
+    assert page.evaluate("Object.keys(localStorage).some(k=>/^ce\\.retry\\.v1\\.[a-f0-9]{64}$/.test(k))")
+    page.clock.fast_forward(65000)
+    expect(root).to_contain_text("Ώρα επανάκλησης")
+    assert len(writes) == 4
+    root.get_by_text("Διαχείριση κλήσεων").click()
+    state["authorized"] = False
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(dialog).not_to_be_visible()
+    expect(root).not_to_contain_text("Σύνοψης")
+    assert not errors, errors
+    page.close()

@@ -25,6 +25,109 @@
     return node;
   };
 
+const paths = {
+  home:'M3 10 12 3l9 7v10H15v-7H9v7H3z',
+  inbox:'M3 13 6 4h12l3 9v7H3z M3 13h5l1.5 3h5l1.5-3h5',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Z M7 3v4m10-4v4M3 10h18',
+  calendarCheck:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Z M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4',
+  reset:'M3 4v6h6 M3.5 10a9 9 0 1 1 1.8 8',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  sort:'M8 5h13M8 10h10M8 15h7M3 4v16m-2.5-3L3 20l3-3',
+  down:'m6 9 6 6 6-6', up:'m6 15 6-6 6 6', right:'m9 6 6 6-6 6', back:'M20 12H4m6-6-6 6 6 6',
+  flag:'M5 21V4m0 1q3-3 8-1t7-1v11q-3 2-7 0t-8 1',
+  folder:'M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10q0 2-2 2H5q-2 0-2-2ZM3 10h18',
+  phone:'M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1Q5 18 3 6q-.5-3 1-3Z',
+  close:'m6 6 12 12M18 6 6 18', check:'m4 12 5 5L20 6',
+  arrow:'M4 12h16m-6-6 6 6-6 6', compare:'M4 7h16l-4-4m4 14H4l4 4',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.25',
+  note:'M6 3h8l5 5v13H5V3ZM14 3v6h5M9 13h6m-6 4h6',
+  time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2'
+};
+
+
+Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left:"m15 6-6 6 6 6",eye:"M3 3l18 18M9 5Q17 3 22 12l-3 4 M15 19Q7 21 2 12l3-4M9 9a4 4 0 0 0 6 6",mail:"M3 5h18v14H3ZM3 6l9 7 9-7",users:"M3 21v-3q0-4 4-4h5q4 0 4 4v3M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7m1 3q4 0 4 6",tasks:"M3 4h13M3 4v17h17V11m-12 0 4 4L22 4",pin:"M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",more:"M5 12h.2M12 12h.2M19 12h.2",book:"M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",star:"M3 12h4l3-9 4 18 3-9h4",lock:"M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3M12 14v3"});
+
+  function icon(key) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    const path = document.createElementNS(svg.namespaceURI,"path");
+    svg.setAttribute("viewBox","0 0 24 24");
+    svg.setAttribute("aria-hidden","true");
+    svg.classList.add("ce-icon");
+    path.setAttribute("d",paths[key]);
+    svg.append(path);
+    return svg;
+  }
+  window.CockpitIcon = icon;
+  const destinations = [
+    ["Ημέρα μου","home",ROOT+"?view=day"],
+    ["Πρόγραμμα","calendar","/static/clinical-calendar/"],
+    ["Ασθενείς","users",ROOT+"?view=patients"],
+    ["Αιτήματα","inbox",ROOT+"patient-requests/"],
+    ["Εισερχόμενα","mail",ROOT+"#icloud-mail"],
+    ["Υποχρεώσεις","tasks",ROOT+"?view=obligations"]
+  ];
+  function buildBar(nav, actions, home, setHome, menu, panel, access) {
+    nav.classList.add("ce-bar");
+    home.classList.add("ce-logo");
+    home.replaceChildren(icon("star"),element("strong","","Clinical Cockpit"));
+    actions.prepend(home);
+    const links=element("div","ce-links");
+    const sections=destinations.map(([title,key,href],i)=>{
+      const a=element("a","ce-global-button");
+      a.href=href;
+      a.append(icon(key),document.createTextNode(title));
+      links.append(a);
+      if (i===2 || i===5) {
+        const mobile=a.cloneNode(true);
+        mobile.className="ce-global-shortcut ce-compact";
+        panel.append(mobile);
+      }
+      return a;
+    });
+    const highlight=()=>{
+      const active=location.pathname.includes("/patient-requests/")?3:
+        location.pathname.startsWith("/static/clinical-calendar/")?1:
+        !document.getElementById("doctorMainView")?-1:
+        !document.getElementById("doctorObligationsView")?.hidden?5:
+        !document.getElementById("doctorIcloudInboxView")?.hidden?4:
+        document.getElementById("doctorMainView").hidden?-1:
+        document.getElementById("visitWorkspaceHome").hidden || location.search==="?view=patients"?2:0;
+      sections.forEach((a,i)=>i===active?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+    };
+    highlight();
+    window.addEventListener("cockpit:view-changed",highlight);
+    const main=document.querySelector("main.shell");
+    if(main) new MutationObserver(highlight).observe(main,{attributes:true,attributeFilter:["hidden"],subtree:true});
+    menu.replaceChildren(element("span","ce-wide","Περισσότερα"),icon("menu"));
+    menu.setAttribute("aria-label","Περισσότερες λειτουργίες");
+    panel.append(setHome);
+    if (document.getElementById("doctorMainView")) {
+      for(const [text,id] of [["Κλήσεις Γραμματείας","doctorCallsButton"],["Εργασίες Notion","doctorNotionButton"],["Γρήγορες ενέργειες · ⌘ K","doctorActionsButton"],["Σύνοψη ημέρας","doctorDateButton"],["Πρόσφατες υποχρεώσεις","doctorTasksButton"],["Μη αναγνωσμένα μηνύματα","doctorInboxButton"]]){
+        if(!document.getElementById(id))continue;
+        const b=element("button","ce-global-shortcut",text);
+        b.onclick=()=>{menu.click();document.getElementById(id)?.click();};
+        panel.append(b);
+      }
+    }
+    access.replaceChildren(icon("lock"));
+    access.setAttribute("aria-label","Πρόσβαση");
+    const mask=element("button","ce-global-button");
+    mask.type="button";mask.append(icon("eye"));
+    mask.title="Απόκρυψη οθόνης";mask.setAttribute("aria-label",mask.title);
+    const shield=element("dialog","ce-shield");
+    const reveal=element("button","ce-global-button","Εμφάνιση οθόνης");
+    shield.append(reveal);
+    mask.onclick=()=>{document.body.append(shield);shield.showModal();};
+    shield.onclose=()=>shield.remove();
+    reveal.onclick=()=>shield.close();
+    menu.before(links);
+    access.before(mask);
+    nav.addEventListener("click",event=>{
+      if(event.target.closest("a") && window.CockpitStoredChart?.canLeave?.()===false) event.preventDefault();
+    });
+    const tools=document.querySelector(".pr-page .tools");
+    if(tools && document.getElementById("refresh"))tools.append(document.getElementById("refresh"));
+  }
   function boot() {
     if (document.getElementById("ceGlobalNav")) return;
     const nav = element("nav", "ce-global-nav");
@@ -100,6 +203,9 @@
     nav.append(actions);
     document.body.insertBefore(nav, document.body.firstChild);
 
+    if(document.createElementNS && window.CockpitSynthetic!==true &&
+       (!document.getElementById("doctorMainView") || document.querySelector('script[src*="clinical-day.js"]')))
+      buildBar(nav,actions,home,setHome,actionsButton,shortcutPanel,keyButton);
     const syncStartPage = () => {
       if (!startPage) { setHome.hidden = true; home.href = ROOT; return; }
       home.href = startPage.href();

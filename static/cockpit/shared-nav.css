@@ -25,3 +25,22 @@
 .ce-global-status[data-kind="success"]{color:#15725a}
 @media(max-width:620px){.ce-global-nav{min-height:40px;padding:3px 8px}.ce-global-actions{gap:1px}.ce-global-button{font-size:11px;padding:5px 7px}.ce-global-glyph{font-size:15px}.ce-set-home{max-width:116px;white-space:normal;text-align:center}}
 @media print{.ce-global-nav{display:none!important}}
+
+.ce-icon{display:inline-block;width:18px;height:18px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;vertical-align:middle}
+.ce-bar{background:white;justify-content:center;padding:0 3.5%;z-index:3000}
+.ce-bar .ce-global-actions{width:100%;max-width:1536px;min-height:70px;gap:7px}
+.ce-bar .ce-global-button{font-size:14px;letter-spacing:-.02em;padding:9px 7px;min-width:0}
+.ce-bar .ce-logo{margin-right:5px;font-size:19px;color:#142f38;letter-spacing:-.04em;padding-left:0;gap:10px}
+.ce-logo svg{background:#086760;color:white;width:36px;height:36px;padding:5px;border-radius:11px}
+.ce-links{display:flex;align-self:stretch;gap:4px}
+.ce-links a[aria-current]{color:#05665e;border-bottom:3px solid #05665e;border-radius:0;padding-top:11px}
+.ce-bar #ceGlobalShortcuts{margin-right:auto}
+.ce-bar #ceGlobalKey{background:#20464c;color:white;border-radius:50%}
+.ce-bar button.ce-global-shortcut{width:100%;border:0;background:#f4f8f8;font:inherit;font-weight:600;margin:2px 0;cursor:pointer}
+.ce-bar .ce-compact{display:none}
+.ce-shield{border:0;border-radius:12px;padding:12px}
+.ce-shield::backdrop{background:#153940}
+.ce-bar ~ header.top:has(+ .pr-page){display:none}
+@media(max-width:1250px){.ce-links svg,.ce-wide{display:none}.ce-bar{padding:0 2%}.ce-bar .ce-global-button{font-size:13px}}
+@media(max-width:1020px){.ce-bar .ce-compact{display:flex}.ce-links{display:none}.ce-bar #ceGlobalShortcuts{margin-right:0}.ce-bar .ce-logo{font-size:17px;margin-right:auto}.ce-bar .ce-global-actions{min-height:57px;gap:2px}}
+@media(max-width:360px){.ce-bar .ce-logo{font-size:14px;gap:4px}.ce-bar .ce-logo svg{width:27px;height:27px}.ce-bar .ce-global-button{padding:6px 4px}}
