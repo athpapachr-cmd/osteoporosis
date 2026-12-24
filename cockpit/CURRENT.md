@@ -1,3 +1,7 @@
+## 24 December 2026 · Approved patient workbench under integration
+
+[Scope](PATIENTS_V2.md) based on 7b93dd5. Independent pre-code R2 PASS. Validate local day, unique UID and clinician chart reference, actor and ownership under lock, exact replay, revision and async isolation. Local synthetic coverage passed (84 affected regressions and 3 registry/ownership/desktop and mobile scenarios, mocked AI and schedule). Independent exact-code and hosted checks precede installation.
+
 ## 24 December 2026 · Clinical day and common navigation installed
 
 Owner branch `codex/clinical-day-v2-20261212`, base `6d49a843efe074eadeb1349ea8e0eb0e4b213f3d`. The clinician approved the second prototype, protected production integration, automatic rechecks and installation after final checks. R2 independent design review passed against the existing calendar agenda, Reception queue, contextual checks and separate completion receipts. No new schema, authentication, provider write or clinical lifecycle. Existing Pending, visit brief, RF, surgery, report, mail and standalone request owners stay in place.

@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - "main.py"
+      - "clinical_patients_v2.py"
+      - "test_patients_v2.py"
+      - "clinical_data.py"
+      - "clinical_visit_brief.py"
       - "clinical_notion_tasks.py"
       - "clinical_icloud_mail.py"
       - "clinical_icloud_triage_rules.py"
@@ -32,6 +36,10 @@ on:
   pull_request:
     paths:
       - "main.py"
+      - "clinical_patients_v2.py"
+      - "test_patients_v2.py"
+      - "clinical_data.py"
+      - "clinical_visit_brief.py"
       - "clinical_notion_tasks.py"
       - "clinical_icloud_mail.py"
       - "clinical_icloud_triage_rules.py"
@@ -76,6 +84,7 @@ jobs:
       - name: Browser JavaScript syntax
         run: |
           node --check static/cockpit/app.js
+          node --check static/cockpit/patients-v2.js
           node --check static/cockpit/clinical-workspace.js
           node --check static/cockpit/obligations-view.js
           node --check static/cockpit/doctor-shell.js
@@ -105,6 +114,7 @@ jobs:
       - name: Chromium desktop and half-width user-experience smoke
         run: |
           python test_cockpit_doctor_browser.py
+          pytest -q test_patients_v2.py
           pytest -q test_cockpit_home_agenda_browser.py test_cockpit_patient_requests_browser.py test_clinical_day_browser.py
       - name: Publish synthetic visual smoke screenshots
         if: always()

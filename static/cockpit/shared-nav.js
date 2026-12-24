@@ -102,12 +102,18 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     menu.setAttribute("aria-label","Περισσότερες λειτουργίες");
     panel.append(setHome);
     if (document.getElementById("doctorMainView")) {
-      for(const [text,id] of [["Κλήσεις Γραμματείας","doctorCallsButton"],["Εργασίες Notion","doctorNotionButton"],["Γρήγορες ενέργειες · ⌘ K","doctorActionsButton"],["Σύνοψη ημέρας","doctorDateButton"],["Πρόσφατες υποχρεώσεις","doctorTasksButton"],["Μη αναγνωσμένα μηνύματα","doctorInboxButton"]]){
-        if(!document.getElementById(id))continue;
-        const b=element("button","ce-global-shortcut",text);
-        b.onclick=()=>{menu.click();document.getElementById(id)?.click();};
-        panel.append(b);
+      for(const [label,key,view] of [["Κλήσεις Γραμματείας","phone","calls"],["Οι εργασίες μου · Notion","tasks","notion"]]){
+        const a=element("a","ce-global-button pv-direct");
+        a.href=ROOT+"?view="+view;
+        a.title=label;a.setAttribute("aria-label",label);a.append(icon(key));
+        access.before(a);
+        const item=element("a","ce-global-shortcut",label);item.href=a.href;panel.append(item);
       }
+      const create=element("button","ce-global-button pv-new");
+      create.type="button";create.append(icon("plus"),element("span","ce-wide","Ενέργειες"));
+      create.setAttribute("aria-label","Γρήγορες ενέργειες");
+      create.onclick=()=>document.getElementById("doctorActionsButton")?.click();
+      access.before(create);
     }
     access.replaceChildren(icon("lock"));
     access.setAttribute("aria-label","Πρόσβαση");

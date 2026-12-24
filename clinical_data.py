@@ -811,6 +811,7 @@ def _pending_record(row: ClinicalPendingORM) -> ClinicalPendingRecord:
 
 
 def build_clinical_router(engine: Engine) -> APIRouter:
+    from clinical_patients_v2 import attach_patients
     ClinicalBase.metadata.create_all(bind=engine)
 
     router = APIRouter(prefix="/clinical", tags=["clinical-data"])
@@ -1501,6 +1502,7 @@ def build_clinical_router(engine: Engine) -> APIRouter:
                 for row in rows
             ]
 
+    attach_patients(router, engine, protected)
     from clinical_capture_cp1 import attach_cp1
     attach_cp1(router, engine, protected, visit_capture_context, ensure_patient)
     from clinical_visit_audio import attach_visit_audio

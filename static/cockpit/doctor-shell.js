@@ -1039,6 +1039,17 @@
     {name:"Εκπαίδευση",hint:"Clinical Learning",href:"/static/clinical-learning/"}
   ];
   function commands() {
+    if(window.CockpitPatients){
+      const inChart=!$("visitWorkspacePatient").hidden&&!!document.querySelector(".pv-ready");
+      const quick=(title,fn)=>content.append(action(title,"",()=>{close();if(window.CockpitStoredChart.canLeave())fn();}));
+      quick("Νέα επίσκεψη",()=>inChart?window.CockpitStoredChart.beginVisit():window.CockpitPatientEntry.open({capture:true}));
+      if(inChart){
+        quick("Εργασίες φακέλου",()=>window.CockpitPatients.quick("todo"));
+        quick("Καταγραφή κλήσης",()=>window.CockpitPatients.quick("com"));
+      }
+      quick("Νέος ασθενής",()=>window.CockpitPatientEntry.open({name:""}));
+      quick("Οι εργασίες μου · Notion",()=>location.assign("/static/cockpit/?view=notion"));
+    }
     const input=document.createElement("input");input.type="search";input.id="doctorCommandSearch";
     input.className="doctor-command-search";input.placeholder="Βρες ενέργεια…";
     input.autocomplete="off";input.setAttribute("aria-label","Αναζήτηση ενεργειών");

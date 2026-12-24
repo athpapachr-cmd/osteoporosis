@@ -181,8 +181,8 @@
   // Shared *non-authoritative* suggestion helper for chart and Obligations UI.
   window.CockpitObligationDateSuggestion=dateSuggestion;
   function pendingControls(disabled){for(const b of chart.querySelectorAll('.pending-checkpoint-actions button,.pending-checkpoint-actions select,.pending-stage button,.pending-open,.pending-metadata-editor input,.pending-metadata-editor select,.pending-metadata-editor button'))b.disabled=disabled;}
-  function resetDraft(){heidiRequest?.abort();heidiRequest=null;heidiFocusStatus=null;captureIdentity.hidden=true;captureIdentity.replaceChildren();saveAttempt=null;for(const c of composer.querySelectorAll('button,input,textarea,select'))c.disabled=false;clearTimeout(directTimer);captureMode='direct';directCollapse=false;discardAudio();amendment=null;pendingBindings=new Map();composerTitle.textContent='Νέα επίσκεψη';amendmentNote.hidden=true;saveButton.textContent='Αποθήκευση επίσκεψης και υποχρεώσεων';closeComposer.disabled=false;chart.hidden=false;promptStatus.textContent='';readyPromptStatus.textContent='';pendingControls(false);draftGeneration++;contextId=null;candidate=null;source='';busy=false;input.value='';inputLabel.hidden=false;extractButton.hidden=false;review.replaceChildren();review.hidden=false;previews.replaceChildren();feedback.textContent='';saveButton.hidden=true;extractButton.disabled=false;input.disabled=false;visitDate.disabled=false;audioPanel.hidden=false;audioReview.hidden=true;audioFocused.replaceChildren();audioFocused.hidden=false;audioDraft=false;audioReviewUnits=[];audioSuggestions=[];audioSuggestionDraft='';audioConsiderations=[];audioConsiderationsStatus='complete';audioPreviewed=null;audioContextExpiresAt='';audioReady=false;audioStart.disabled=true;audioStop.disabled=true;informed.checked=false;audioStatus.textContent='Έλεγχος διαθεσιμότητας…';updateCaptureMode();}
-  function reset(){for(const dialog of chart.querySelectorAll('dialog[open]'))dialog.close();pendingBusy=false;chartPending=[];chartScroll=0;chartReturnPoint=null;journeyObserver?.disconnect();journeyObserver=null;generation++;patientId=null;chart.replaceChildren();resetDraft();composer.hidden=true;}
+  function resetDraft(){$("pvReminders")?.remove();heidiRequest?.abort();heidiRequest=null;heidiFocusStatus=null;captureIdentity.hidden=true;captureIdentity.replaceChildren();saveAttempt=null;for(const c of composer.querySelectorAll('button,input,textarea,select'))c.disabled=false;clearTimeout(directTimer);captureMode='direct';directCollapse=false;discardAudio();amendment=null;pendingBindings=new Map();composerTitle.textContent='Νέα επίσκεψη';amendmentNote.hidden=true;saveButton.textContent='Αποθήκευση επίσκεψης και υποχρεώσεων';closeComposer.disabled=false;chart.hidden=false;promptStatus.textContent='';readyPromptStatus.textContent='';pendingControls(false);draftGeneration++;contextId=null;candidate=null;source='';busy=false;input.value='';inputLabel.hidden=false;extractButton.hidden=false;review.replaceChildren();review.hidden=false;previews.replaceChildren();feedback.textContent='';saveButton.hidden=true;extractButton.disabled=false;input.disabled=false;visitDate.disabled=false;audioPanel.hidden=false;audioReview.hidden=true;audioFocused.replaceChildren();audioFocused.hidden=false;audioDraft=false;audioReviewUnits=[];audioSuggestions=[];audioSuggestionDraft='';audioConsiderations=[];audioConsiderationsStatus='complete';audioPreviewed=null;audioContextExpiresAt='';audioReady=false;audioStart.disabled=true;audioStop.disabled=true;informed.checked=false;audioStatus.textContent='Έλεγχος διαθεσιμότητας…';updateCaptureMode();}
+  function reset(){window.CockpitPatients?.clear();for(const dialog of chart.querySelectorAll('dialog[open]'))dialog.close();pendingBusy=false;chartPending=[];chartScroll=0;chartReturnPoint=null;journeyObserver?.disconnect();journeyObserver=null;generation++;patientId=null;chart.replaceChildren();resetDraft();composer.hidden=true;}
   function factList(parent,items){const list=el(parent,'ul');for(const item of items)el(list,'li',typeof item==='string'?item:item.text);}
   function facts(parent,title,items){if(!items?.length)return;el(parent,'h4',title);factList(parent,items);}
   function compactFacts(parent,title,items,limit,edit,key,foldLong=true){
@@ -762,7 +762,7 @@
     reader.hidden=true;overview.hidden=false;chartReturnPoint?.focus({preventScroll:true});
     window.scrollTo({top:chartScroll,behavior:'auto'});
   }
-  function canLeave(){if(!composer.hidden){feedback.textContent='Κλείσε ή αποθήκευσε την τρέχουσα καταγραφή πριν αλλάξεις ασθενή.';composer.scrollIntoView({behavior:'smooth'});return false;}return true;}
+  function canLeave(){if(window.CockpitPatients?.busy())return false;if(!composer.hidden){feedback.textContent='Κλείσε ή αποθήκευσε την τρέχουσα καταγραφή πριν αλλάξεις ασθενή.';composer.scrollIntoView({behavior:'smooth'});return false;}return true;}
   function releaseAudioBlob(){audioBlob=null;}
   function clearAudioRecovery(){releaseAudioBlob();audioTranscript='';audioRecoveryBinding='';audioProcessingFailure=null;audioTranscriptText.textContent='';audioRescue.hidden=true;audioTranscriptPanel.hidden=true;audioProcessedUnavailable.hidden=true;audioSummary.hidden=true;audioSummaryText.textContent='';audioFocused.hidden=true;audioView='closed';audioTranscriptTab.setAttribute('aria-pressed','false');audioProcessedTab.setAttribute('aria-pressed','false');}
   function updateAudioRescue(){
@@ -812,7 +812,7 @@
       audioStart.disabled=!audioReady||!informed.checked;
     }catch(e){if(ticket===generation&&draftTicket===draftGeneration)audioStatus.textContent=e.message;}
   }
-  function beginVisit(){if(!patientId||pendingBusy)return;resetDraft();composer.hidden=false;pendingControls(true);visitDate.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Nicosia',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());input.focus();composer.scrollIntoView({behavior:'smooth'});}
+  function beginVisit(){if(!patientId||pendingBusy||!canLeave())return;resetDraft();composer.hidden=false;window.CockpitPatients?.remind(patientId);pendingControls(true);visitDate.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Nicosia',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());input.focus();composer.scrollIntoView({behavior:'smooth'});}
   async function startAudio(){
     if(!audioReady||!informed.checked||!patientId||composer.hidden||amendment||audioRecorder||busy||candidate||audioBlob||audioTranscript||!visitDate.value)return;
     draftGeneration++;contextId=null;source='';input.value='';review.replaceChildren();previews.replaceChildren();saveButton.hidden=true;
@@ -917,7 +917,7 @@
     for(const name of ['visitIdentityStatus','visitIdentityNote','visitBookingConfirmation','visitChoosePatient','visitDiaComposer','visitDiaPreview'])$(name).hidden=true;
     document.querySelector('.clinical-visit-actions').hidden=true;
     try{const data=await request('/patient/'+encodeURIComponent(id)+'/chart');if(ticket!==generation)return;
-      patientId=id;chartPending=data.pending;chart.replaceChildren();$('visitSelectedName').textContent=data.demographics.full_name||data.demographics.name||'Κλινικός φάκελος';
+      if(data.patient_id!==id)throw Error('Δεν επιβεβαιώθηκε ο φάκελος.');patientId=id;chartPending=data.pending;chart.replaceChildren();$('visitSelectedName').textContent=data.demographics.full_name||data.demographics.name||'Κλινικός φάκελος';
       $('visitSelectedReason').textContent=data.demographics.dob?'Γέννηση: '+date(data.demographics.dob):'';
       $('visitSelectedSource').textContent=data.demographics.synthetic_scenario?'ΔΟΚΙΜΑΣΤΙΚΗ ΚΑΡΤΕΛΑ':'ΚΑΡΤΕΛΑ ΑΣΘΕΝΟΥΣ';
       const chartOverview=el(chart,'div','','patient-chart-overview');
@@ -1023,6 +1023,11 @@
         if(openOrigin.length){el(body,'h4','Ενεργές υποχρεώσεις');renderPending(el(body,'div'),id,openOrigin);}
         const historical=origin.filter(p=>!['open','awaiting_patient','awaiting_result'].includes(p.status));
         if(historical.length){const history=el(body,'details','','completed-obligations');el(history,'summary','Ιστορικό υποχρεώσεων · '+historical.length);renderPending(el(history,'div'),id,historical);}
+      }
+      if(!data.demographics.synthetic_scenario && id!=='cockpit-cp1-test'){
+        window.CockpitPatients?.mount(data,{overview:chartOverview,visit:x=>showVisit(id,x.encounter_id),
+          pending:item=>showPending(id,item),heidi:isHeidiVisit,grounded:heidiAdviceGrounded,
+          available:()=>ticket===generation&&patientId===id&&composer.hidden&&!pendingBusy});
       }
       const url=new URL(location.href);url.searchParams.set('chart',id);history.replaceState(null,'',url);return id;
     }catch(e){if(ticket===generation){chart.replaceChildren();el(chart,'p',e.message);}}

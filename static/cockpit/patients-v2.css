@@ -1,0 +1,84 @@
+/* Registry and signed-chart companion */
+#visitWorkspaceHome:has(#patientRegistry)>:not(#patientRegistry),
+.clinical-home-layout:has(#patientRegistry) #visitSidebar,
+.clinical-home-layout:has(.pv-ready) #visitSidebar{display:none!important}
+.clinical-home-layout:has(.pv-ready),.clinical-home-layout:has(#patientRegistry){display:block}
+#clinicalWorkspace:has(.pv-ready),#visitWorkspacePatient:has(.pv-ready){max-width:none;width:100%;padding-inline:0}
+.patient-chart-overview.pv-ready>[hidden],.pv [hidden]{display:none!important}
+.pv-ready .patient-chart-heading h2{display:none}
+.pv-ready .patient-chart-heading{justify-content:flex-end}
+.clinical-active-visit:has(.pv-ready) #visitSelectedName,.pv h1{font:600 clamp(28px,3vw,42px)/1.16 Georgia,serif;color:#172e36;letter-spacing:-.03em;margin:0}
+.pv,.pv *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.pv{font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18323a;--edge:#d8e5e5;--green:#09675d}
+.pv button,.pv select,.pv input,.pv textarea,.pv summary{font-family:inherit;font-size:15px;cursor:pointer}
+.pv button,.pv select,.pv input,.pv textarea,.pv a.pv-btn{background:white;border:1px solid #c8dcd9;border-radius:10px;padding:9px 13px;color:#21434b;line-height:1.36;white-space:normal;height:auto;max-width:100%}
+.pv textarea,.pv input{cursor:text;font-size:16px}
+.pv textarea{min-height:110px;width:100%;resize:vertical}
+.pv button{font-weight:600}
+.pv button:hover,.pv summary:hover,.pv .pv-values[aria-pressed=true]{background:#e8f4f1;color:#075751}
+.pv :focus-visible{outline:3px solid #55aba3;outline-offset:2px}
+.pv button:disabled{opacity:.6;cursor:progress}
+.pv button.pv-primary{background:var(--green);color:white;border-color:var(--green)}
+.pv .pv-link,.pv .pv-name,.pv .pv-tab,.pv .pv-stop,.pv .pv-values{background:transparent;color:var(--green);border:none;text-align:left;padding:6px 0}
+.pv-reg,.pv-stack,.pv-form,.pv-form label{display:grid;gap:18px}
+.pv-form label{gap:6px}
+.pv h3{margin:0 0 15px;font-size:19px;color:#19313b;line-height:1.3}
+.pv-reg input[type=search]{width:min(380px,100%);height:46px}
+.pv-between,.pv-inline,.pv-ident,.pv-tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pv-between{justify-content:space-between}
+.pv-ident{flex-wrap:nowrap;gap:14px}
+.pv .pv-name{color:#172e36;font-size:17px}
+.pv-avatar{background:#e2f1ee;color:#165952;border-radius:50%;width:44px;height:44px;font-size:14px;display:grid;place-items:center;flex:none}
+.pv-row,.pv-values{display:grid;grid-template-columns:1.05fr 1.1fr 1.2fr .8fr;gap:18px;align-items:center;border-top:1px solid var(--edge);padding:15px 20px}
+.pv-hint{display:block;color:#546a75;font-size:14px;font-weight:400;line-height:1.5;margin:3px 0}
+.pv-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start}
+.pv-card,.pv-modal{background:#fff;border:1px solid var(--edge);border-radius:16px;padding:21px;box-shadow:0 2px 6px #19313b04}
+.pv-card>*+*{margin-top:12px}
+.pv-list{padding:0}
+.pv .pv-list>.pv-between,.pv-list>div>.pv-hint,.pv-list>div>.pv-between,.pv-empty{padding:14px 20px}
+.pv-list>div>.pv-hint{padding-top:0}
+.pv-list>*+*{margin-top:0}
+.pv .pv-pill{background:#edf3f3;border:0;border-radius:30px;padding:9px 12px;font-size:14px}
+.pv .pv-pill[aria-pressed=true]{background:#155955;color:white}
+.pv-label{background:#f6faf9;color:#506874;font-size:13px;font-weight:600}
+.pv-hot{background:#fffbfa;border-left:4px solid #c64a38}
+.pv-hot .pv-link:first-child,.pv-hot>.pv-link{color:#ae3427}
+.pv-warn,.pv-unlinked{border-radius:10px;padding:9px 12px;background:#fff3dd;color:#824914}
+.pv-unlinked[open]{width:100%}
+.pv-unlinked .pv-between{padding:8px 0}
+.pv-tabs{gap:6px 22px;border-bottom:1px solid var(--edge);margin:10px 0 20px}
+.pv .pv-tab{border-radius:0;color:#526b74;font-size:16px;padding:10px 0;border-bottom:3px solid transparent}
+.pv .pv-tab[aria-pressed=true]{border-bottom-color:var(--green);color:var(--green)}
+.pv-note{background:#edf7f4;padding:15px 18px;border:1px solid #cde5df;border-radius:11px;color:#144f4b;margin:12px 0}
+.pv-pair,.pv-line{display:grid;gap:9px;border-top:1px solid var(--edge);padding:14px 0;white-space:pre-line}
+.pv-pair{grid-template-columns:minmax(115px,30%) 1fr}
+.pv-pair>strong{font-size:14px;color:#526874}
+.pv-line>strong{font-size:17px}
+.pv-status:not(:empty){padding:12px;background:#fdf4e3;margin:10px 0}
+.pv-modal{width:min(94vw,540px);margin:auto;max-height:90dvh;overflow:auto}
+.pv-modal::backdrop{background:#1b384757}
+.pv-rail{display:flex;position:relative;overflow-x:auto;padding:4px}
+.pv .pv-stop{display:grid;align-content:start;flex:1 0 min(300px,89%);gap:10px;padding:14px}
+.pv .pv-stop[aria-pressed=true]{background:#e7f5f1}
+.pv-stop i{border-top:2px solid #87bcb7;position:relative;margin:5px -14px}
+.pv-stop i:before{content:"";position:absolute;top:-8px;left:13px;width:12px;height:12px;border:2px solid #47948e;background:white;border-radius:50%}
+.pv-stop[aria-pressed=true] i:before{background:#006c61}
+.pv .pv-values{width:100%;grid-template-columns:1.35fr 1fr 1fr .75fr;gap:8px;padding:14px 8px;border-top:1px solid var(--edge);border-radius:0}
+.pv .pv-values[aria-pressed=true]{box-shadow:inset 4px 0 #087568}
+.pv-scroll{overflow:auto}
+.pv-scroll svg{display:block;width:100%;height:auto;fill:#19333b;stroke:none;text-anchor:middle;font-size:13px}
+.pv .pv-scroll svg path,.pv .pv-scroll svg polyline{fill:none}
+.pv details>summary{color:var(--green);font-weight:600}
+.ce-bar .pv-new{background:#eff8f6;border:1px solid #cce4de;color:#126557}
+body:is(.pv-calls,.pv-notion):has(#doctorPopover:not([hidden]):is([data-kind=calls],[data-kind=notion])) #doctorMainView{display:none}
+body:is(.pv-calls,.pv-notion) .shell #doctorPopover:is([data-kind=calls],[data-kind=notion]){position:static;width:100%;max-width:none;max-height:none;box-shadow:none;padding:22px;border-radius:14px}
+body:is(.pv-calls,.pv-notion) .doctor-topbar{display:block}
+body:is(.pv-calls,.pv-notion) #doctorPopoverContent{max-height:none;overflow:visible}
+body:is(.pv-calls,.pv-notion) #doctorPopoverContent *{white-space:normal;overflow-wrap:anywhere;max-height:none;-webkit-line-clamp:unset}
+body:is(.pv-calls,.pv-notion) #doctorPopoverTitle{font-size:24px}
+@media(max-width:1360px){.ce-bar .pv-new span{display:none}.ce-bar .ce-links svg{display:none}}
+@media(max-width:1040px){.pv-grid{grid-template-columns:1fr}.pv-row{gap:12px;padding:13px}.pv-avatar{display:none}}
+@media(max-width:760px){.pv-row{grid-template-columns:1fr 1fr}.pv-row.pv-label{display:none}.pv-row .pv-name{grid-column:1/-1}.pv-row>div:nth-child(2){grid-column:1/-1}.pv-card{padding:15px}.pv-list{padding:0}.pv-list .pv-between{padding:12px}.pv-pair{grid-template-columns:1fr}.pv .pv-tab{font-size:14px}.pv-tabs{gap:2px 12px}.pv .pv-values{grid-template-columns:repeat(3,1fr);font-size:14px}.pv-values strong:first-child{grid-column:1/-1}.pv-values.pv-label{display:none}.pv-values div:before,.pv-values strong:last-child:before{display:block;font-size:11px;color:#566b74}.pv-values div:nth-child(2):before{content:"Πριν"}.pv-values div:nth-child(3):before{content:"Τώρα"}.pv-values strong:last-child:before{content:"Διαφορά"}.ce-bar .pv-direct{display:none}.pv-reg .pv-inline{gap:6px}}
+@media(max-width:420px){.ce-bar .pv-new{display:none}.pv-row{grid-template-columns:1fr}.pv .pv-pill{padding:8px 10px}}
+
+.pv-slots{display:grid;justify-items:start}

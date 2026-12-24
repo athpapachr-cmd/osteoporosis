@@ -1,3 +1,7 @@
+## Patients v2 · 24 December 2026 · scoped writer
+
+Clinician approved the second prototype, protected integration and installation after final checks. Sole writer `codex/patients-v2-20261224` at base `7b93dd5` for [Patients v2](cockpit/PATIENTS_V2.md), its UI, protected clinical adapters and verification. Independent R2 design passed. Local implementation tested. Independent fidelity and hosted checks precede release. No Reception or external service changes.
+
 ## 11 December 2026 · Patient request attention and calendar review installed
 
 [Cockpit #329](https://github.com/athpapachr-cmd/osteoporosis/pull/329) is live at `16d8cda9d95077d4f33f1edc6abb00693c585310` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dce46nrbc2fs73bsa4vg). [Reception #274](https://github.com/athpapachr-cmd/ortho-reception-backend-v2/pull/274) is live at `24715894c2011a0323f4f04b064e3100c8ac8030` on [Render](https://dashboard.render.com/web/srv-d5rsvj14tr6s738bp67g/deploys/dep-dce458etlv9c73dki8fg). Independent paired reviews and final hosted checks passed. The published Cockpit assets matched the reviewed release.
