@@ -194,7 +194,7 @@
         b.setAttribute("aria-pressed",String(state.filter===kind));filters.append(b);
       }
       list.append(filters);
-      if (state.tasks) list.append(node("p","ha-note","Υποχρεώσεις: " + state.tasks.items.length + " ενεργές εγγραφές στην προβολή έως 100 · οι αριθμοί φίλτρων είναι γραμμές."));
+      if (state.tasks) list.append(node("p","ha-note","Υποχρεώσεις: " + state.tasks.items.length + " ενεργές εγγραφές · οι αριθμοί φίλτρων είναι γραμμές."));
     }
     function addItem(item) {
       const x=item.value;
@@ -246,7 +246,7 @@
     if (state.reports?.partial) partial.push("Εκθέσεις");
     if (partial.length) footer.append(node("p", "ha-warning", "Μερική κάλυψη: " + partial.join(", ") + ". Άνοιξε τις αντίστοιχες λίστες."));
     const coverage = [];
-    if (state.tasks) coverage.push("έως 100 πρόσφατες υποχρεώσεις");
+    if (state.tasks) coverage.push("ενεργές υποχρεώσεις");
     if (coverage.length) {
       const details=node("details","ha-coverage");details.append(node("summary","", "ⓘ Κάλυψη"),node("p","ha-note","Η προβολή περιλαμβάνει " + coverage.join(" και ") + "."));footer.append(details);
     }
@@ -271,7 +271,9 @@
   }
   async function loadSource(key, path, parse, epoch, load) {
     try {
-      const data = await request(path, epoch, load);
+      const data = key==="tasks" && window.CockpitWorklist && !window.CockpitSynthetic
+        ? await window.CockpitWorklist.collect(suffix=>request(path+suffix,epoch,load))
+        : await request(path, epoch, load);
       const parsed = parse(data);
       if (epoch === state.epoch && load === state.load && state.authorized) state[key] = parsed;
     } catch (_) {
@@ -305,7 +307,7 @@
       }), partial: d.has_more};
     }, epoch, load);
     void loadSource("tasks", "/clinical/clinical-updates?scope=real&active_only=true", d => {
-      if (!d || !Array.isArray(d.items) || d.items.length > 100 || d.items.some(x => !x ||
+      if (!d || !Array.isArray(d.items) || d.items.some(x => !x ||
           typeof x.patient_name !== "string" || typeof x.description !== "string" ||
           typeof x.pending_id !== "string" || typeof x.status !== "string")) throw Error("invalid");
       const active = d.items.filter(x => ["open", "awaiting_patient", "awaiting_result"].includes(x.status));
@@ -336,6 +338,7 @@
     revoke(); state.authorized = true; state.surgeries = undefined; draw(); refresh(false);
   }
   window.addEventListener("clinical:authenticated", authenticated);
+  window.addEventListener("cockpit:clinical-updates-changed",()=>refresh(false));
   window.addEventListener("clinical:unauthenticated", revoke);
   window.addEventListener("cockpit:surgery-counts", event => receiveSurgery(event.detail));
   const maybeRefresh = () => {

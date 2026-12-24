@@ -418,6 +418,41 @@
         "Η υπάρχουσα κλινική πηγή δεν είναι διαθέσιμη. Δεν έγινε καμία καταγραφή.":
         "Η αναζήτηση δεν ολοκληρώθηκε. Δεν έγινε σύνδεση ή αλλαγή ασθενούς.";
     };
+    async function markInformation(patientId,patientName,row,version,button){
+      const valid=()=>stillCurrent()&&version===requestNumber&&button.isConnected;
+      if(!valid()||button.disabled||fromCall)return;
+      button.disabled=true;
+      const base="/clinical/patient/"+encodeURIComponent(patientId);
+      try{
+        const chart=await protectedRead(base+"/chart");
+        if(!valid())return;
+        const task=chart.patient_id===patientId && chart.pending?.find(x=>x.patient_id===patientId&&x.pending_id===row.pending_id);
+        if(!task||task.description!==row.description||task.status!==row.status||task.review_date!==row.review_date||
+           task.item_type!==row.item_type||task.source_encounter_id!==row.source_encounter_id||
+           task.checkpoint_write_allowed!==true||!Number.isInteger(task.lifecycle?.revision)){
+          note.textContent="Δεν επιβεβαιώθηκε η ίδια ενεργή υποχρέωση ή η πρόσβαση γιατρού. Έλεγξε τον φάκελο.";return;
+        }
+        if(!window.confirm(patientName+" · "+row.description+"\nΕπιβεβαιώνεις ότι το μήνυμα αφορά αυτή την υποχρέωση; Θα μεταφερθεί στην Προσοχή. Δεν αποθηκεύεται το email ούτε καταγράφεται παραλαβή ή αξιολόγηση.")){
+          button.disabled=false;return;
+        }
+        if(!valid())return;
+        const response=await fetch(base+"/pending/"+encodeURIComponent(row.pending_id)+"/worklist",{
+          method:"POST",credentials:"same-origin",cache:"no-store",signal,
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({mode:"information",expected_revision:task.lifecycle.revision,idempotency_key:crypto.randomUUID()})
+        });
+        if(!response.ok)throw Object.assign(Error("Save unavailable"),{status:response.status});
+        const data=await response.json();
+        if(!valid())return;
+        if(data?.lifecycle?.worklist?.mode!=="information")throw Error("Verify");
+        note.textContent="Νέο στοιχείο στην Προσοχή. Η υποχρέωση παραμένει ανοικτή.";
+        window.dispatchEvent(new Event("cockpit:clinical-updates-changed"));
+      }catch(error){
+        if(!valid())return;
+        if(error.status===401||error.status===403){handleError(error);return;}
+        note.textContent="Δεν επιβεβαιώθηκε η επισήμανση. Έλεγξε την υποχρέωση πριν από νέα προσπάθεια.";
+      }
+    }
     async function loadPendings(patientId,patientName){
       if(!stillCurrent()||typeof patientId!=="string"||!patientId||patientId.length>120)return;
       const version=++requestNumber;
@@ -447,6 +482,10 @@
             if(window.CockpitOpenPendingFromIcloud(patientId,row.pending_id) && fromCall)
               details.closest("dialog")?.close();
           }));
+          if(!fromCall){
+            const flag=makeButton("Νέο στοιχείο → Προσοχή",()=>markInformation(patientId,patientName,row,version,flag));
+            results.append(flag);
+          }
         }
         if(active.length>20)results.append(el("p","clinical-inbox-note",
           "Εμφανίζονται οι πρώτες 20 εκκρεμότητες. Άνοιξε τον φάκελο για τις υπόλοιπες."));

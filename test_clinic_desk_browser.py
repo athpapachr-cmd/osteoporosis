@@ -33,6 +33,12 @@ def exercise(browser, width, tmp_path):
                     item_type="test", status="awaiting_result", source_date=DAY, description=s,
                     review_date="2026-12-12", checkpoints={"next_checkpoint": {"question": "Παραλήφθηκε το έγγραφο;"}})
                for i, s in enumerate(["Μαγνητική γόνατος", "Μέτρηση DXA", "Αναλύσεις αίματος"])]
+    pending[0].update(lifecycle={"revision":0},checkpoint_write_allowed=True,source_encounter_id="visit")
+    decisions=[]
+    more=[dict(pending[1], patient_id=f"example{i}",patient_name=f"Δείγμα {i}",
+               source_date=f"2026-10-{i+1:02d}", pending_id=f"other{i}", status="open",
+               description="Αξιολόγηση μέτρησης", review_date="2026-11-20" if not i else None)
+          for i in range(6)]
     request = dict(todo_id="req-1", name="Δείγμα κλήσης", summary="Νέο ραντεβού", types=["appointment"],
                    logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=False, urgent=False, repeat=0)
     def handle(route):
@@ -44,6 +50,16 @@ def exercise(browser, width, tmp_path):
         if path.startswith("/static/"):
             file = Path(path[1:])
             return route.fulfill(path=file/"index.html" if path.endswith("/") else file)
+        if req.method=="POST" and path=="/clinical/patient/sample/pending/0/worklist":
+            data=req.post_data_json
+            assert data["expected_revision"]==len(decisions)
+            assert set(data)<={"mode","expected_revision","reminder","idempotency_key"}
+            decisions.append(data["mode"])
+            life={"revision":len(decisions)}
+            if data["mode"]!="default":
+                life["worklist"]={"mode":data["mode"],"reminder":data.get("reminder")}
+            pending[0]["lifecycle"]=life
+            return route.fulfill(json={"lifecycle":life})
         if req.method != "GET" and not path.endswith("/outcomes/search"):
             writes.append(path)
             return route.abort()
@@ -61,6 +77,8 @@ def exercise(browser, width, tmp_path):
             return reply(dict(source="icloud_mail", triage=triage, item=dict(emails[0], body="ΓεΣΥ", attachments=[], attachments_unavailable=0)))
         if path.endswith("/patients"):
             return reply([dict(patient_id="sample", demographics=dict(full_name="Συνθετικό δείγμα"))])
+        if path.endswith("/sample/chart"):
+            return reply(dict(patient_id="sample",pending=pending))
         if path.endswith("/sample/pending"):
             return reply(pending)
         if path.endswith("/patients-v2"):
@@ -69,14 +87,16 @@ def exercise(browser, width, tmp_path):
                 dict(personal=False, owner="Γραμματεία", text="Άλλη υποχρέωση"),
                 dict(personal=True, owner="Κέντρο", text="Άλλος παραλήπτης")])])
         if path.endswith("/clinical-updates"):
-            return reply(dict(items=pending))
+            return reply(dict(items=pending+(more if decisions else []),next_after=None))
         if path.endswith("/reception-calls/requests"):
             return reply(dict(source="reception_requests", requests=[request, dict(request, name="Ασαφής", handled=None, todo_id=None)]))
         if path.endswith("/requests/context"):
             return reply(dict(coverage_start=DAY, coverage_end="2027-01-01", fetched_at=DAY+"T08:15:00Z",
                               checks=[], matches={}, possible_groups=[]))
         if path.endswith("/agenda"):
-            return reply([])
+            day="2026-12-12" if "tomorrow" in req.url else DAY
+            return reply(dict(day=day,slots=[dict(patient="sample",date=day,time="11:00",ambiguous=False),
+                  dict(patient=None,name="Δείγμα 0",date=day,time="13:00",ambiguous=True)] if day!=DAY else []))
         return reply(dict(authenticated=True, staff_role="clinician", applications=[], cases=[], counts={},
                           has_more=False, items=[], appointments=[], total=0, upcoming=[]))
 
@@ -98,6 +118,11 @@ def exercise(browser, width, tmp_path):
     page.get_by_text("Δες εκκρεμότητες").click()
     expect(page.locator(".doctor-icloud-candidates")).to_contain_text("Μαγνητική")
     assert any("/sample/pending?signed_only=true" in url for url in reads)
+    assert not decisions
+    page.once("dialog",lambda dialog:dialog.accept())
+    page.get_by_text("Νέο στοιχείο → Προσοχή").first.click()
+    expect(page.locator(".doctor-icloud-workflow")).to_contain_text("παραμένει ανοικτή")
+    assert decisions==["information"]
     page.locator("#doctorIcloudInboxReload").click()
     page.locator("#deskMailTypes").get_by_text("ΓεΣΥ").click()
     expect(page.locator("#doctorIcloudInboxRows .clinical-inbox-row")).to_have_count(1)
@@ -105,10 +130,36 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".desk-notice")).to_be_visible()
     capture("mail")
     goto("?view=obligations")
-    page.locator("#deskTaskTypes").get_by_text("MRI").click()
+    expect(page.locator(".wl-head")).to_have_count(5)
+    expect(page.locator(".wl-head").first).to_contain_text("Εκπρόθεσμη")
+    expect(page.locator("#wlRail")).to_contain_text("Αύριο")
+    expect(page.locator("#wlRail")).not_to_contain_text("Δείγμα 0")
+    capture("obligations")
+    page.locator("#wlPages").get_by_text("Επόμενοι").click()
+    expect(page.locator(".wl-head")).to_have_count(2)
+    page.locator("#wlPages").get_by_text("Παλαιότερες").click()
+    expect(page.locator(".wl-head").first).to_contain_text("Δείγμα 0")
+    page.locator("#deskTaskTypes").select_option("MRI")
+    expect(page.locator(".wl-head")).to_contain_text("Νέο στοιχείο")
+    page.locator(".wl-head").click()
     expect(page.locator(".doctor-obligation-row")).to_have_count(1)
     expect(page.locator(".doctor-obligation-row")).to_contain_text("Παραλήφθηκε")
     capture("tasks")
+    page.locator(".wl-actions").get_by_text("Στην επίσκεψη").click()
+    expect(page.locator(".wl-actions input")).to_have_value("2026-12-12")
+    page.locator(".wl-actions").get_by_text("Αποθήκευση").click()
+    expect(page.locator('[data-bucket="visit"] strong')).to_have_text("1")
+    page.locator('[data-bucket="visit"]').click()
+    expect(page.locator(".wl-head")).to_contain_text("Μαγνητική")
+    page.locator("#wlRail").get_by_text("Προετοιμασία").click()
+    expect(page.locator(".doctor-obligation-row")).to_have_count(3)
+    expect(page.locator(".wl-actions")).to_contain_text("Υπενθύμιση")
+    page.locator("#doctorObligationsFeedback").get_by_text("Αναίρεση").click()
+    expect(page.locator('[data-bucket="visit"] strong')).to_have_text("0")
+    assert decisions==["information","visit","information"]
+    page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
+    expect(page.locator("#wlRail")).to_be_empty()
+    expect(page.locator("#doctorObligationsRows")).to_be_empty()
     goto("?view=secretary")
     expect(page.locator(".desk-handoff")).to_have_count(1)
     expect(page.locator(".desk-handoff")).to_contain_text("Ζητήθηκε επανεξέταση")

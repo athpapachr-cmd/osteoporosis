@@ -1,3 +1,11 @@
+## Visit-aware obligations · implementation tested
+
+From design 5e780505. Patient summaries, deadline-first buckets, paged reads, signed reversible routing with fallback, calendar today and tomorrow, day, chart preparation and explicit email flag implemented. No schema or access change. Local synthetic checks 153 passed, one PostgreSQL parameter inapplicable to SQLite-only journal conflict. Six JS suites and separate Chromium doctor shell passed. Visual checks at 1440 and 390. No production data. Await exact implementation review and hosted checks before merge and native installation.
+
+## Visit-aware obligations · R2 design PASS
+
+Independent review of 5e780505 vs a8e71b0d passed. Keep deadlines visible, latest-event routing only, verified agenda links, explicit email flag, stable cursor for equal times. Proceed with implementation and synthetic checks.
+
 ## Visit-aware obligations · approved design and scoped writer
 
 2026-12-24 · Fresh main a8e71b0d7e8a6e8e8726d22c216a550e59082f80, #342 live and #343 closed. Guided consultation and review programme unchanged. No overlapping writer. Clinician approved compact prototype, production integration and installation after gates. codex/visit-obligations-20261224 owns existing clinical pending event/reads, compact obligations, connected day, visit and mail interfaces, tests and records.
