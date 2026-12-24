@@ -393,13 +393,20 @@
     buttons.inbox.setAttribute("aria-label",hasUnread?
       "Υπάρχουν μη αναγνωσμένα κλινικά email":"Μη αναγνωσμένα κλινικά email");
   }
+  // Reuse the qualified header cache. Never retain a second mailbox snapshot.
+  window.CockpitDayMail=()=>{
+    if(!unreadPeek.authorized || secretaryIcloudSession() || unreadPeek.error ||
+       !unreadPeek.data || unreadPeek.data.triage?.available===false ||
+       Date.now()-unreadPeek.updatedAt>=ICLOUD_PEEK_TTL_MS)return null;
+    return unreadPeek.data.items.map(({id,subject,from})=>({id,subject,from}));
+  };
   function clearUnreadPeek() {
     verifiedUnreadPanelTicket=null;
     unreadPeek.generation++;
     unreadPeek.controller?.abort();
     unreadPeek.authorized=false;unreadPeek.pending=null;unreadPeek.controller=null;
     unreadPeek.data=null;unreadPeek.updatedAt=0;unreadPeek.checkedAt=0;
-    unreadPeek.error=null;updateUnreadBadge();
+    unreadPeek.error=null;updateUnreadBadge();window.CockpitDay?.mailChanged?.();
   }
   function displayUnreadError(err) {
     if(err?.status===401||err?.status===403) {
@@ -546,7 +553,7 @@
       }finally{
         if(unreadPeek.generation!==generation)return;
         if(secretaryIcloudSession()){clearUnreadPeek();return;}
-        unreadPeek.checkedAt=Date.now();
+        unreadPeek.checkedAt=Date.now();window.CockpitDay?.mailChanged?.();
         unreadPeek.pending=null;unreadPeek.controller=null;
         updateUnreadBadge();
         if(state.panel==="inbox"&&!popover.hidden)displayUnreadPeek();
@@ -1196,7 +1203,7 @@
     $("doctorLibraryView").hidden=true;
     $("doctorMainView").hidden=false;
     if (refreshAttention !== false) window.CockpitHomeAttention?.refresh();
-    if(window.location?.hash==="#icloud-mail" || window.location?.hash==="#office-cases"){
+    if(window.location?.hash==="#icloud-mail" || window.location?.hash==="#office-cases" || window.location?.search==="?view=obligations"){
       if(window.location.origin!=="null" &&
          window.location.pathname?.startsWith("/static/cockpit/"))
         window.history?.replaceState?.(null,"","/static/cockpit/");

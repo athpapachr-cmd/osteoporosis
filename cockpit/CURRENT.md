@@ -1,3 +1,19 @@
+## Clinic day · implementation tested · R2 candidate
+
+Branch codex/clinic-day-20261224 on ee8e7e723be0b9928bf207f07752444ba646a046. R2 because existing protected clinical data, identity and workflow entry points are presented together. Pre-code review 402acac PASS. Implementation uses authenticated current sources, a bounded mail preview, loaded-page topic hints, signed-visit lookup from mail or a call and a doctor-only worklist for chart tasks marked as waiting on reception. No patient inferred or stored from a message. The telephone action opens the device dialer only for a current pending request. It does not book, deliver a task to Voice, or confirm contact.
+
+Local 72 passed including isolated SQLite/PostgreSQL inbox and synthetic browser coverage, five JS suites and the separate doctor-shell Chromium smoke passed. No live patient access or external contact. Next independent implementation review and hosted checks. Hold production pending PO decision about the missing automatic appointment caller. No additional Voice authority claimed.
+
+## Clinic day · R2 design review passed
+
+Independent design review of 402acac passed for Cockpit only. Display Γραμματεία as waiting, not delivery, no dialing from registry. Bound peek to four clinical/review headers with All access. Check current caller on click. Next implement, test and review the exact candidate.
+
+## Clinic day v2 · Cockpit implementation scope
+
+2026-12-24 · Base ee8e7e723be0b9928bf207f07752444ba646a046, live #338. Writer codex/clinic-day-20261224 owns static/cockpit Day, doctor navigation, mailbox, visit obligations, secretary worklist and directly related tests/records. PO approved prototype v2 for real data subject to final checks. Scope below covers Cockpit only. No simulated clinical/provider success. The separate Voice service has no established Cockpit outbound appointment dispatch contract. Release of a reduced phone scope awaits the clinician's decision.
+
+Design for independent review. Reuse authenticated day refresh and protected iCloud peek with existing invalidation/coverage, all-mail view with topic filters on loaded messages and original manual preference controls. Highlight source-backed conflicts, relevant mail, procedures, deadlines and calls. GESY is a notice only. No association inferred from text, same name, phone or time. Manual lookup via existing signed pending selector, explicit existing clinical checkpoints in the chart for receipt/review, not an email action. Show subject and next recorded checkpoint independently of status. Secretary is a doctor-only view of existing Reception requests, retry and appointment calendar evidence and chart tasks explicitly assigned to Γραμματεία by the clinician (existing workspace form, protected registry). Keep identifiers internal. No new storage or access, no automated disclosure, no appointment or call provider mutations. Explicit tel: initiation from validated current request only. Keep user-directed response, appointment check and chart task completion independent. Synthetic browser checks and hosted gates before any release, post-release exact Render and anonymous checks. No real patient trial as smoke.
+
 ## 24 December 2026 · Unified AI questions installed
 
 [Cockpit #338](https://github.com/athpapachr-cmd/osteoporosis/pull/338) shipped `66985042e200476b78e79086765e3e9f7dd301b8` on [Render dep-dcmeddp7lnhs73d0r92g](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmeddp7lnhs73d0r92g) at 2026-12-24T09:34:26.996266Z. The deployed tree matches reviewed head `eb1e6416dcea821594d25d66b5c1ea83eef4aca7`. The signed visit stays unchanged. New checked questions are saved separately for that patient, encounter and revision. Overview and Next visit share the pending, selected and removed items. Only explicit selections become reminders. No automatic AI, schema or permission change.
