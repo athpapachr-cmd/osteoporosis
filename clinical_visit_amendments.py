@@ -21,7 +21,14 @@ class Amendment(BaseModel):
     candidate: VisitCaptureCandidateV1
     pending_bindings: list[str | None]=Field(max_length=60)
 
+class ChartReviewIntent(BaseModel):
+    model_config = {"extra": "forbid"}
+    request_id: UUID4
+    version: str = Field(pattern=r'^[a-f0-9]{64}$')
+    revision: int = Field(strict=True, ge=0)
+
 class SavedVisitReview(BaseModel):
+    chart: ChartReviewIntent | None = None
     model_config = {"extra": "forbid"}
     expected_token: str = Field(pattern=r'^[a-f0-9]{64}$')
 
@@ -97,10 +104,30 @@ def attach_visit_amendments(router,engine,protected,context_for,ensure_patient):
             body=SavedVisitReview.model_validate_json(bytes(raw))
         except Exception:
             raise HTTPException(422,'Έλεγξε την επίσκεψη.') from None
-        with Session(engine) as db:
-            _,_,row,signed,pending=load(db,patient_id,encounter_id,request)
+        intent = body.chart
+        if intent:
+            from clinical_patients_v2 import patient_lock, review_workspace, new_questions, append_review
+            response.headers["Cache-Control"] = "private, no-store"
+
+        def source(db):
+            if intent:
+                patient_lock(db, patient_id, True)
+            _,actor,row,signed,pending=load(db,patient_id,encounter_id,request)
             if token(db,row,pending)!=body.expected_token:
                 raise HTTPException(409,'Visit changed; reopen editing')
+            return actor, signed
+
+        def result(state, added, status="ready"):
+            return dict(patient_id=patient_id, encounter_id=encounter_id, expected_token=body.expected_token,
+                        status=status, workspace=state, added=added)
+
+        scope = patient_id, encounter_id
+        with Session(engine) as db:
+            actor, signed = source(db)
+            if intent:
+                state, _, replay = review_workspace(db, *scope, actor, body.expected_token, intent)
+                if replay is not None:
+                    return result(state, replay)
             candidate=VisitCaptureCandidateV1.model_validate(signed['candidate'])
             if candidate.source_identity_state!='consistent' or candidate.reason_is_unspecified or not any(
                     binding.role=='heidi_today' for binding in candidate.source_bindings):
@@ -114,9 +141,17 @@ def attach_visit_amendments(router,engine,protected,context_for,ensure_patient):
         status,suggestions=await connected_call(request,_visit_focus_from_facts(
             candidate,facts,'\n'.join(f['excerpt'] for f in facts),'saved_visit'))
         with Session(engine) as db:
-            _,_,row,_,pending=load(db,patient_id,encounter_id,request)
-            if token(db,row,pending)!=body.expected_token:
-                raise HTTPException(409,'Visit changed; reopen editing')
+            current, _ = source(db)
+            if intent:
+                if (current.principal_id, current.role) != (actor.principal_id, actor.role):
+                    raise HTTPException(409, "Refresh chart")
+                state, binding, replay = review_workspace(db, *scope, current, body.expected_token, intent)
+                if replay is not None:
+                    return result(state, replay)
+                items = new_questions(candidate, state, suggestions) if status == "ready" else []
+                if items:
+                    state = append_review(db, intent, current, state, binding, items)
+                return result(state, len(items), status)
         return {'patient_id':patient_id,'encounter_id':encounter_id,'expected_token':body.expected_token,
                 'status':status,'suggestions':[item.model_dump(mode='json') for item in suggestions]}
 

@@ -1,3 +1,7 @@
+## 24 December 2026 · Unified next-visit review in progress
+
+Scoped writer codex/unified-ai-review-20261224 for approved chart review persistence and two-tab presentation. [Design and status](cockpit/CURRENT.md). Independent design review and local synthetic checks passed. Pending independent code review and hosted checks before installation. #335 remains live.
+
 ## Patients and unified chart · 24 December 2026 · live, release writer closed
 
 [Cockpit #335](https://github.com/athpapachr-cmd/osteoporosis/pull/335) is live at `d60e25d92ca382999b15503a218821a7ce11b31e` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmdmb942hec73e94q3g) since 08:44:55 UTC. [#336](https://github.com/athpapachr-cmd/osteoporosis/pull/336) records the one-time provisioning. The temporary network rule was removed and the four prior rules were verified after reload.

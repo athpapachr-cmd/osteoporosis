@@ -2,6 +2,7 @@
 from datetime import datetime, time
 from pathlib import Path
 import shutil
+import json
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -95,16 +96,86 @@ def test_versions_ownership_and_replay(clinical):
     assert c.get(WORK).json()["labs"]==before["labs"]
 
 
+SIGNED = ["Πότε εμφανίζεται δυσκολία στα σκαλιά;", "Πώς επηρεάζεται η βάδιση;"]
+NEW = [HEIDI_QUESTION, "Τι άλλαξε στην ανάβαση σκάλας;", "Υπάρχει διαφορά στην κάθοδο;"]
+
+
+def saved_visit(c, provider):
+    hint = json.loads(provider["advisory"])["contextual_clinical_considerations"][-1]
+    def supply(questions):
+        provider["advisory"] = json.dumps({"contextual_clinical_considerations":
+                                            [dict(hint, text=q) for q in questions]})
+    supply(SIGNED)
+    context = ctx(c, PID)
+    draft = c.post("/clinical/visit-capture/extract", json={"context_id":context,
+        "encounter_date":"2026-10-18","source_kind":"heidi","text":HEIDI_TEXT}).json()["candidate"]
+    assert [x["text"] for x in draft["next_visit_focus"]] == SIGNED
+    c.post("/clinical/visit-capture/save", json={"context_id":context,"candidate":draft}).raise_for_status()
+    supply(NEW)
+
+
+def test_chart_review(clinical, heidi_provider, monkeypatch):
+    c, _ = clinical
+    saved_visit(c, heidi_provider)
+    base = c.get(WORK).json()
+    path = ROOT + "/visit/" + base["visit"]
+    token = c.get(path + "/edit").json()["expected_token"]
+    intent = dict(request_id=str(uuid4()), revision=base["revision"], version=base["version"])
+    url = path + "/review"
+    def run(**changes):
+        return c.post(url, json=dict(expected_token=token, chart={**intent, **changes}))
+    assert TestClient(c.app).post(url, json=dict(expected_token=token, chart=intent)).status_code == 401
+    assert run(suggestions=[]).status_code == 422
+    assert run(revision=intent["revision"]+1).status_code == 409
+    assert c.post(WORK, json=dict(**intent, kind="ai_review", text="fake")).status_code == 422
+    assert len(c.post(url, json=dict(expected_token=token)).json()["suggestions"]) == 3
+    assert c.get(WORK).json() == base
+    first = run()
+    assert first.status_code == 200 and first.json()["added"] == 3
+    now = login(c.app).get(WORK).json()
+    assert now == first.json()["workspace"]
+    batch, = now["entries"]
+    assert [x["text"] for x in batch["suggestions"]] == NEW
+    assert all(x["source_anchors"] and x["source_excerpts"] and x["rationale"] for x in batch["suggestions"])
+    count = len(heidi_provider["calls"])
+    assert run().json() == first.json()
+    assert run(version=now["version"]).status_code == 409
+    assert run(request_id=str(uuid4())).status_code == 409
+    assert len(heidi_provider["calls"]) == count
+    def fresh():
+        return run(request_id=str(uuid4()), version=now["version"])
+    assert fresh().json()["added"] == 0
+    heidi_provider["advisory"] = '{"contextual_clinical_considerations":[]}'
+    assert fresh().json()["added"] == 0
+    heidi_provider["advisory"] = "invalid"
+    assert fresh().json()["added"] == 0
+    assert c.get(WORK).json() == now
+
+    import clinical_capture_cp1 as capture
+    original = capture._visit_focus_from_facts
+    async def concurrent(*args):
+        c.post(WORK, json=dict(request_id=str(uuid4()), version=now["version"], visit=now["visit"],
+                               revision=now["revision"], kind="review", text="test")).raise_for_status()
+        return await original(*args)
+    monkeypatch.setattr(capture, "_visit_focus_from_facts", concurrent)
+    assert fresh().status_code == 409
+    assert [e["kind"] for e in c.get(WORK).json()["entries"]] == ["ai_review", "review"]
+    edit = c.get(path+"/edit").json()
+    c.post(path+"/amend", json=dict(context_id=ctx(c, PID), expected_token=token, request_id=str(uuid4()),
+           candidate=edit["candidate"], pending_bindings=edit["pending_bindings"])).raise_for_status()
+    amended = c.get(WORK).json()
+    assert amended["revision"] > now["revision"]
+    assert run().status_code == 409
+    assert all(e["revision"] != amended["revision"] for e in amended["entries"])
+
+
 def test_patient_flow(clinical, heidi_provider, tmp_path):
     from playwright.sync_api import sync_playwright, expect
     c,engine=clinical
-    context=ctx(c,PID)
-    draft=c.post("/clinical/visit-capture/extract",json={"context_id":context,
-        "encounter_date":"2026-10-18","source_kind":"heidi","text":HEIDI_TEXT}).json()["candidate"]
-    draft["next_visit_focus"]=[]
-    c.post("/clinical/visit-capture/save",json={"context_id":context,"candidate":draft}).raise_for_status()
+    saved_visit(c, heidi_provider)
     before=c.get(ROOT+"/chart").json()
     errors=[]
+    lost_response=[]
     def route(r):
         req=r.request
         url=urlsplit(req.url)
@@ -116,6 +187,9 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         if path.startswith((ROOT+"/","/clinical/patients-v2")):
             res=c.request(req.method,path+"?"+url.query,content=req.post_data_buffer,headers={"Content-Type":"application/json"})
             if res.status_code!=200:errors.append((path,res.status_code))
+            if path.endswith("/review") and lost_response:
+                lost_response.pop()
+                return r.abort()
             return r.fulfill(status=res.status_code,json=res.json())
         return r.fulfill(json=dict(authenticated=True,staff_role="clinician",applications=[],cases=[],has_more=False,
                                    items=[],appointments=[],total=0,upcoming=[]))
@@ -153,18 +227,69 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         p.locator(".pv-new").click()
         p.locator("#doctorPopoverContent").get_by_text("Νέος ασθενής",exact=True).click()
         p.locator("dialog[open]").get_by_role("button",name="Κλείσιμο",exact=True).click()
+        items=p.locator(".pv-question")
+        counts=p.locator(".pv-counts")
+        expect(items).to_have_count(2)
         click("Έλεγχος επίσκεψης με AI")
-        expect(p.locator(".pv-line").first).to_contain_text(HEIDI_QUESTION)
-        click("Κράτησέ το")
-        expect(p.locator(".pv-status")).to_contain_text("Αποθηκεύτηκε")
+        expect(counts).to_contain_text("Προς κρίση 5")
+        expect(items).to_have_count(5)
         screen("review")
+        lost_response.append(True)
+        click("Έλεγχος επίσκεψης με AI")
+        expect(p.locator(".pv-status")).to_contain_text("δεν επιβεβαιώθηκε")
+        expect(items).to_have_count(0)
+        click("Ανανέωση φακέλου")
+        expect(items).to_have_count(5)
+        p.reload()
+        expect(p.locator(".pv-planning .pv-question")).to_have_count(5)
+        for q in SIGNED+NEW:
+            expect(items.filter(has_text=q)).to_have_count(1)
+        screen("overview")
+        click("Έλεγχος επίσκεψης με AI")
+        expect(p.locator(".pv-status")).to_contain_text("Δεν προέκυψαν")
+        expect(items).to_have_count(5)
+        question=items.filter(has_text=HEIDI_QUESTION)
+        question.get_by_text("Επεξεργασία και επιλογή").click()
+        p.fill("dialog.pv textarea", SIGNED[1])
+        p.locator("dialog.pv .pv-primary").click()
+        expect(counts).to_contain_text("Προς κρίση 3 · Επιλεγμένα 1")
+        question.get_by_text("Επεξεργασία", exact=True).click()
+        edited="Νέα διατύπωση για έλεγχο;"
+        p.fill("dialog.pv textarea", edited)
+        p.locator("dialog.pv .pv-primary").click()
+        expect(counts).to_contain_text("Προς κρίση 4 · Επιλεγμένα 1")
+        click("Επόμενη επίσκεψη")
+        expect(question).to_contain_text(edited)
+        expect(items.filter(has_text=SIGNED[1])).to_be_visible()
+        click("＋ Δικό μου σημείο")
+        p.fill("dialog.pv textarea", edited.upper().replace(";", "?"))
+        p.locator("dialog.pv .pv-primary").click()
+        expect(p.locator(".pv-status")).to_contain_text("ήδη επιλεγμένο")
+        question.get_by_text("Αφαίρεση").click()
+        expect(counts).to_contain_text("Προς κρίση 4 · Επιλεγμένα 0 · Αφαιρεμένα 1")
+        p.reload()
+        expect(p.locator(".pv-question:visible")).to_have_count(4)
+        click("Έλεγχος επίσκεψης με AI")
+        expect(p.locator(".pv-status")).to_contain_text("Δεν προέκυψαν")
+        p.locator(".pv-removed>summary").click()
+        click("Επαναφορά")
+        expect(counts).to_contain_text("Προς κρίση 5")
+        question.locator("summary").click()
+        expect(question.locator("blockquote")).to_be_visible()
+        expect(question).to_contain_text(HEIDI_QUESTION)
+        question.get_by_text("Κράτησέ το").click()
+        expect(counts).to_contain_text("Προς κρίση 4 · Επιλεγμένα 1")
         p.reload()
         click("Επόμενη επίσκεψη")
-        expect(p.locator(".pv-line").first).to_contain_text(HEIDI_QUESTION)
+        expect(question).to_contain_text(edited)
+        expect(question.locator("blockquote")).to_have_count(1)
         p.set_viewport_size({"width":390,"height":844})
         screen("mobile")
         p.locator("#captureOpen").click()
-        expect(p.locator("#pvReminders")).to_contain_text(HEIDI_QUESTION)
+        expect(p.locator("#pvReminders")).to_contain_text(edited)
+        expect(p.locator("#pvReminders>div")).to_have_count(1)
+        for q in SIGNED+NEW:
+            expect(p.locator("#pvReminders")).not_to_contain_text(q)
         p.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
         assert HEIDI_QUESTION not in p.locator("body").text_content()
         assert c.get(ROOT+"/chart").json()==before

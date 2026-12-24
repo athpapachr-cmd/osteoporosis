@@ -1,3 +1,21 @@
+## 24 December 2026 · Unified next-visit review
+
+The clinician approved persistence, consistent proposals across chart tabs, richer evidence and separate questions about ambiguities, treatment response and plan, followed by installation after checks. Existing example: two signed suggestions plus three from the saved-visit check must remain five after reopening until the clinician acts. Base a098234. No automatic AI, signed record amendment, new provider, schema or permission change.
+
+R2 design. Extend the existing /review POST with optional chart save intent (request UUID and workspace version together), keeping legacy edit review non-writing. Reuse its patient, actor, saved Heidi eligibility, expected token, checked suggestions and revalidation after the provider. No database locks during model call. For explicit chart intent only validate real patient and current latest encounter/revision and workspace version before and after, patient first under lock, same actor. Append one server-only ai_review event with grounded new items (question, rationale, purpose and evidence) and token binding in existing ChartEntry. No client-supplied AI. Exact replay for a committed request, stale/conflicting scope fail closed. No empty or duplicate batch. Display success only on confirmed response. Refresh after ambiguous failure.
+
+Use one current patient + visit + revision projection for both tabs: signed suggestions, stored review batches and existing clinician choices (including edits, dismissal and restore), dedup by normalized question, original evidence retained. Only explicit keep goes into reminders. No change to signed visit history or amendment owner. Separate labelled questions and recorded evidence, plan, documented changes, uncertainty, patient preferences and clinician's own judgement. No inference of treatment effect from closures. Synthetic router and browser checks for persistence, choice lifecycle, isolation, duplicate/replay and empty/error, and responsive presentation. Production checks no clinical write or provider call.
+
+Independent R2 design PASS on a098234. Implementation in progress. Verify full original evidence through edits, dismissal and restore, and replay before rejecting a consumed base version.
+
+Implementation and local checks complete. 4/4 patient workspace tests including synthetic 2 + 3, lost response and refresh, repeated checks, edit/dismiss/restore, desktop and mobile, explicit reminders only, unchanged signed visit and stale revision rejection. 55/55 related CP1, CP2, visit amendment, patient entry and appointment chart checks passed. No live chart access. Next: independent review of the submitted commit and hosted checks.
+
+PR #338, 9ec6295d173968e4f368d0273810f67b6343a1ea on a098234. Independent post-code review and hosted checks requested. No deployment yet.
+
+Independent post-code review on 9ec6295 blocked on P2. A transient edit matching another question could suppress it after another edit. Repeated manual keeps could duplicate reminders. Correct the reduction and verify both cases before release.
+
+P2 correction implemented on #338. Use only root identity and current active text after folding decisions. Prevent duplicate keeps and deduplicate existing reminders. 4/4 targeted workspace tests passed with A to B to C and duplicate selection checks added. Awaiting independent closure and final hosted results.
+
 ## 24 December 2026 · Patients and unified chart installed · release closed
 
 [Cockpit #335](https://github.com/athpapachr-cmd/osteoporosis/pull/335) is live at `d60e25d92ca382999b15503a218821a7ce11b31e` on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmdmb942hec73e94q3g) since 08:44:55 UTC. [#336](https://github.com/athpapachr-cmd/osteoporosis/pull/336) records the one-time provisioning. The temporary network rule was removed and the four prior rules were verified after reload.

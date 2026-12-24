@@ -925,15 +925,18 @@
       button(heading,'Νέα επίσκεψη · Κλινική σημείωση',beginVisit).id='captureOpen';
       const grid=el(chartOverview,'div','','patient-chart-grid patient-chart-snapshot'),overview=el(grid,'section','','patient-chart-card');el(overview,'h3','Κλινική εικόνα');
       const latest=data.visits[0];const c=latest?.clinical;
+      const unified=window.CockpitPatients&&!data.demographics.synthetic_scenario&&id!=='cockpit-cp1-test';
       if(c){
         el(overview,'p','Από την επίσκεψη '+date(latest.date));
         clinicalSummary(overview,c,null,{showFocus:false,detailParent:chartOverview});
-        if(c.next_visit_focus?.length){
+        if(!unified&&c.next_visit_focus?.length){
           renderNextFocus(grid,c).classList.add('patient-chart-card','patient-chart-next-visit');
           grid.classList.add('has-stored-focus');
-        }else renderNextFocus(overview,c,{showEmpty:true});
+        }else if(!unified)renderNextFocus(overview,c,{showEmpty:true});
       }
       else el(overview,'p',latest?'Η προηγούμενη επίσκεψη δεν διαθέτει δομημένη σύνοψη.':'Η πρώτη επίσκεψη θα εμφανιστεί εδώ μετά την αποθήκευση.');
+      const planning=unified?el(grid,'div','','pv pv-planning'):null;
+      if(planning)planning.hidden=true;
       const activePending=data.pending.filter(p=>['open','awaiting_patient','awaiting_result'].includes(p.status));
       const finished=data.pending.filter(p=>p.status==='resolved');
       const deleted=data.pending.filter(p=>p.status==='cancelled');
@@ -1018,14 +1021,16 @@
             for(const prior of [...visit.amendments].reverse()){const d=el(history,'details');el(d,'summary','Προηγούμενη καταγραφή · '+date(prior.date)+' · διορθώθηκε '+date(prior.amended_at));el(d,'p',prior.detail,'clinical-preview-text');}}
         }
         if(!v){el(body,'p','Παλαιότερη καταγραφή χωρίς δομημένη σύνοψη.');continue;}
-        clinicalSummary(body,v,null,{showEmptyFocus:true});
+        clinicalSummary(body,v,null,{showEmptyFocus:!unified});
+        const historicalFocus=body.querySelector('.next-visit-focus h4');
+        if(unified&&historicalFocus)historicalFocus.textContent='Αρχικές προτάσεις της καταγραφής · ιστορικό';
         const openOrigin=origin.filter(p=>['open','awaiting_patient','awaiting_result'].includes(p.status));
         if(openOrigin.length){el(body,'h4','Ενεργές υποχρεώσεις');renderPending(el(body,'div'),id,openOrigin);}
         const historical=origin.filter(p=>!['open','awaiting_patient','awaiting_result'].includes(p.status));
         if(historical.length){const history=el(body,'details','','completed-obligations');el(history,'summary','Ιστορικό υποχρεώσεων · '+historical.length);renderPending(el(history,'div'),id,historical);}
       }
-      if(!data.demographics.synthetic_scenario && id!=='cockpit-cp1-test'){
-        window.CockpitPatients?.mount(data,{overview:chartOverview,visit:x=>showVisit(id,x.encounter_id),
+      if(unified){
+        window.CockpitPatients.mount(data,{overview:chartOverview,planning,visit:x=>showVisit(id,x.encounter_id),
           pending:item=>showPending(id,item),heidi:isHeidiVisit,grounded:heidiAdviceGrounded,
           available:()=>ticket===generation&&patientId===id&&composer.hidden&&!pendingBusy});
       }
