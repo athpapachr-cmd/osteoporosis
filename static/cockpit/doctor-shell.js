@@ -1099,7 +1099,7 @@
   }
   // Existing signed-Pending list may return to the same protected iCloud
   // message; it cannot confer a new identity or bypass Clinical Key.
-  window.CockpitOpenIcloudMail=(itemId)=>showIcloudInbox(itemId,"all");
+  window.CockpitOpenIcloudMail=(itemId,mode="all")=>showIcloudInbox(itemId,mode);
   function announceViewChanged(){
     const EventType=window.Event||(typeof Event==="function"?Event:null);
     if(EventType&&typeof window.dispatchEvent==="function")
@@ -1403,6 +1403,12 @@
     }catch(_){if(generation===unreadPeek.generation){clearUnreadPeek();
       if(state.panel==="inbox"&&!popover.hidden)content.replaceChildren(text("Οι κατηγορίες δεν επιβεβαιώθηκαν· η λίστα είναι άγνωστη."));}}
   }
+  function prepareMail(){
+    if(triage&&unreadPeek.authorized&&!secretaryIcloudSession()&&!syntheticInbox()&&!document.hidden)
+      void window.CockpitIcloudInbox?.sync?.();
+  }
+  if(typeof window.setInterval==="function")window.setInterval(prepareMail,90000);
+  document.addEventListener("visibilitychange",prepareMail);
   document.addEventListener("visibilitychange",qualifiedReturn);
   window.addEventListener("focus",qualifiedReturn);
   window.addEventListener("cockpit:icloud-triage-changed",()=>{
@@ -1418,7 +1424,7 @@
     }
     unreadPeek.authorized=true;
     if(state.panel==="inbox"&&!popover.hidden&&!syntheticInbox())void inbox();
-    maybeRefreshUnread(true);
+    maybeRefreshUnread(true);prepareMail();
   });
   window.addEventListener("clinical:unauthenticated",()=>{
     ++rfGeneration;
@@ -1434,7 +1440,7 @@
       if(r.ok&&bootstrapGeneration===unreadPeek.generation){
         // The server authenticated clinician access; discard a stale staff hint.
         if(secretaryIcloudSession())window.CockpitStaffRole=null;
-        unreadPeek.authorized=true;maybeRefreshUnread(true);
+        unreadPeek.authorized=true;maybeRefreshUnread(true);prepareMail();
         loadHomeAgenda();
       } else if (bootstrapGeneration===unreadPeek.generation) {
         $("homeAgendaRows")?.replaceChildren(text("Απαιτείται σύνδεση για το πρόγραμμα."));

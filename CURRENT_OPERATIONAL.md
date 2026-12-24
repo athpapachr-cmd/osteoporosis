@@ -1,3 +1,11 @@
+## Background inbox sync · local implementation verified
+
+Temporary authenticated header sync, real Day navigation and safe idle-list update every 90 seconds while visible. R2 pre-code PASS at 1ea7cf58. Local synthetic IMAP and actual Chromium / SQLite / isolated PostgreSQL, 171 applicable checks passed cumulatively. One SQLite-specific condition inapplicable on PostgreSQL. First run 169 passed and 2 mobile failures. Corrected the mobile menu path, all four Day→Inbox cases passed on rerun. Six JS suites and independent browser shell smoke passed. Next independent R2 implementation review, hosted checks, deploy and read-only real timings.
+
+## Background inbox sync · R2 design PASS
+
+Independent review PASS on 1ea7cf58. Implement the bounded, temporary synchronizer. Verify header binding, expiry and scope changes, clinician state and separate first versus prepared entry timing.
+
 ## Background inbox sync · bounded design and release writer
 
 Owner authorises implementation, checks, installation and live speed verification. Writer codex/icloud-background-sync-20261224 from main f272c5289c5b6054ea636f1b676830d180672b88, live #346. Earlier first list still loading after 16s. Up to 80 serial header reads, additional IMAP qualification and full Day→mail navigation observed in source. No competing scope. R2 privacy.

@@ -436,7 +436,7 @@ def test_projection_signed_shape_key_rotation_and_stream_limits(api, monkeypatch
 def test_reviewed_worklist_scope_replay_projection_and_restore(api, store):
     c, fake = api
     post(c, change(item_id="765-4", category="clinical"))
-    source = c.get(BASE + "?view=clinical&limit=1").json()
+    source = c.get(BASE + "?view=clinical&limit=1&mode=sync").json()
     item = source["items"][0]
     assert item["id"] == "765-4" and item["checked"] is False
     check = dict(kind="check", mailbox_key=source["triage"]["mailbox_key"], item_id=item["id"],
@@ -449,7 +449,7 @@ def test_reviewed_worklist_scope_replay_projection_and_restore(api, store):
     assert c.post(BASE + "/preferences", json={**check, "operation_id": str(uuid4())}).status_code == 409
     assert c.post(BASE + "/preferences", json=dict(kind="undo", operation_id=str(uuid4()),
         expected_revision=2, undo_id=check["operation_id"])).status_code == 409
-    for path in ("?view=clinical&limit=1", "/peek"):
+    for path in ("?view=clinical&limit=1", "?view=clinical&limit=1&mode=sync", "/peek"):
         assert [x["id"] for x in c.get(BASE + path).json()["items"]] == ["765-3"]
     assert [x["id"] for x in c.get(BASE + "?view=checked").json()["items"]] == ["765-4"]
     assert c.get(BASE + "/items/765-4").json()["item"]["checked"]
