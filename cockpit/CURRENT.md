@@ -1,16 +1,14 @@
-## 25 December 2026 · Step A visual completion
+## 25 December 2026 · Cockpit visual Step A installed · writer closed
 
-R2 CORRECTION TESTED · Search now respects the existing chart canLeave guard. Chromium held a real synthetic task completion receipt and verified no navigation before acknowledgement and normal registry navigation after. Patient flow and tools passed, shared nav Node passed. Next delta and cumulative closure on the updated PR.
+[PR #359](https://github.com/athpapachr-cmd/osteoporosis/pull/359) is live at a00924cde65828d5f999df52451e494a0ee48b35. Render dep-dcndmf942hec73c3rh3g completed at 21:09:43 UTC. The desktop sidebar, compact navigation, single Tools shortcut, separate Actions, Day, weekly calendar, chart and Briefing use existing clinical sources. Problem filters project recorded text only. Preparation requires verified booking links. No new clinical writes, secretary, OR-19A or availability changes.
 
-R2 HOLD · visual_postcode found search button fallback could navigate while a chart operation awaits confirmation. Apply existing canLeave guard and demonstrate with a delayed save before delta and affected cumulative closure. No merge or deploy.
+Signed-in read-only verification covered Day, six Tools destinations in the menu, separate Actions, evening greeting, closing view and calendar navigation. Briefing showed 6 for review (4 overdue and 2 current) and 60 in remaining planning. Partial coverage was visible and the email summary was unconfirmed. No visits were shown today or tomorrow. Linked chart preparation was verified with isolated fixtures only. No patient record was changed. Step B remains separate.
 
-PR #359 · head 2df8e6b3132496bd88c8eaa342eed1d64b063e59 against 7c9b3c4. Independent R2 post-code and CI pending. No merge yet.
+R2 independent pre-code visual_design PASS at 0e9552c against 7c9b3c4. Independent post-code visual_postcode found a search exit during an outstanding chart save at 2df8e6b. Corrected the navigation guard and verified with a delayed acknowledgement. Delta and affected cumulative review PASS at a7d668e9954fc0031fb9d24aec0bad331dc6939e. GitHub 21/21 passed after a Visit Capture selection timeout passed on unchanged rerun and locally. Squash tree matched the reviewed candidate 5eacecc676862fa6a9f6d5a4dc51cbe1b631e154.
 
-IMPLEMENTED AND TESTED · Actual assets with isolated synthetic fixtures. 26 passed including clinical API, patient, Day, calendar, desk, briefing and SQLite mail navigation. Six optional PostgreSQL cases rerun on a disposable loopback instance all passed. Home assertions passed. Final patient rerun 5/5 after refining literal laterality. Four Node suites and Chromium toolbar suite passed. Visual inspection Day 1268/634, chart 1586/1268/634, preparation 1268/634, closing 1440/634 and calendar 1280/634. Evidence outside git. No production reads or writes for these tests. Next exact-head independent review and CI.
+Local API and browser checks passed (26 tests plus six disposable PostgreSQL cases), as did focused Home, Node and Chromium checks. Synthetic visual review covered Day at 1268, journey at 1586 and 1268, preparation at 1268, closing at 1440 and calendar at 1280, each also at 634 px as the GeSY split-width approximation. No GeSY interaction. Production health 200, nine identical public files, unauthenticated daily, daily-chart, requests and requests/context all returned 401.
 
-R2 PRE-CODE PASS · visual_design on 0e9552c versus 7c9b3c4. Scope limited to verified booking and text projections, preserve both navigation guards. Next implementation.
-
-DESIGN · PO approved completion and conditional installation following technical and visual checks. Writer cockpit/step-a-visual from 7c9b3c4. R2 because chart preparation is projected from protected booking links. Scope and verification in SLICE_PLAN_CURRENT.md. Prior Step A history below. Separate Step B and secretary excluded. Next independent design review.
+Prior entries below are historical.
 
 ## 25 December 2026 · Cockpit Step A installed · writer closed
 
