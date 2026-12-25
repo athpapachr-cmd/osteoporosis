@@ -1,3 +1,11 @@
+## 25 December 2026 · PR #351 · hosted follow-up
+
+Both visit-capture jobs expected a direct appointment click even on a collapsed narrow schedule. Exercise the visible Now summary first at 390px, confirm expansion and retain existing assertions. The other failure on chart reload in one of two home runs did not reproduce locally. Both targeted flows passed together. Runtime unchanged from 5e6f3d41. Verify final hosted checks and test delta before merge.
+
+## 25 December 2026 · PR #351 · independent review passed
+
+Independent R2 post-code desk_review PASS at 5e6f3d4194bcd1a583edaff340f5695522b2e05c against e81ecc68. PR #351 published. Next verify all hosted checks on this head and base, then authorised squash and automatic Render deployment.
+
 ## 25 December 2026 · Actionable Day · local evidence ready
 
 SQLite and isolated PostgreSQL signed write integrity 115 passed, one SQLite-specific test inapplicable on PostgreSQL. 45 targeted Day, desk, agenda, chart, CP2 and home tests passed. Additional real route synthetic Chromium exercised overdue wait → clinician checked → next visit → undo and completed history. Standalone doctor desktop/half/mobile and five JS suites passed. Updated superseded assertions for active scope, date filters, shell version and waiting. No live writes. Independent R2 fidelity review and hosted checks next.
