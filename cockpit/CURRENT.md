@@ -1,3 +1,7 @@
+## 25 December 2026 · Cockpit Step A
+
+START · PO approved interactive Step A and requested release after final checks. Writer cockpit/step-a-briefing from verified 16bbbe525de81f7ad35499f2f5ec3f8286a6d91e. R1 bounded read-only UI using existing Day classification, commands and Briefing editor. No clinical logic, write, identity, authorisation, new API, secretary, OR-19A, operating calendar or Step B. Next implement, synthetic validation, independent exact-head review, CI, squash and verify Render and production smoke. Dynamic guided consultation programme unchanged. Prior entries historical.
+
 ## 25 December 2026 · Daily Briefing installed · writer closed
 
 The approved [Daily Briefing](https://github.com/athpapachr-cmd/osteoporosis/pull/355) opens from Day and day closing. Cyprus today and tomorrow use the protected schedule and explicit chart links. Signed history, decisions, open tasks, doctor questions, focus, material and plan can be reviewed inline. Separate encrypted preparation expires at the end of the booked day. Refresh compares the appointment, latest signed evidence and pending records. No inference from unmatched email, secretary events or GESY. No automatic AI, appointment mutation, clinical note edits, obligation completion, new role or schema. Production staff access is disabled. The existing chart resolver and single-doctor Clinical Key remain authoritative, with shared attribution and invalid staff cookie refusal.
