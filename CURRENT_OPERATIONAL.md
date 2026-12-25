@@ -1,3 +1,35 @@
+## Daily Briefing · PR #355 · production compatibility tested
+
+R2 revised access design PASS 68b56ec. Reused the clinical chart resolver for read, save and both rechecks. Single-doctor login, distinct audit scope, invalid staff refusal, secretary route guards and clinical capture rerun passed within 57 local tests. Prior hosted timing assertion on the existing prepared-note browser test was not reproduced. Pending independent delta verification and fresh CI.
+
+## Daily Briefing · PR #355 held · production access correction
+
+Production staff-session explicitly returns 503 Staff access is not enabled. Existing sole Clinical Key is the approved single-doctor login per binding November 1 decision. The staff-only requirement introduced by the initial design conflicts with this. Reuse chart owner actor_for under unchanged protected dependency, with shared attribution and staff cookie precedence including invalid cookies. Recheck at existing call sites. Two CI failures at the secretary route where the optional Briefing is not mounted. Guard optional reset.
+
+## Daily Briefing · PR #355 · hosted checks pending
+
+Runtime PR https://github.com/athpapachr-cmd/osteoporosis/pull/355 at 2e7290a9c88f1eb02f2957f8b8ab56da2e838d56 on 4629dde. Reviewed release tree 3c5d39ce703de182b7b8fd2c763f672d266aaa39. Production verification remains pending.
+
+## Daily Briefing · R2 closed · ready for hosted checks
+
+Independent brief_review design 2425dfa PASS and cumulative implementation 2b6806582154413d6ed39f72c12a3c9355ca5af4 vs 4629dde PASS. Single stale-clear finding closed, P0/P1/P2 all zero. Pending hosted checks and deployment verification. No change to clinical records.
+
+## Daily Briefing · R2 correction tested · closure pending
+
+Review at 2c90136 found that deleting the row could let an old unsaved tab restore cleared notes. Clear now replaces the encrypted payload with an empty generation through normal expiry. Verified original stale token denied after save and clear, read still empty. 12 affected tests passed. No other material finding.
+
+## Daily Briefing · Implementation tested · independent R2 pending
+
+51 targeted synthetic pytest checks passed, including evening to morning handover at 1268, 634 and 390 px, changed appointment, stale save, link revocation, physician-only auth, expiry, AI isolation, Day and existing calendar. Node home agenda PASS. Temporary PostgreSQL verified storage carry and insert fencing. No live clinical writes. Uses existing navigation and an original vector landscape. Source comparison excludes unassociated email, phone and GESY. Writer unchanged.
+
+## Daily Briefing · Implementation started
+
+R2 design 2425dfa PASS by brief_review. Implement the approved bounded slice with staff clinician authentication, protected expiry and optimistic concurrency. Writer unchanged.
+
+## Daily Briefing · Design review pending
+
+Writer feat/clinical-daily-brief, base 4629dde, clinician-approved integration, real read verification and installation after final checks. Scope per SLICE_PLAN_CURRENT.md. No live clinical writes. Prior release closed.
+
 ## 25 December 2026 · Clinical Day and linear patient journey · live
 
 The clinician approved the prototype, real-source integration and installation. [Cockpit #353](https://github.com/athpapachr-cmd/osteoporosis/pull/353) connects the schedule and decision queue to existing feeds. Tasks span the available width. Older deadlines and individual unscheduled surgeries are accessible separately. The Day summary shares these groups. The test chart is available under Sources. Ordinary charts open on the chronological line with the latest visit selected. Each stop links to its own record, actions and follow-up. Latest preparation remains distinct. No new automatic matching, clinical writes, provider changes or migrations.
