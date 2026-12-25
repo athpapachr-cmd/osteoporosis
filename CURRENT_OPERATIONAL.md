@@ -1,3 +1,7 @@
+## Daily Briefing · R2 closed · ready for hosted checks
+
+Independent brief_review design 2425dfa PASS and cumulative implementation 2b6806582154413d6ed39f72c12a3c9355ca5af4 vs 4629dde PASS. Single stale-clear finding closed, P0/P1/P2 all zero. Pending hosted checks and deployment verification. No change to clinical records.
+
 ## Daily Briefing · R2 correction tested · closure pending
 
 Review at 2c90136 found that deleting the row could let an old unsaved tab restore cleared notes. Clear now replaces the encrypted payload with an empty generation through normal expiry. Verified original stale token denied after save and clear, read still empty. 12 affected tests passed. No other material finding.
