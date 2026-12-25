@@ -1,3 +1,7 @@
+## 25 December 2026 · Step A visual completion
+
+DESIGN · PO approved completion and conditional installation following technical and visual checks. Writer cockpit/step-a-visual from 7c9b3c4. R2 because chart preparation is projected from protected booking links. Scope and verification in SLICE_PLAN_CURRENT.md. Prior Step A history below. Separate Step B and secretary excluded. Next independent design review.
+
 ## 25 December 2026 · Cockpit Step A installed · writer closed
 
 [Step A](https://github.com/athpapachr-cmd/osteoporosis/pull/357) keeps Day decisions and open work visible while switching preparation dates. Groups keep the source meaning of dates, including reminders, waiting items and undated work. Empty days keep the calendar. No inference of clinic closure. Evening review prioritises outstanding work and opens the selected Day list through the preparation guard. Only successful acknowledgements observed on this page count as confirmed today. Reload loses that observation. Other history has no verified completion time. Six Tools shortcuts reuse existing routes. No new clinical writes, access, secretary, OR-19A or availability changes.
