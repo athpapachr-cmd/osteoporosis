@@ -176,6 +176,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
     before=c.get(ROOT+"/chart").json()
     errors=[]
     lost_response=[]
+    pending_completion=[]
     def route(r):
         req=r.request
         url=urlsplit(req.url)
@@ -187,6 +188,9 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         if path.startswith((ROOT+"/","/clinical/patients-v2")):
             res=c.request(req.method,path+"?"+url.query,content=req.post_data_buffer,headers={"Content-Type":"application/json"})
             if res.status_code!=200:errors.append((path,res.status_code))
+            if path.endswith("/workspace") and req.method=="POST" and req.post_data_json["kind"]=="done":
+                pending_completion.append((r,res))
+                return
             if path.endswith("/review") and lost_response:
                 lost_response.pop()
                 return r.abort()
@@ -220,7 +224,18 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         expect(p.locator(".desk-handoff")).to_contain_text("Δοκιμή επανάκλησης")
         p.locator(".desk-handoff button").click()
         p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης").get_by_text("Ολοκλήρωση").click()
+        search=p.locator('#ceGlobalNav button[aria-label="Αναζήτηση"]')
+        chart_url=p.url
+        search.click()
+        assert p.url==chart_url and pending_completion
+        expect(p.locator(".pv-ready")).to_be_visible()
+        held,receipt=pending_completion.pop()
+        held.fulfill(status=receipt.status_code,json=receipt.json())
         expect(p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης").get_by_text("Ολοκλήρωση")).to_have_count(0)
+        expect(p.locator(".pv-status")).to_contain_text("Αποθηκεύτηκε")
+        search.click()
+        p.wait_for_url("https://patients.test/static/cockpit/?view=patients")
+        expect(p.locator(".pv-name")).to_have_count(1)
         p.goto("https://patients.test/static/cockpit/?view=secretary")
         expect(p.locator("#doctorAttentionList")).to_contain_text("Καμία εργασία σε αναμονή")
         p.goto("https://patients.test/static/cockpit/?view=patients")

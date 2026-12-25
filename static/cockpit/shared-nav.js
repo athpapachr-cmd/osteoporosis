@@ -128,7 +128,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       search.onclick=()=>{
         const field=document.getElementById("visitPatientSearch");
         if(field?.getClientRects().length){field.focus();field.scrollIntoView({block:"center"});}
-        else location.assign(ROOT+"?view=patients");
+        else if(window.CockpitStoredChart?.canLeave?.()!==false)location.assign(ROOT+"?view=patients");
       };
       tools.onclick=()=>window.CockpitTools(tools);
     }else{
