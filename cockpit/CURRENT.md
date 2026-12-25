@@ -1,5 +1,11 @@
 ## 25 December 2026 · Cockpit Step A
 
+CI HOLD · #357 cockpit-home expected the superseded doctor-shell URL in the iCloud UI test. Aligned that one version assertion with the delivered HTML. Local iCloud UI PASS. No runtime or design delta from reviewed f81a41b. Await new CI.
+
+R1 POST-CODE PASS · step_a_review exact f81a41b6afe5caf73183378f0294a239e979de87 versus fresh 16bbbe5. Complete for declared scope, no material findings. CI required before squash.
+
+RELEASE HOLD · PR #357 at f81a41b6afe5caf73183378f0294a239e979de87 against 16bbbe5. Pending independent review and GitHub checks. No installation yet.
+
 TESTED · Step A uses existing live sources. Persistent open lists, grouped decisions, explicit coverage, guarded links, evening review, six shortcuts. Today confirmations only from successful responses observed on this page, no historical resolution time supplied. Synthetic validations passed 5 daily API, 4 browser tests including 1440/634/390 layouts, final closing layout rerun, shell/agenda/attention/shared navigation. Next exact-head review and CI before merge.
 
 START · PO approved interactive Step A and requested release after final checks. Writer cockpit/step-a-briefing from verified 16bbbe525de81f7ad35499f2f5ec3f8286a6d91e. R1 bounded read-only UI using existing Day classification, commands and Briefing editor. No clinical logic, write, identity, authorisation, new API, secretary, OR-19A, operating calendar or Step B. Next implement, synthetic validation, independent exact-head review, CI, squash and verify Render and production smoke. Dynamic guided consultation programme unchanged. Prior entries historical.
