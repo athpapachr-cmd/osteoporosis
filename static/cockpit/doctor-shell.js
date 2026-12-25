@@ -175,13 +175,14 @@
     content.replaceChildren();
     $("doctorPopoverTitle").textContent={
       day:"Πρόγραμμα ημέρας",calls:"Κλήσεις γραμματέα",inbox:"Κλινικά εισερχόμενα",
-      tasks:"Εκκρεμότητες ιατρείου",notion:"Οι εργασίες μου",actions:"Ενέργειες"
+      tasks:"Εκκρεμότητες ιατρείου",notion:"Οι εργασίες μου",actions:"Ενέργειες",tools:"Εργαλεία"
     }[kind];
     if(kind==="day"){state.day=dayKey();loadDay();}
     else if(kind==="calls")callPeek();
     else if(kind==="inbox")inbox();
     else if(kind==="tasks")tasks();
     else if(kind==="notion")notionTasks();
+    else if(kind==="tools")tools();
     else commands();
   }
   async function loadDay(focusId) {
@@ -1036,15 +1037,25 @@
   const links=[
     {name:"Εισερχόμενα ασθενών",hint:"Κλινικά και αταξινόμητα email προς έλεγχο",href:"/static/cockpit/#icloud-mail"},
     {name:"Καταγραφή επίσκεψης",hint:"Visit Capture",href:"/static/cockpit/visit-capture/"},
-    {name:"Παραπεμπτικό φυσιοθεραπείας",hint:"Κείμενο για ΓεΣΥ",href:"/clinical/clinic-utilities/physio-referral"},
-    {name:"Αναρρωτική άδεια",hint:"Κλινικό έγγραφο",href:"/clinical/clinic-utilities/sick-leave"},
-    {name:"RF · Ραδιοκύματα",hint:"Αίτηση",href:"/clinical/clinic-utilities/rf"},
-    {name:"Ιατρική έκθεση",hint:"Σύνταξη έκθεσης",href:"/clinical/clinic-utilities/medical-report"},
-    {name:"Οστεοπόρωση",hint:"Module 01",href:"/static/baseline-audit/"},
+    {group:"Έγγραφα και αιτήσεις",name:"Παραπεμπτικό φυσιοθεραπείας",hint:"Κείμενο για ΓεΣΥ",href:"/clinical/clinic-utilities/physio-referral"},
+    {group:"Έγγραφα και αιτήσεις",name:"Αναρρωτική άδεια",hint:"Κλινικό έγγραφο",href:"/clinical/clinic-utilities/sick-leave"},
+    {group:"Έγγραφα και αιτήσεις",name:"RF · Ραδιοσυχνότητες",hint:"Αίτηση",href:"/clinical/clinic-utilities/rf"},
+    {group:"Έγγραφα και αιτήσεις",name:"Ιατρική έκθεση",hint:"Σύνταξη έκθεσης",href:"/clinical/clinic-utilities/medical-report"},
+    {group:"Κλινικές ενότητες",name:"Οστεοπόρωση",hint:"Module 01",href:"/static/baseline-audit/"},
     {name:"Εβδομαδιαίο ημερολόγιο",hint:"Οστεοπόρωση και κλινικό πρόγραμμα",href:"/static/clinical-calendar/"},
     {name:"Γραμματεία",hint:"Κλήσεις και πλήρες πρόγραμμα",href:"https://ortho-reception-backend-v2.onrender.com/dashboard"},
-    {name:"Εκπαίδευση",hint:"Clinical Learning",href:"/static/clinical-learning/"}
+    {group:"Εκπαίδευση",name:"Learning Hub",hint:"Clinical Learning",href:"/static/clinical-learning/"}
   ];
+  window.CockpitTools=opener=>openPanel("tools",opener);
+  function tools(){
+    let group;
+    for(const entry of links.filter(x=>x.group)){
+      if(entry.group!==group){group=entry.group;content.append(sectionTitle(group));}
+      const a=newLink(entry.name,entry.href,entry.hint);
+      a.target="_blank";a.rel="noopener noreferrer";content.append(a);
+    }
+    content.querySelector("a")?.focus();
+  }
   function commands() {
     if(window.CockpitPatients){
       const inChart=!$("visitWorkspacePatient").hidden&&!!document.querySelector(".pv-ready");
@@ -1064,7 +1075,8 @@
     content.append(input,list);
     const draw=()=>{
       list.replaceChildren();const q=input.value.toLocaleLowerCase("el");
-      for(const item of links.filter(x=>(x.name+" "+x.hint).toLocaleLowerCase("el").includes(q))){
+      if(!q)list.append(action("Εργαλεία","Έγγραφα, κλινικές ενότητες και Learning Hub",()=>openPanel("tools",buttons.actions)));
+      for(const item of links.filter(x=>(x.name+" "+x.hint+" "+(x.group||"")).toLocaleLowerCase("el").includes(q))){
         list.append(newLink(item.name,item.href,item.hint));
       }
       if(!list.children.length)list.append(text("Δεν βρέθηκε ενέργεια."));

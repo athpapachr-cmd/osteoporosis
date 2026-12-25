@@ -1,5 +1,7 @@
 ## 25 December 2026 · Cockpit Step A
 
+TESTED · Step A uses existing live sources. Persistent open lists, grouped decisions, explicit coverage, guarded links, evening review, six shortcuts. Today confirmations only from successful responses observed on this page, no historical resolution time supplied. Synthetic validations passed 5 daily API, 4 browser tests including 1440/634/390 layouts, final closing layout rerun, shell/agenda/attention/shared navigation. Next exact-head review and CI before merge.
+
 START · PO approved interactive Step A and requested release after final checks. Writer cockpit/step-a-briefing from verified 16bbbe525de81f7ad35499f2f5ec3f8286a6d91e. R1 bounded read-only UI using existing Day classification, commands and Briefing editor. No clinical logic, write, identity, authorisation, new API, secretary, OR-19A, operating calendar or Step B. Next implement, synthetic validation, independent exact-head review, CI, squash and verify Render and production smoke. Dynamic guided consultation programme unchanged. Prior entries historical.
 
 ## 25 December 2026 · Daily Briefing installed · writer closed

@@ -52,6 +52,9 @@ def test_evening_to_morning(daily, monkeypatch):
             loc(".db-row").click()
             expect(loc(".db-detail")).to_contain_text("Τι συμφωνήθηκε")
             loc(".db-form textarea").first.fill("Δοκιμή ελέγχου")
+            page.once("dialog",lambda dialog:dialog.dismiss())
+            loc(".db-sheet").get_by_role("button",name="Κλείσιμο ημέρας").click()
+            expect(loc(".db-form textarea").first).to_have_value("Δοκιμή ελέγχου")
             expect(loc(".db-primary")).to_be_disabled()
             for item in loc(".db-form input").all():
                 item.check()
