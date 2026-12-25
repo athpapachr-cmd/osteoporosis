@@ -1,3 +1,5 @@
+> **25 Dec 2026 · DAILY BRIEFING RELEASED** · #355 live at 9ad1439. [Verification and read-only evidence limits](cockpit/CURRENT.md). Writer closed. Original scope follows.
+
 ## Daily Briefing · 2026-12-25 · R2 design
 
 Owner-approved evening and morning prototype. Extend protected clinical Day with dedicated responsive full briefing for Cyprus today and tomorrow, accessible from Day and closing. Keep existing work, communications, calendar, surgical and journey owners. Reuse actual validated Reception schedule, require complete day coverage and valid unique canonical UIDs. Show booking alone with existing explicit chart choice unless exact active chart_linked evidence matches. No name-based association or synthetic chart. No implicit attendance, email, GESY result or patient contact inference.
