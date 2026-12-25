@@ -113,6 +113,10 @@ def test_partial_clear_and_expiry(daily, monkeypatch):
     save.update(token=partial["token"], action="complete")
     call("daily-save",409,**save)
     assert call("daily-save",**{**save,"action":"clear"})["review"] is None
+    empty = call("daily-read",context=ctx)
+    assert empty["review"] is None and empty["state"]=="todo" and empty["token"] != read["token"]
+    call("daily-save",409,**{**save,"action":"save","token":read["token"]})
+    assert call("daily-read",context=ctx)["review"] is None
     monkeypatch.setattr(vault, "_now", lambda db: (brief._utcnow()+timedelta(days=2)).replace(tzinfo=None))
     call("daily-read",409,context=ctx)
 

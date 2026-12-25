@@ -173,10 +173,9 @@ def _state(db, actor, source, req, keys, started):
         if not hmac.compare_digest(token, req.token):
             _conflict()
         if req.action == "clear":
-            if row:
-                db.delete(row)
-                db.flush()
-            saved, delta, row = {}, [], None
+            # A fresh empty generation prevents older tabs restoring cleared notes.
+            saved, delta = {}, []
+            row = _store(db, row, key, day, encryption, saved)
         else:
             review = req.review
             complete = req.action == "complete"
