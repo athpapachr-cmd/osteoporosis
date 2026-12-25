@@ -1157,6 +1157,7 @@ def test_browser_web_audio_review_and_confirmed_save(setup, monkeypatch):
             page.locator("#ceGlobalLoginForm button[type=submit]").click()
             expect(page.locator("#ceGlobalAuthStatus")).to_contain_text("Συνδέθηκες")
             page.keyboard.press("Escape")
+            page.get_by_role("button", name="Πηγές", exact=True).click()
             page.locator("#captureTestPatient").click()
             expect(page.locator("#captureOpen")).to_be_visible()
             page.locator("#captureOpen").click();page.locator("#captureModeAI").click()

@@ -1,3 +1,11 @@
+## Clinical Day and linear patient journey · implementation tested
+
+Connected Clinical Day and linear patient journey to the existing protected sources. No backend or migration changes. Targeted isolated browser checks passed for four stored visits, original record, linked actions, lock reset, Day, surgery counts and split view. Fixed chart obligation controls and verified revision and undo. Five navigation, agenda, attention and inbox scripts passed. Final combined rerun, independent implementation review, GitHub checks, release and readback pending.
+
+## Clinical Day and linear patient journey · implementation
+
+R2 independent pre-code PASS at 4272f262ce36e28a12e2562bb6ca5f716c1bae72 (journey_review). Use existing protected queue without expanding published summary data. Latest preparation remains distinct from historical selection. Implement and verify on codex/cockpit-journey-20261225.
+
 ## 25 December 2026 · Clinical Day and linear patient journey · design
 
 Clinician approved the interactive prototype and requested implementation with real sources and installation after final checks. Writer codex/cockpit-journey-20261225 from fc0530c305712bccacd6827c4cd86f4bdb8591c3, live runtime 49db226. R2 conservative review for clinical presentation and routing. Next independent design review, implementation, targeted browser checks, exact-head review and CI before merge, Render and read-only verification. Revert scoped runtime commit for rollback.

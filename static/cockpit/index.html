@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="/static/cockpit/shared-nav.css" />
   <script src="/static/cockpit/start-page.js?v=20261112"></script>
   <link rel="stylesheet" href="/static/cockpit/clinical-day.css" />
-  <link rel="stylesheet" href="/static/cockpit/patients-v2.css?v=unified-20261224" />
-  <link rel="stylesheet" href="/static/cockpit/clinic-desk.css?v=day20261225" />
+  <link rel="stylesheet" href="/static/cockpit/patients-v2.css?v=journey-20261225" />
+  <link rel="stylesheet" href="/static/cockpit/clinic-desk.css?v=journey-20261225" />
   <link rel="stylesheet" href="/static/cockpit/worklist.css?v=day20261225" />
 
 </head>
@@ -416,6 +416,7 @@ ENCOUNTER DETAIL
           <span id="surgeryQueueState" class="status-chip">Φόρτωση…</span>
         </div>
 
+        <button type="button" class="button secondary" id="surgeryShowAll" hidden>Χωρίς ημερομηνία · Εμφάνιση όλων των χειρουργείων</button>
         <details id="surgeryEditorDetails" class="surgery-editor">
           <summary class="button secondary">Νέο pending χειρουργείο</summary>
           <form id="surgeryForm" class="surgery-form">
@@ -652,9 +653,9 @@ ENCOUNTER DETAIL
 
   <script src="/static/cockpit/clinical-workspace.js?v=quietmail1" defer></script>
   <script src="/static/cockpit/visit-brief.js?v=visit-preparation-20261118" defer></script>
-  <script src="/static/cockpit/app.js?v=home-attention-20261118" defer></script>
+  <script src="/static/cockpit/app.js?v=journey-20261225" defer></script>
   <script src="/static/cockpit/office-cases.js?v=home-attention-20261118" defer></script>
-  <script src="/static/cockpit/patient-chart.js?v=unified-20261224" defer></script>
+  <script src="/static/cockpit/patient-chart.js?v=journey-20261225" defer></script>
   <script src="/static/cockpit/patient-entry.js?v=chart-continuity-20261018" defer></script>
   <script src="/static/cockpit/clinic-desk.js?v=inbox2" defer></script>
   <script src="/static/cockpit/obligations-view.js?v=day20261225" defer></script>
@@ -662,10 +663,10 @@ ENCOUNTER DETAIL
   <script src="/static/cockpit/icloud-triage.js?v=quietmail1" defer></script>
   <script src="/static/cockpit/icloud-inbox.js?v=sync2" defer></script>
   <script src="/static/cockpit/doctor-shell.js?v=day20261225" defer></script>
-  <script src="/static/cockpit/home-agenda.js?v=day20261225" defer></script>
+  <script src="/static/cockpit/home-agenda.js?v=journey-20261225" defer></script>
   <script src="/static/cockpit/shared-nav.js?v=sync1" defer></script>
-  <script src="/static/cockpit/clinical-day.js?v=day20261225" defer></script>
+  <script src="/static/cockpit/clinical-day.js?v=journey-20261225" defer></script>
   <script src="/static/cockpit/home-attention.js?v=ob2" defer></script>
-  <script src="/static/cockpit/patients-v2.js?v=day20261225" defer></script>
+  <script src="/static/cockpit/patients-v2.js?v=journey-20261225" defer></script>
 </body>
 </html>

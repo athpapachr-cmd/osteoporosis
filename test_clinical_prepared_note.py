@@ -143,6 +143,7 @@ def test_browser_direct_paste_one_save_full_chart_prompt_edit_and_mode_race(setu
                 page.locator('#ceGlobalKey').click(); page.locator('#ceGlobalKeyInput').fill(KEY)
                 page.locator('#ceGlobalLoginForm button[type=submit]').click()
                 expect(page.locator('#ceGlobalAuthStatus')).to_contain_text('Συνδέθηκες'); page.keyboard.press('Escape')
+                page.get_by_role("button", name="Πηγές", exact=True).click()
                 page.locator('#captureTestPatient').click(); page.locator('#captureOpen').click()
                 expect(page.locator('#captureModeDirect')).to_have_attribute('aria-pressed', 'true')
                 expect(page.locator('#captureWebAudio')).not_to_be_visible()

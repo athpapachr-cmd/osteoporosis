@@ -899,7 +899,7 @@ def test_compact_branch_and_permanent_removal_browser(setup,tmp_path):
                 undo=row.get_by_role('button',name='Αναίρεση',exact=True).bounding_box();remove=row.get_by_role('button',name='Διαγραφή υποχρέωσης',exact=True).bounding_box()
                 assert abs(undo['y']-remove['y'])<1 and remove['x']>undo['x']
                 assert row.bounding_box()['height']<220
-                page.locator('.patient-timeline').screenshot(path=str(tmp_path/f'compact-trajectory-{width}.png'))
+                page.locator('.patient-chart-obligations').screenshot(path=str(tmp_path/f'compact-trajectory-{width}.png'))
                 row.locator('.pending-open').first.click();popup=page.locator('.patient-pending-dialog')
                 expect(popup.locator('blockquote')).to_have_count(1)
                 expect(popup.get_by_role('button',name='Δημιουργήθηκε στην επίσκεψη',exact=False)).to_be_visible()
