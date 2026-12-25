@@ -87,7 +87,8 @@ class PendingLifecycleAction(BaseModel):
 class WorklistChoice(BaseModel):
     """Where to revisit a task. Does not confirm any clinical step."""
     model_config = {"extra": "forbid", "strict": True}
-    mode: Literal["visit", "attention", "information", "default"]
+    mode: Literal["visit", "attention", "information", "default", "next_visit", "waiting", "review", "undo"]
+    not_performed: bool = False
     reminder: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     expected_revision: int = Field(ge=0)
     idempotency_key: str = Field(min_length=16, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
@@ -196,10 +197,25 @@ def project_lifecycle(session,row,events=None):
         events=_events(session,row)
     # Later clinical events always supersede an earlier display preference.
     route = {}
-    if events and events[-1].kind == "worklist" and row.status in ("open","awaiting_patient","awaiting_result"):
-        value = events[-1].plan_json or {}
-        if value.get("mode") in ("visit", "attention", "information"):
+    # A revision-bound undo reverses just the immediately preceding routing
+    # event. Both remain in the audit trail, neither changes checkpoint truth.
+    effective = []
+    for event in events:
+        if event.kind=="worklist" and (event.plan_json or {}).get("mode")=="undo":
+            if effective and effective[-1].kind=="worklist":
+                effective.pop()
+        else:
+            effective.append(event)
+    if effective and effective[-1].kind == "worklist" and row.status in ("open","awaiting_patient","awaiting_result"):
+        value = effective[-1].plan_json or {}
+        if value.get("mode") in ("visit", "attention", "information", "next_visit", "waiting", "review"):
             route = {"worklist": {"mode": value["mode"], "reminder": value.get("reminder")}}
+            if value.get("not_performed") is True:
+                route["worklist"]["not_performed"] = True
+    checks = [e.recorded_at.isoformat()+"Z" for e in effective if e.kind=="worklist"
+              and (e.plan_json or {}).get("not_performed") is True]
+    if checks:
+        route["not_performed_checks"] = checks
     active=next((e for e in reversed(events) if e.kind in ("cancelled","reopened")),None)
     return {**route, "revision":_revision(events), "cancellation_event_id":active.id if active and active.kind=="cancelled" and row.status=="cancelled" else None}
 
@@ -292,6 +308,10 @@ def attach_pending_one_tap_routes(router,engine,protected):
             row,actor=load(db,patient_id,pending_id,request)
             _current_member(db,row)
             desired={"mode":action.mode,"reminder":action.reminder}
+            if action.not_performed:
+                if action.mode not in ("next_visit","review","waiting"):
+                    raise HTTPException(422,"Choose a follow-up for this observation")
+                desired["not_performed"]=True
             prior=replay(db,row,actor,action.idempotency_key,"worklist","__worklist__",
                          plan=desired,expected_revision=action.expected_revision)
             if prior:
@@ -300,17 +320,22 @@ def attach_pending_one_tap_routes(router,engine,protected):
             if row.status not in ("open","awaiting_patient","awaiting_result") or _revision(events)!=action.expected_revision:
                 raise HTTPException(409,"Reload active obligation")
             today=datetime.now(ZoneInfo("Asia/Nicosia")).date().isoformat()
-            if action.mode=="visit":
+            if action.mode=="undo":
+                last=events[-1] if events else None
+                if (not last or last.kind!="worklist" or last.actor_principal_id!=actor.principal_id
+                        or last.actor_role!=actor.role or (last.plan_json or {}).get("mode") in ("undo","information")):
+                    raise HTTPException(409,"Reload active obligation")
+            if action.mode in ("visit","review"):
                 try:
                     valid=bool(action.reminder and date.fromisoformat(action.reminder).isoformat()==action.reminder)
                 except ValueError:
                     valid=False
-                if not valid or action.reminder<=today:
+                if not valid or action.reminder<today or (action.mode=="visit" and action.reminder==today):
                     raise HTTPException(422,"Select a future reminder")
-                if row.review_date and row.review_date<=today:
+                if action.mode=="visit" and row.review_date and row.review_date<=today:
                     raise HTTPException(409,"Current deadline takes precedence")
             elif action.reminder is not None:
-                raise HTTPException(422,"Reminder only for visit")
+                raise HTTPException(422,"Unexpected reminder")
             event=PendingCheckpointEventORM(
                 id=str(uuid4()),idempotency_key=action.idempotency_key,pending_id=row.id,
                 patient_id=patient_id,checkpoint_key="__worklist__",plan_version=1,kind="worklist",

@@ -390,10 +390,11 @@
       return card('Εκκρεμότητες',state?button('＋ Προσωπική εργασία',()=>edit('task','Εργασία φακέλου')):null,
         state?button('Κλήση για ραντεβού',()=>edit('task','Αναμονή από Γραμματεία · Χωρίς αυτόματη κλήση',
           {waiting:'Γραμματεία',text:'Τηλεφωνική επικοινωνία για ραντεβού επανεξέτασης'})):null,
-        ...data.pending.filter(active).sort((a,b)=>Number(b.lifecycle?.worklist?.mode==='visit')-Number(a.lifecycle?.worklist?.mode==='visit')).map(t=>{
-          const choice=t.lifecycle?.worklist;
-          const note=choice?.mode==='visit'?'Στην επίσκεψη · υπενθύμιση '+fmt(choice.reminder):
-            choice?.mode==='information'?'Νέο στοιχείο προς έλεγχο':choice?.mode==='attention'?'Προσοχή':'';
+        ...data.pending.filter(active).sort((a,b)=>{
+          const visit=t=>Number(['visit','next_visit'].includes(t.lifecycle?.worklist?.mode));
+          return visit(b)-visit(a);
+        }).map(t=>{
+          const note=window.CockpitWorklist?.routeLabel?.(t.lifecycle?.worklist)||'';
           return div('pv-line',button(t.description,()=>ui.pending(t),'pv-link'),
             hint([note,labels[t.status],t.review_date?'Προθεσμία '+fmt(t.review_date):''].filter(Boolean).join(' · ')));
         }),

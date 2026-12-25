@@ -13,7 +13,7 @@ def test_clinic_desk(tmp_path):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         try:
-            for width in (1440, 390):
+            for width in (1440, 634, 390):
                 exercise(browser, width, tmp_path)
         finally:
             browser.close()
@@ -56,7 +56,9 @@ def exercise(browser, width, tmp_path):
             assert set(data)<={"mode","expected_revision","reminder","idempotency_key"}
             decisions.append(data["mode"])
             life={"revision":len(decisions)}
-            if data["mode"]!="default":
+            if data["mode"]=="undo":
+                life["worklist"]={"mode":decisions[-3],"reminder":None}
+            elif data["mode"]!="default":
                 life["worklist"]={"mode":data["mode"],"reminder":data.get("reminder")}
             pending[0]["lifecycle"]=life
             return route.fulfill(json={"lifecycle":life})
@@ -108,8 +110,9 @@ def exercise(browser, width, tmp_path):
         page.screenshot(path=tmp_path/f"{k}-{width}.png")
     goto("?view=day")
     expect(page.locator(".cd-attention")).to_contain_text("ΓεΣΥ")
-    page.locator("#cd-jobs").get_by_text("Αύριο 3").click()
-    expect(page.locator("#cd-jobs")).to_contain_text("Μαγνητική")
+    expect(page.locator("#cd-jobs")).not_to_contain_text("Μαγνητική")
+    expect(page.locator('.cd-follow [data-filter="wait"]')).to_contain_text("3")
+    assert page.locator("#cd-jobs").bounding_box()["width"] >= page.locator(".clinical-two-panels").bounding_box()["width"]-3
     capture("day")
     page.locator(".cd-attention").get_by_text("Άνοιγμα email").click()
     expect(page.locator(".desk-notice")).to_contain_text("δεν επιβεβαιώνει")
@@ -145,18 +148,29 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".doctor-obligation-row")).to_have_count(1)
     expect(page.locator(".doctor-obligation-row")).to_contain_text("Παραλήφθηκε")
     capture("tasks")
-    page.locator(".wl-actions").get_by_text("Στην επίσκεψη").click()
+    page.locator(".wl-actions").get_by_text("Στην επίσκεψη",exact=True).click()
+    page.locator(".wl-actions select").select_option("review")
     expect(page.locator(".wl-actions input")).to_have_value("2026-12-12")
+    page.locator(".wl-actions select").select_option("next_visit")
     page.locator(".wl-actions").get_by_text("Αποθήκευση").click()
     expect(page.locator('[data-bucket="visit"] strong')).to_have_text("1")
     page.locator('[data-bucket="visit"]').click()
     expect(page.locator(".wl-head")).to_contain_text("Μαγνητική")
     page.locator("#wlRail").get_by_text("Προετοιμασία").click()
     expect(page.locator(".doctor-obligation-row")).to_have_count(3)
-    expect(page.locator(".wl-actions")).to_contain_text("Υπενθύμιση")
+    expect(page.locator(".wl-actions").first).to_contain_text("Στην επόμενη επίσκεψη")
     page.locator("#doctorObligationsFeedback").get_by_text("Αναίρεση").click()
     expect(page.locator('[data-bucket="visit"] strong')).to_have_text("0")
-    assert decisions==["information","visit","information"]
+    assert decisions==["information","next_visit","undo"]
+    goto("?view=day")
+    expect(page.locator(".cd-attention")).to_contain_text("Νέο στοιχείο")
+    expect(page.locator(".cd-attention")).not_to_contain_text("Αξιολόγηση μέτρησης")
+    expect(page.locator(".cd-work")).not_to_have_count(0)
+    expect(page.locator("#cd-jobs")).to_contain_text("Εκπρόθεσμη")
+    expect(page.locator(".cd-work .cd-tag").get_by_text("Χωρίς προθεσμία")).to_have_count(0)
+    page.locator('.cd-follow [data-filter="none"]').click()
+    expect(page.locator('[data-bucket="none"]')).to_have_attribute("aria-pressed","true")
+    expect(page.locator(".wl-head")).to_have_count(5)
     page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
     expect(page.locator("#wlRail")).to_be_empty()
     expect(page.locator("#doctorObligationsRows")).to_be_empty()

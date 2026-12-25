@@ -81,6 +81,12 @@ def test_browser_shared_entry_and_late_results(setup,tmp_path):
                 # Provider booking boundary only is a fixture. Manual registry is real protected HTTP/DB.
                 reads=[];page.on('request',lambda r:reads.append(r.url) if '/clinical/patient/' in r.url and r.url.endswith('/chart') else None)
                 page.route('**/clinical/calendar/visit-brief/chart-read',lambda route:route.fulfill(status=503,json={'detail':'Fresh appointment source unavailable'}))
+                if width==390:
+                    summary=page.locator('.cd-unfold-button')
+                    expect(summary).to_contain_text('Τώρα')
+                    expect(page.locator('#homeAgendaRows .hg-row.current')).not_to_be_visible()
+                    summary.click()
+                    expect(summary).to_have_attribute('aria-expanded','true')
                 page.locator('#homeAgendaRows .hg-row').filter(has_text='Συνθετικός Είσοδος').first.click();expect(page.locator('#visitBriefIdentity')).to_contain_text('Δεν ανανεώθηκε το ραντεβού',timeout=10000)
                 expect(page.locator('#visitBriefName')).to_have_text('Συνθετικός Είσοδος')
                 expect(page.locator('#visitBriefClinical')).not_to_be_visible()

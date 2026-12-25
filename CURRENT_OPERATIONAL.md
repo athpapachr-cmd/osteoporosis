@@ -1,3 +1,24 @@
+## 25 December 2026 · PR #351 · hosted follow-up
+
+Both visit-capture jobs expected a direct appointment click even on a collapsed narrow schedule. Exercise the visible Now summary first at 390px, confirm expansion and retain existing assertions. The other failure on chart reload in one of two home runs did not reproduce locally. Both targeted flows passed together. Runtime unchanged from 5e6f3d41. Verify final hosted checks and test delta before merge.
+
+## 25 December 2026 · PR #351 · independent review passed
+
+Independent R2 post-code desk_review PASS at 5e6f3d4194bcd1a583edaff340f5695522b2e05c against e81ecc68. PR #351 published. Next verify all hosted checks on this head and base, then authorised squash and automatic Render deployment.
+
+## 25 December 2026 · Actionable Day · local evidence ready
+
+SQLite and isolated PostgreSQL signed write integrity 115 passed, one SQLite-specific test inapplicable on PostgreSQL. 45 targeted Day, desk, agenda, chart, CP2 and home tests passed. Additional real route synthetic Chromium exercised overdue wait → clinician checked → next visit → undo and completed history. Standalone doctor desktop/half/mobile and five JS suites passed. Updated superseded assertions for active scope, date filters, shell version and waiting. No live writes. Independent R2 fidelity review and hosted checks next.
+
+## 25 December 2026 · R2 design passed · implementation active
+
+Independent desk_review passed design on e81ecc68. Retain prior reminder contracts and idempotency fingerprints, explicit clinician decision, reactivation and exact shared projection. Implement approved classifications, read-only completion history and layout. No schema changes.
+
+## 25 December 2026 · Actionable Day and patient obligations · R2 design
+
+Clinician approved the interactive prototype and requested live integration and installation after final checks. Sole writer cockpit/day-actionable-20261225 on verified e81ecc68f4213cce6ae27c35e21ee38840699ca5. Scope Day, obligations, patient reminders and existing worklist event/API, relevant tests and receipts. No overlapping writer. Prior inbox closed.
+Old dates alone sent patient waits to alerts, undated open items to Today. Reuse shared classifier and append-only worklist with signed membership, clinician auth, CAS and replay. Preserve legacy visit-with-cutoff. New deliberate routing to next visit even if overdue, wait, today or explicit review date, with optional clinician attestation that the action has not happened. Keep original deadline, status, audit and signed visit. No clinical completion by routing or email. New explicit mail information or later receipt reactivates review, never infer matching or nonperformance. Preserve unassigned due active actions in Today marked late, explicit attention and information in flags. Separate undated, waits and visit counters with direct filtered access. Compact responsive full-width tasks and agenda. No provider writes, schema change or live patient mutations in verification. Next independent R2 design review then implement, focused browser and database evidence, exact review, PR checks and release.
+
 ## 24 December 2026 · Background inbox preparation and early display · live
 
 The clinician authorised background sync, installation after checks and real-data timing. [Cockpit #348](https://github.com/athpapachr-cmd/osteoporosis/pull/348) c6fbcbf8895a803aa0da8589baefe6dd135e81d2 installed on [Render](https://dashboard.render.com/web/srv-d5qfk31r0fns73di596g/deploys/dep-dcmioubl550s73cdq87g) at 2026-12-24T14:32:23.303302Z. R2 design 1ea7cf58 and implementation 519c8caf passed, 24/24 hosted checks passed. First measurement after a browser navigation retry, 4.24–6.40 s for 20 rows, still waiting on iCloud.

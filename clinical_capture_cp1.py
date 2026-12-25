@@ -432,17 +432,21 @@ def attach_cp1(router, engine, protected, context_for, ensure_patient):
 
     @router.get("/clinical-updates", dependencies=protected)
     def updates(response: Response, request: Request, scope: str=Query(default="real",pattern="^(real|test)$"), active_only: bool=False,
-                worklist: bool=False, after: str | None=Query(None,min_length=1,max_length=120)):
+                worklist: bool=False, resolved_only: bool=False, after: str | None=Query(None,min_length=1,max_length=120)):
         response.headers["Cache-Control"]="no-store"
         with Session(engine) as db:
             test_ids=(*SYNTHETIC_161_PATIENT_IDS,TEST_ID)
             stmt=select(ClinicalPendingORM,PatientORM).where(ClinicalPendingORM.status!="deleted").join(PatientORM,PatientORM.patient_id==ClinicalPendingORM.patient_id)
             stmt=stmt.where(PatientORM.patient_id==TEST_ID if scope=="test" else PatientORM.patient_id.not_in(test_ids))
+            if resolved_only:
+                if active_only or not worklist:
+                    raise HTTPException(422,"Choose one worklist")
+                stmt=stmt.where(ClinicalPendingORM.status=="resolved")
             if active_only:stmt=stmt.where(ClinicalPendingORM.status.in_(("open","awaiting_patient","awaiting_result")))
             ready=installed(db.connection())
             if worklist:
-                if not active_only:
-                    raise HTTPException(422,"Active obligations only")
+                if not (active_only or resolved_only):
+                    raise HTTPException(422,"Choose active or resolved obligations")
                 # Immutable ID order: edits cannot move an item across a continuation.
                 if after:
                     stmt=stmt.where(ClinicalPendingORM.id>after)
