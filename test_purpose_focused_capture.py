@@ -145,6 +145,7 @@ def test_browser_supplied_pattern_compact_full_optional_and_completed_history(se
             for width in [1280,390]:
                 context=browser.new_context(viewport={'width':width,'height':1000},permissions=['clipboard-read','clipboard-write']);page=context.new_page()
                 page.goto(f'http://localhost:{port}/static/cockpit/index.html');page.locator('#ceGlobalKey').click();page.locator('#ceGlobalKeyInput').fill(KEY);page.locator('#ceGlobalLoginForm button[type=submit]').click();expect(page.locator('#ceGlobalAuthStatus')).to_contain_text('Συνδέθηκες');page.keyboard.press('Escape')
+                page.get_by_role("button", name="Πηγές", exact=True).click()
                 page.locator('#captureTestPatient').click()
                 conditional_plan = READY.replace('DEXA τον Ιανουάριο και ενδοκρινολογική επανεκτίμηση για θεραπευτική απόφαση. Δεν καταγράφηκε έναρξη νέας αγωγής.', '- Ενδεχόμενη έναρξη συνθετικού φαρμάκου Χ.\n- Άσκηση.\n- DEXA.\n- Ενδοκρινολογική επανεκτίμηση.\n- ΜΟΝΟ_ΜΕΤΑ_ΠΡΟΕΛΕΓΧΟ: η έναρξη εξαρτάται από ολοκλήρωση του απαραίτητου προελέγχου.')
                 for text in [LEGACY,READY,conditional_plan]:

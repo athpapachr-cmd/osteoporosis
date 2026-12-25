@@ -101,9 +101,9 @@
     const rawId=String(r.appointment_id||"");const id=rawId.startsWith("cal.com:")?rawId:"cal.com:"+rawId;
     if(style==="tomorrow" && prep.day===dayKey(item.start) && prep.results.has(id))body.append(el("span","hg-why",prep.results.get(id)));
     const why=cleanReason(r.reason,rawName); if(why) {const line=el("span","hg-why",why);line.title=String(r.reason);body.append(line);}
-    if (style==="next" && window.CockpitDay) {
-      body.prepend(el("small","cd-kicker","Επόμενη επίσκεψη"));
-      body.append(el("span","cd-brief","Προετοιμασία και φάκελος  →"));
+    if ((style==="next"||style==="current") && window.CockpitDay) {
+      body.prepend(el("small","cd-kicker",style==="current"?"Τώρα":"Επόμενη επίσκεψη"));
+      body.append(el("span","cd-brief","Προετοιμασία →"));
     }
     b.append(el("span","hg-time",clock(item.start)),body,el("span","hg-right",clinic(r.clinic) || "›"));return b;
   }

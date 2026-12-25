@@ -77,6 +77,10 @@ def exercise(browser, width, tmp_path):
                               next_cursor=None, triage=triage))
         if path.endswith("/items/42-1"):
             return reply(dict(source="icloud_mail", triage=triage, item=dict(emails[0], body="ΓεΣΥ", attachments=[], attachments_unavailable=0)))
+        if path.endswith("/surgeries"):
+            return reply([dict(surgery_id=f"case-{i}", full_name=f"Δείγμα {i}",
+                procedure_type="Συνθετική επέμβαση", queue_position=i+1,
+                surgery_date=None if i<3 else "2026-12-15") for i in range(4)])
         if path.endswith("/patients"):
             return reply([dict(patient_id="sample", demographics=dict(full_name="Συνθετικό δείγμα"))])
         if path.endswith("/sample/chart"):
@@ -166,7 +170,23 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".cd-attention")).to_contain_text("Νέο στοιχείο")
     expect(page.locator(".cd-attention")).not_to_contain_text("Αξιολόγηση μέτρησης")
     expect(page.locator(".cd-work")).not_to_have_count(0)
-    expect(page.locator("#cd-jobs")).to_contain_text("Εκπρόθεσμη")
+    expect(page.locator(".cd-quick #captureTestPatient")).to_have_count(0)
+    expect(page.locator(".cd-overdue")).to_contain_text("1")
+    expect(page.locator(".cd-unscheduled")).to_contain_text("3")
+    expect(page.locator(".cd-tab").first).to_have_text("Σήμερα 2")
+    page.get_by_text("Κλείσιμο ημέρας", exact=True).click()
+    expect(page.locator(".cd-dialog")).to_contain_text("Σήμερα · 2")
+    expect(page.locator(".cd-dialog")).to_contain_text("Χειρουργεία προς προγραμματισμό · 3")
+    page.locator(".cd-dialog").get_by_text("Εκπρόθεσμες προς έλεγχο · 1").click()
+    expect(page.locator(".cd-work")).to_have_count(1)
+    expect(page.locator(".cd-work")).to_contain_text("Εκπρόθεσμη")
+    page.locator(".cd-unscheduled").click()
+    expect(page.locator("#surgeryTableBody tr:visible")).to_have_count(3)
+    expect(page.locator("#surgeryTableBody")).not_to_contain_text("Δείγμα 3")
+    page.locator("#surgeryShowAll").click()
+    expect(page.locator("#surgeryTableBody tr:visible")).to_have_count(4)
+    goto("?view=day")
+    expect(page.locator(".cd-work")).to_have_count(2)
     expect(page.locator(".cd-work .cd-tag").get_by_text("Χωρίς προθεσμία")).to_have_count(0)
     page.locator('.cd-follow [data-filter="none"]').click()
     expect(page.locator('[data-bucket="none"]')).to_have_attribute("aria-pressed","true")

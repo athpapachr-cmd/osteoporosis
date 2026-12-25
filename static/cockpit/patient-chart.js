@@ -749,7 +749,8 @@
     const visit=[...chart.querySelectorAll('.patient-visit')].find(n=>n.id==='visit-'+encounter);
     if(!reader||!overview||!visit)return false;
     if(!overview.hidden)chartScroll=window.scrollY;
-    chartReturnPoint=[...overview.querySelectorAll('.patient-journey-node')].find(n=>n.dataset.encounterId===encounter)?.querySelector('.patient-journey-point');
+    chartReturnPoint=[...overview.querySelectorAll('.pv-stop')].find(n=>n.dataset.encounterId===encounter)||
+      [...overview.querySelectorAll('.patient-journey-node')].find(n=>n.dataset.encounterId===encounter)?.querySelector('.patient-journey-point');
     for(const dialog of chart.querySelectorAll('dialog[open]'))dialog.close();
     for(const other of reader.querySelectorAll('.patient-visit')){other.hidden=other!==visit;other.open=other===visit;}
     overview.hidden=true;reader.hidden=false;
@@ -923,18 +924,21 @@
       const chartOverview=el(chart,'div','','patient-chart-overview');
       const heading=el(chartOverview,'div','','patient-chart-heading');el(heading,'h2','Κλινική συνέχεια');
       button(heading,'Νέα επίσκεψη · Κλινική σημείωση',beginVisit).id='captureOpen';
-      const grid=el(chartOverview,'div','','patient-chart-grid patient-chart-snapshot'),overview=el(grid,'section','','patient-chart-card');el(overview,'h3','Κλινική εικόνα');
+      const grid=el(chartOverview,'div','','patient-chart-grid patient-chart-snapshot');
       const latest=data.visits[0];const c=latest?.clinical;
       const unified=window.CockpitPatients&&!data.demographics.synthetic_scenario&&id!=='cockpit-cp1-test';
-      if(c){
-        el(overview,'p','Από την επίσκεψη '+date(latest.date));
-        clinicalSummary(overview,c,null,{showFocus:false,detailParent:chartOverview});
-        if(!unified&&c.next_visit_focus?.length){
-          renderNextFocus(grid,c).classList.add('patient-chart-card','patient-chart-next-visit');
-          grid.classList.add('has-stored-focus');
-        }else if(!unified)renderNextFocus(overview,c,{showEmpty:true});
+      if(!unified){
+        const overview=el(grid,'section','','patient-chart-card');el(overview,'h3','Κλινική εικόνα');
+        if(c){
+          el(overview,'p','Από την επίσκεψη '+date(latest.date));
+          clinicalSummary(overview,c,null,{showFocus:false,detailParent:chartOverview});
+          if(c.next_visit_focus?.length){
+            renderNextFocus(grid,c).classList.add('patient-chart-card','patient-chart-next-visit');
+            grid.classList.add('has-stored-focus');
+          }else renderNextFocus(overview,c,{showEmpty:true});
+        }
+        else el(overview,'p',latest?'Η προηγούμενη επίσκεψη δεν διαθέτει δομημένη σύνοψη.':'Η πρώτη επίσκεψη θα εμφανιστεί εδώ μετά την αποθήκευση.');
       }
-      else el(overview,'p',latest?'Η προηγούμενη επίσκεψη δεν διαθέτει δομημένη σύνοψη.':'Η πρώτη επίσκεψη θα εμφανιστεί εδώ μετά την αποθήκευση.');
       const planning=unified?el(grid,'div','','pv pv-planning'):null;
       if(planning)planning.hidden=true;
       const activePending=data.pending.filter(p=>['open','awaiting_patient','awaiting_result'].includes(p.status));
@@ -942,7 +946,8 @@
       const deleted=data.pending.filter(p=>p.status==='cancelled');
       function obligationLink(parent,item){const row=el(parent,'div','','patient-obligation-link');
         const b=button(row,item.description,()=>showPending(id,item));b.classList.add('pending-open');b.setAttribute('aria-haspopup','dialog');
-        el(row,'small',statuses[item.status]||item.status);
+        const route=unified&&item.status!=='resolved'&&item.status!=='cancelled'&&window.CockpitWorklist?.routeLabel(item.lifecycle?.worklist);
+        el(row,'small',route||statuses[item.status]||item.status);
       }
       if(activePending.length||finished.length||deleted.length){
         const pending=el(grid,'section','','patient-chart-card patient-chart-obligations');
@@ -951,63 +956,78 @@
         if(finished.length){const done=el(pending,'details','','completed-obligations');done.open=openedTaskHistory;el(done,'summary','Ολοκληρωμένες υποχρεώσεις · '+finished.length);for(const item of finished)obligationLink(done,item);}
         if(deleted.length){const history=el(pending,'details','','patient-deleted-obligations');el(history,'summary','Διαγραμμένες υποχρεώσεις · '+deleted.length);for(const item of deleted)obligationLink(history,item);}
       }
-      const timeline=el(chartOverview,'section','','patient-timeline');el(timeline,'h3','Πορεία ασθενούς');
-      const scrollHint=el(timeline,'small','Σύρε οριζόντια για τη συνέχεια →','patient-journey-scroll-hint');scrollHint.hidden=true;
-      const rail=el(timeline,'div','','patient-journey-rail');rail.setAttribute('aria-label','Επισκέψεις και συνέχεια');
-      const track=el(rail,'div','','patient-journey-track');
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('patient-journey-lines');svg.setAttribute('aria-hidden','true');track.append(svg);
-      const selected=el(timeline,'dialog','','patient-journey-preview');selected.setAttribute('aria-label','Σύνοψη επίσκεψης');
-      selected.onclick=e=>{if(e.target===selected)selected.close();};
-      selected.onclose=()=>{for(const dot of rail.querySelectorAll('.patient-journey-point'))dot.setAttribute('aria-expanded','false');};
-      const points=[];
-      function selectPoint(point,b){
-        for(const dot of rail.querySelectorAll('.patient-journey-point'))dot.setAttribute('aria-pressed',String(dot===b));
-        selected.replaceChildren();button(selected,'Κλείσιμο',()=>selected.close()).classList.add('patient-journey-close');el(selected,'small',date(point.date));el(selected,'h4',point.title);
-        for(const text of point.summary||[])el(selected,'p',text);
-        button(selected,'Άνοιγμα',()=>showVisit(id,point.source));
-        b.setAttribute('aria-expanded','true');selected.showModal();
-      }
-      for(const visit of data.visits)points.push({date:visit.date,title:visit.clinical?.reason_for_visit?.text||'Καταγεγραμμένη επίσκεψη',source:visit.encounter_id,summary:[...(visit.clinical?.findings||[]).slice(0,2).map(f=>'Ευρήματα: '+f.text),...(visit.clinical?.clinical_impression||[]).slice(0,2).map(f=>'Εκτίμηση: '+f.text),...(visit.clinical?.decisions||[]).slice(0,2).map(f=>'Απόφαση: '+f.text),...data.pending.filter(p=>p.source_encounter_id===visit.encounter_id&&['open','awaiting_patient','awaiting_result'].includes(p.status)).map(p=>'Υποχρέωση: '+p.description)]});
-      points.sort((a,b)=>a.date.localeCompare(b.date));
-      for(const point of points){
-        const origin=data.pending.filter(p=>p.status!=='cancelled'&&p.source_encounter_id===point.source);
-        const node=el(track,'section','','patient-journey-node');node.dataset.encounterId=point.source;
-        node.classList.toggle('has-followthrough',Boolean(origin.length));
-        const b=button(node,'',()=>selectPoint(point,b));b.className='clinical-secondary patient-journey-point';b.setAttribute('aria-pressed','false');b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');
-        el(b,'small',date(point.date));el(b,'span',point.title);el(b,'span','','patient-journey-dot');
-        if(!origin.length)continue;
-        const branch=el(node,'details','','patient-followthrough-branch');branch.id='followthrough-'+point.source;branch.open=origin.some(p=>['open','awaiting_patient','awaiting_result'].includes(p.status))||openedBranches.has(branch.id)||openedTaskHistory;
-        const heading=el(branch,'summary');
-        const active=origin.filter(p=>!['resolved','cancelled'].includes(p.status)).length;
-        el(heading,'small',active?'Συνέχεια επίσκεψης · '+active+' σε εκκρεμότητα':'Συνέχεια επίσκεψης · Κλειστή συνέχεια');
-        renderPending(el(branch,'div'),id,origin,true);
-        branch.ontoggle=()=>requestAnimationFrame(drawJourney);
-      }
-      if(!points.length)el(timeline,'p','Δεν έχουν καταγραφεί επισκέψεις.');
-      // One drawing: primary line and each finite fork use their actual source-dot coordinates.
-      function drawJourney(){
-        if(!track.isConnected)return;
-        svg.replaceChildren();scrollHint.hidden=track.scrollWidth<=rail.clientWidth;const bounds=track.getBoundingClientRect();
-        svg.setAttribute('width',track.scrollWidth);svg.setAttribute('height',track.offsetHeight);
-        const center=n=>{const r=n.getBoundingClientRect();return {x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2};};
-        function path(d,cls,source){const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',d);p.setAttribute('class',cls);if(source)p.dataset.source=source;svg.append(p);}
-        const nodes=[...track.querySelectorAll('.patient-journey-node')];if(!nodes.length)return;
-        const first=center(nodes[0].querySelector('.patient-journey-dot')),last=center(nodes.at(-1).querySelector('.patient-journey-dot'));
-        path(`M ${first.x} ${first.y} H ${last.x}`,'journey-primary');
-        path(`M ${last.x} ${last.y} H ${track.scrollWidth-16}`,'journey-future');
-        for(const node of nodes){const from=center(node.querySelector('.patient-journey-dot'));
-          for(const stages of node.querySelectorAll('.patient-followthrough-rail')){
-            if(!stages.closest('.patient-followthrough-branch').open)continue;
-            const dot=stages.querySelector('.patient-followthrough-dot'),stop=stages.querySelector('.patient-followthrough-stop');
-            if(!dot||!stop||!dot.getClientRects().length)continue;
-            const to=center(dot),end=center(stop);
-            path(`M ${from.x} ${from.y} V ${to.y-12} Q ${from.x} ${to.y} ${from.x+12} ${to.y} H ${end.x}`,'journey-fork',node.dataset.encounterId);
+      if(unified){
+        // Keep inline checkpoint actions available without a second timeline.
+        const panel=grid.querySelector('.patient-chart-obligations');
+        if(panel)for(const visit of data.visits){
+          const origin=data.pending.filter(p=>p.status!=='cancelled'&&p.source_encounter_id===visit.encounter_id);
+          if(!origin.length)continue;
+          const branch=el(panel,'details','','patient-followthrough-branch');
+          branch.id='followthrough-'+visit.encounter_id;
+          branch.open=openedBranches.has(branch.id);
+          el(branch,'summary','Ενέργειες επίσκεψης · '+date(visit.date)+' · '+origin.length);
+          renderPending(el(branch,'div'),id,origin,true);
+        }
+      }else legacyJourney();
+      function legacyJourney(){
+        const timeline=el(chartOverview,'section','','patient-timeline');el(timeline,'h3','Πορεία ασθενούς');
+        const scrollHint=el(timeline,'small','Σύρε οριζόντια για τη συνέχεια →','patient-journey-scroll-hint');scrollHint.hidden=true;
+        const rail=el(timeline,'div','','patient-journey-rail');rail.setAttribute('aria-label','Επισκέψεις και συνέχεια');
+        const track=el(rail,'div','','patient-journey-track');
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('patient-journey-lines');svg.setAttribute('aria-hidden','true');track.append(svg);
+        const selected=el(timeline,'dialog','','patient-journey-preview');selected.setAttribute('aria-label','Σύνοψη επίσκεψης');
+        selected.onclick=e=>{if(e.target===selected)selected.close();};
+        selected.onclose=()=>{for(const dot of rail.querySelectorAll('.patient-journey-point'))dot.setAttribute('aria-expanded','false');};
+        const points=[];
+        function selectPoint(point,b){
+          for(const dot of rail.querySelectorAll('.patient-journey-point'))dot.setAttribute('aria-pressed',String(dot===b));
+          selected.replaceChildren();button(selected,'Κλείσιμο',()=>selected.close()).classList.add('patient-journey-close');el(selected,'small',date(point.date));el(selected,'h4',point.title);
+          for(const text of point.summary||[])el(selected,'p',text);
+          button(selected,'Άνοιγμα',()=>showVisit(id,point.source));
+          b.setAttribute('aria-expanded','true');selected.showModal();
+        }
+        for(const visit of data.visits)points.push({date:visit.date,title:visit.clinical?.reason_for_visit?.text||'Καταγεγραμμένη επίσκεψη',source:visit.encounter_id,summary:[...(visit.clinical?.findings||[]).slice(0,2).map(f=>'Ευρήματα: '+f.text),...(visit.clinical?.clinical_impression||[]).slice(0,2).map(f=>'Εκτίμηση: '+f.text),...(visit.clinical?.decisions||[]).slice(0,2).map(f=>'Απόφαση: '+f.text),...data.pending.filter(p=>p.source_encounter_id===visit.encounter_id&&['open','awaiting_patient','awaiting_result'].includes(p.status)).map(p=>'Υποχρέωση: '+p.description)]});
+        points.sort((a,b)=>a.date.localeCompare(b.date));
+        for(const point of points){
+          const origin=data.pending.filter(p=>p.status!=='cancelled'&&p.source_encounter_id===point.source);
+          const node=el(track,'section','','patient-journey-node');node.dataset.encounterId=point.source;
+          node.classList.toggle('has-followthrough',Boolean(origin.length));
+          const b=button(node,'',()=>selectPoint(point,b));b.className='clinical-secondary patient-journey-point';b.setAttribute('aria-pressed','false');b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');
+          el(b,'small',date(point.date));el(b,'span',point.title);el(b,'span','','patient-journey-dot');
+          if(!origin.length)continue;
+          const branch=el(node,'details','','patient-followthrough-branch');branch.id='followthrough-'+point.source;branch.open=origin.some(p=>['open','awaiting_patient','awaiting_result'].includes(p.status))||openedBranches.has(branch.id)||openedTaskHistory;
+          const heading=el(branch,'summary');
+          const active=origin.filter(p=>!['resolved','cancelled'].includes(p.status)).length;
+          el(heading,'small',active?'Συνέχεια επίσκεψης · '+active+' σε εκκρεμότητα':'Συνέχεια επίσκεψης · Κλειστή συνέχεια');
+          renderPending(el(branch,'div'),id,origin,true);
+          branch.ontoggle=()=>requestAnimationFrame(drawJourney);
+        }
+        if(!points.length)el(timeline,'p','Δεν έχουν καταγραφεί επισκέψεις.');
+        // One drawing: primary line and each finite fork use their actual source-dot coordinates.
+        function drawJourney(){
+          if(!track.isConnected)return;
+          svg.replaceChildren();scrollHint.hidden=track.scrollWidth<=rail.clientWidth;const bounds=track.getBoundingClientRect();
+          svg.setAttribute('width',track.scrollWidth);svg.setAttribute('height',track.offsetHeight);
+          const center=n=>{const r=n.getBoundingClientRect();return {x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2};};
+          function path(d,cls,source){const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',d);p.setAttribute('class',cls);if(source)p.dataset.source=source;svg.append(p);}
+          const nodes=[...track.querySelectorAll('.patient-journey-node')];if(!nodes.length)return;
+          const first=center(nodes[0].querySelector('.patient-journey-dot')),last=center(nodes.at(-1).querySelector('.patient-journey-dot'));
+          path(`M ${first.x} ${first.y} H ${last.x}`,'journey-primary');
+          path(`M ${last.x} ${last.y} H ${track.scrollWidth-16}`,'journey-future');
+          for(const node of nodes){const from=center(node.querySelector('.patient-journey-dot'));
+            for(const stages of node.querySelectorAll('.patient-followthrough-rail')){
+              if(!stages.closest('.patient-followthrough-branch').open)continue;
+              const dot=stages.querySelector('.patient-followthrough-dot'),stop=stages.querySelector('.patient-followthrough-stop');
+              if(!dot||!stop||!dot.getClientRects().length)continue;
+              const to=center(dot),end=center(stop);
+              path(`M ${from.x} ${from.y} V ${to.y-12} Q ${from.x} ${to.y} ${from.x+12} ${to.y} H ${end.x}`,'journey-fork',node.dataset.encounterId);
+            }
           }
         }
+        journeyObserver=new ResizeObserver(drawJourney);journeyObserver.observe(track);
+        for(const node of track.querySelectorAll('.patient-journey-node'))journeyObserver.observe(node);
+        requestAnimationFrame(drawJourney);
       }
-      journeyObserver=new ResizeObserver(drawJourney);journeyObserver.observe(track);
-      for(const node of track.querySelectorAll('.patient-journey-node'))journeyObserver.observe(node);
-      requestAnimationFrame(drawJourney);
 
       const reader=el(chart,'section','','patient-visit-reader');reader.hidden=true;reader.setAttribute('aria-label','Επιλεγμένη επίσκεψη');
       button(reader,'Επιστροφή στην καρτέλα',returnToChart).id='patientVisitBack';
@@ -1030,7 +1050,7 @@
         if(historical.length){const history=el(body,'details','','completed-obligations');el(history,'summary','Ιστορικό υποχρεώσεων · '+historical.length);renderPending(el(history,'div'),id,historical);}
       }
       if(unified){
-        window.CockpitPatients.mount(data,{overview:chartOverview,planning,visit:x=>showVisit(id,x.encounter_id),
+        window.CockpitPatients.mount(data,{overview:chartOverview,planning,summary:(parent,v)=>clinicalSummary(parent,v,null,{showFocus:false}),visit:x=>showVisit(id,x.encounter_id),
           pending:item=>showPending(id,item),heidi:isHeidiVisit,grounded:heidiAdviceGrounded,
           available:()=>ticket===generation&&patientId===id&&composer.hidden&&!pendingBusy});
       }

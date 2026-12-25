@@ -311,3 +311,74 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         assert c.get(ROOT+"/chart").json()==before
         assert not errors,errors
         browser.close()
+
+
+def test_linear_chart(clinical, tmp_path):
+    """Use four saved visits through the ordinary non-demo chart and workspace."""
+    from playwright.sync_api import sync_playwright, expect
+    from test_cockpit_cp1 import draft
+    c, _ = clinical
+    for i in range(1, 5):
+        row = draft().model_dump(mode="json")
+        row["encounter_date"] = f"2026-10-0{i}"
+        row["reason_for_visit"]["text"] = f"Επανέλεγχος {i}"
+        row["findings"][0]["text"] = f"Εύρημα {i}"
+        row["pending"] = row["pending"][:1]
+        item = row["pending"][0]
+        item["description"] = item["source_excerpt"] = f"Απεικόνιση {i}"
+        c.post("/clinical/visit-capture/save", json={"context_id":ctx(c, PID), "candidate":row}).raise_for_status()
+    before = c.get(ROOT+"/chart").json()
+    errors = []
+
+    def serve(r):
+        req = r.request
+        url = urlsplit(req.url)
+        path = url.path
+        if url.netloc != "patients.test":
+            return r.abort()
+        if path.startswith("/static/"):
+            f = Path(path[1:])
+            return r.fulfill(path=f/"index.html" if path.endswith("/") else f)
+        if path.startswith(ROOT+"/"):
+            assert req.method == "GET"
+            return r.fulfill(json=c.get(path).json())
+        return r.fulfill(json=dict(authenticated=True, staff_role="clinician", applications=[],
+                                   cases=[], has_more=False, items=[], appointments=[], total=0, upcoming=[]))
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        for width in [1268, 634, 390]:
+            page = browser.new_page(viewport={"width":width,"height":800})
+            page.set_default_timeout(3700)
+            page.route("**/*", serve)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto("https://patients.test/static/cockpit/?chart="+PID)
+            rail = page.locator(".pv-rail")
+            expect(rail.locator(".pv-stop")).to_have_count(4)
+            expect(page.locator(".patient-timeline")).to_have_count(0)
+            expect(rail.locator('[aria-pressed=true]')).to_contain_text("Επανέλεγχος 4")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if width >= 634:
+                assert rail.evaluate("n=>n.scrollWidth<=n.clientWidth")
+            page.screenshot(path=tmp_path/f"journey-{width}.png")
+            page.get_by_role("button", name="Παλαιότερη επίσκεψη").click()
+            expect(page.locator(".pv-step")).to_contain_text("Απεικόνιση 3")
+            rail.locator(".pv-stop").first.click()
+            detail = page.locator(".pv-detail")
+            expect(detail).to_contain_text("Εύρημα 1")
+            expect(detail).to_contain_text("Απεικόνιση 1")
+            expect(detail).not_to_contain_text("Απεικόνιση 4")
+            expect(page.locator(".pv-note").first).to_contain_text("4 Οκτ")
+            detail.get_by_text("Πλήρης επίσκεψη →").click()
+            expect(page.locator(".patient-visit:visible")).to_contain_text("Εύρημα 1")
+            page.locator("#patientVisitBack").click()
+            expect(rail.locator('[aria-pressed=true]')).to_contain_text("Επανέλεγχος 1")
+            page.locator(".pv-step button").click()
+            expect(page.locator(".patient-pending-dialog")).to_contain_text("Απεικόνιση 1")
+            page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
+            expect(rail).to_have_count(0)
+            assert "Απεικόνιση 1" not in page.locator("body").text_content()
+            page.close()
+        browser.close()
+    assert not errors, errors
+    assert c.get(ROOT+"/chart").json() == before

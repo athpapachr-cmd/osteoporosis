@@ -293,19 +293,21 @@
     }
   }
 
-    function renderSurgeryRows() {
+  let onlyUndated=false;
+  function renderSurgeryRows() {
     if (!surgeryReady) return; // Sort/UI events cannot republish revoked data.
     publishSurgeryCounts();
     const tbody = $("surgeryTableBody");
     tbody.replaceChildren();
 
-    const rows = sortedSurgeryRows();
+    const rows = sortedSurgeryRows().filter(row=>!onlyUndated||row.surgery_date==null||row.surgery_date==="");
+    $("surgeryShowAll").hidden=!onlyUndated;
     if (!rows.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 10;
       td.className = "surgery-empty";
-      td.textContent = "Δεν υπάρχουν pending χειρουργεία.";
+      td.textContent = onlyUndated?"Δεν υπάρχουν χειρουργεία χωρίς ημερομηνία.":"Δεν υπάρχουν pending χειρουργεία.";
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -347,6 +349,7 @@
         actionButton("✓", "complete", row.surgery_id, "Ολοκληρώθηκε"),
         actionButton("🗑", "delete", row.surgery_id, "Διαγραφή pending χειρουργείου")
       );
+      if(onlyUndated)for(const b of actions.querySelectorAll('[data-action="up"],[data-action="down"]'))b.disabled=true;
       tr.appendChild(actions);
       tbody.appendChild(tr);
     }
@@ -372,6 +375,8 @@
 
   function clearSurgeryProjection(message, needsKey = false, preserveEditor = false) {
     surgeryReady = false;
+    onlyUndated=false;
+    $("surgeryShowAll").hidden=true;
     surgeryRows = [];
     window.CockpitSurgerySummary = null;
     if (typeof window.dispatchEvent === "function" && typeof window.CustomEvent === "function") {
@@ -630,7 +635,14 @@
     clearSurgeryProjection("Σύνδεση απαιτείται", true);
   });
   resetSurgeryForm();
+  $("surgeryShowAll").addEventListener("click",()=>{onlyUndated=false;renderSurgeryRows();});
   window.CockpitSurgeryQueue = {
+    showUndated() {
+      if(!surgeryReady)return;
+      onlyUndated=true;
+      renderSurgeryRows();
+      $("surgeryShowAll").focus();
+    },
     refreshAttention() { void loadSurgeryQueue({preserveEditor: true}); },
     prefillFromRF(card) {
       if (!surgeryReady || !card || !card.id || !Number.isInteger(card.revision) ||
