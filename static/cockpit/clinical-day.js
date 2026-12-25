@@ -246,7 +246,7 @@
   }
 
   function reset(){
-    window.CockpitDailyBrief?.reset();
+    window.CockpitDailyBrief?.reset?.();
     handoffs=null;directoryTicket++;section="out";
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
     calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();pendingReplies.clear();expanded=false;
@@ -642,7 +642,7 @@
     }
     if(secretary){secretaryView();return;}
     const {flags,jobs,buckets}=work();
-    window.CockpitDailyBrief?.sync();
+    window.CockpitDailyBrief?.sync?.();
     const attention=el("section","cd-panel cd-attention");
     const failedKeys=failed.slice();
     for(const [key,name] of [["surgeries","Χειρουργεία"],["tasks","Υποχρεώσεις"],["rf","RF"],["reports","Εκθέσεις"]]){

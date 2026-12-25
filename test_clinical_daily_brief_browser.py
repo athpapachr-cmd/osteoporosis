@@ -13,6 +13,9 @@ BASE = "https://day.test"
 
 def test_evening_to_morning(daily, monkeypatch):
     call, c, engine, patient, state = daily
+    from test_cockpit_synthetic_161 import KEY
+    monkeypatch.delenv("COCKPIT_STAFF_AUTH_ENABLED")
+    assert c.post("/clinical/login", json={"key":KEY}).status_code == 200
     link(c, state)
     errors, writes = [], []
 
@@ -31,7 +34,7 @@ def test_evening_to_morning(daily, monkeypatch):
             return route.fulfill(status=response.status_code, json=response.json())
         if path == "/clinical/calendar/agenda":
             return route.fulfill(json=[])
-        return route.fulfill(json=dict(authenticated=True, staff_role="clinician", applications=[], cases=[],
+        return route.fulfill(json=dict(authenticated=True, staff_role=None, applications=[], cases=[],
                                        has_more=False, items=[], appointments=[], total=0, upcoming=[], requests=[]))
 
     with sync_playwright() as pw:

@@ -1,3 +1,7 @@
+## Daily Briefing · PR #355 · production compatibility tested
+
+R2 revised access design PASS 68b56ec. Reused the clinical chart resolver for read, save and both rechecks. Single-doctor login, distinct audit scope, invalid staff refusal, secretary route guards and clinical capture rerun passed within 57 local tests. Prior hosted timing assertion on the existing prepared-note browser test was not reproduced. Pending independent delta verification and fresh CI.
+
 ## Daily Briefing · PR #355 held · production access correction
 
 Production staff-session explicitly returns 503 Staff access is not enabled. Existing sole Clinical Key is the approved single-doctor login per binding November 1 decision. The staff-only requirement introduced by the initial design conflicts with this. Reuse chart owner actor_for under unchanged protected dependency, with shared attribution and staff cookie precedence including invalid cookies. Recheck at existing call sites. Two CI failures at the secretary route where the optional Briefing is not mounted. Guard optional reset.

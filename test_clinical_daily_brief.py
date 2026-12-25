@@ -150,11 +150,25 @@ def test_missing_sources_and_ai_isolation(daily, monkeypatch):
     call(code=503)
 
 
-def test_legacy_cookie_cannot_read_review(daily):
+def test_single_doctor_production_login_and_scope(daily, monkeypatch):
     from test_cockpit_synthetic_161 import KEY
+    from clinical_staff_auth import STAFF_COOKIE
     call, c, engine, patient, state = daily
     link(c, state)
-    ctx = call()["rows"][0]["context"]
+    staff = call()["rows"][0]["context"]
+    monkeypatch.delenv("COCKPIT_STAFF_AUTH_ENABLED")
     assert c.post("/clinical/login", json={"key":KEY}).status_code==200
-    call(code=401)
-    call("daily-read",401,context=ctx)
+    ctx = call()["rows"][0]["context"]
+    assert staff != ctx
+    call("daily-read",409,context=staff)
+    read = call("daily-read",context=ctx)
+    saved = call("daily-save", context=ctx, token=read["token"], action="complete",
+                 review=NOTES, acknowledge=False)
+    assert saved["state"] == "ready" and call("daily-read",context=ctx)["review"] == NOTES
+    with Session(engine) as db:
+        event = db.scalar(select(brief.VisitBriefStaffAuditORM).where(
+            brief.VisitBriefStaffAuditORM.event=="brief_complete"))
+        assert event.principal_id == "shared-clinical-key"
+    assert TestClient(c.app).post(PATH+"daily",json={"target_date":request_body(state)["target_date"]}).status_code==401
+    c.cookies.set(STAFF_COOKIE,"invalid",path="/clinical")
+    assert c.post(PATH+"daily",json={"target_date":request_body(state)["target_date"]}).status_code in (401,403,503)

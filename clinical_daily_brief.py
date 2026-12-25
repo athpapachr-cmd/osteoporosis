@@ -22,7 +22,7 @@ import clinical_visit_brief as brief
 import clinical_visit_preparation_store as vault
 from clinical_data import ClinicalPendingORM, PatientORM, SYNTHETIC_161_PATIENT_IDS
 from clinical_pending_one_tap import project_lifecycle
-from clinical_staff_auth import StaffActor, require_staff_clinician
+from clinical_staff_auth import StaffActor
 from clinical_visit_preparation import projection_digest, source_projection
 
 
@@ -217,7 +217,7 @@ def _state(db, actor, source, req, keys, started):
     return result
 
 
-def attach(router, engine, secured):
+def attach(router, engine, secured, clinician):
     async def run(req, request, actor):
         day = req.target_date
         started = brief._utcnow().astimezone(brief.CYPRUS).date()
@@ -228,7 +228,7 @@ def attach(router, engine, secured):
             rows = [item for item in rows if item.uid == req.booking_uid]
             if len(rows) != 1:
                 _conflict()
-        if require_staff_clinician(request) != actor:
+        if clinician(request) != actor:
             _conflict()
         try:
             with Session(engine) as db, db.begin():
@@ -244,19 +244,19 @@ def attach(router, engine, secured):
                 data = [_state(db, actor, b, req, keys, started) for b in rows]
                 db.flush()
                 _check_day(day, _now(db), started)
-                require_staff_clinician(request)
+                clinician(request)
         except (SQLAlchemyError, InvalidTag, ValueError, TypeError):
             raise HTTPException(503, "Daily briefing unavailable") from None
         return data[0] if isinstance(req, Detail) else {"day": day, "rows": data}
 
     @router.post("/visit-brief/daily", dependencies=secured)
-    async def daily(req: Day, request: Request, actor: StaffActor = Depends(require_staff_clinician)):
+    async def daily(req: Day, request: Request, actor: StaffActor = Depends(clinician)):
         return await run(req, request, actor)
 
     @router.post("/visit-brief/daily-read", dependencies=secured)
-    async def read(req: Detail, request: Request, actor: StaffActor = Depends(require_staff_clinician)):
+    async def read(req: Detail, request: Request, actor: StaffActor = Depends(clinician)):
         return await run(req, request, actor)
 
     @router.post("/visit-brief/daily-save", dependencies=secured)
-    async def save(req: Save, request: Request, actor: StaffActor = Depends(require_staff_clinician)):
+    async def save(req: Save, request: Request, actor: StaffActor = Depends(clinician)):
         return await run(req, request, actor)
