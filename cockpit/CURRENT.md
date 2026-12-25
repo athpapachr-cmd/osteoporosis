@@ -1,3 +1,11 @@
+## Daily Briefing · PR #355 held · production access correction
+
+Production staff-session explicitly returns 503 Staff access is not enabled. Existing sole Clinical Key is the approved single-doctor login per binding November 1 decision. The staff-only requirement introduced by the initial design conflicts with this. Reuse chart owner actor_for under unchanged protected dependency, with shared attribution and staff cookie precedence including invalid cookies. Recheck at existing call sites. Two CI failures at the secretary route where the optional Briefing is not mounted. Guard optional reset.
+
+## Daily Briefing · PR #355 · hosted checks pending
+
+Runtime PR https://github.com/athpapachr-cmd/osteoporosis/pull/355 at 2e7290a9c88f1eb02f2957f8b8ab56da2e838d56 on 4629dde. Reviewed release tree 3c5d39ce703de182b7b8fd2c763f672d266aaa39. Production verification remains pending.
+
 ## Daily Briefing · R2 closed · ready for hosted checks
 
 Independent brief_review design 2425dfa PASS and cumulative implementation 2b6806582154413d6ed39f72c12a3c9355ca5af4 vs 4629dde PASS. Single stale-clear finding closed, P0/P1/P2 all zero. Pending hosted checks and deployment verification. No change to clinical records.
