@@ -81,3 +81,97 @@ html.desk-ready .desk-start{display:none}
 .desk-mail-review .desk-mail-check:disabled{opacity:.6}
 .desk-tag.desk-checked{background:#e8eff4;color:#294a63;margin-right:6px}
 #doctorIcloudReviewNotice:not(:empty){font-weight:600;color:#174943;margin-block:8px}
+
+/* The agenda and attention share one row. The work queue uses both columns. */
+.cd:not(.cd-secretary) .doctor-attention-panel,.cd:not(.cd-secretary) #doctorAttentionList{display:contents}
+.cd .clinical-two-panels{gap:15px}
+.cd .cd-attention{grid-column:1;grid-row:1;min-width:0}
+.cd #cd-jobs{grid-column:1/-1;min-width:0}
+.cd .cd-head,.cd .home-agenda-heading{padding:13px 18px}
+.cd .cd-title{font-size:19px}
+.cd .cd-flag{padding:12px 18px;gap:12px;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;border-top-color:var(--rule);background:white}
+.cd .cd-flag:has(.cd-urgent){background:#fff8f6}
+.cd-flag .cd-summary{min-width:0;overflow-wrap:anywhere}
+.cd-flag h3{font-size:15px;line-height:1.35}
+.cd-summary h3 small{display:inline-block;margin-left:9px;color:var(--muted);font:500 12px/1.35 -apple-system,Arial,sans-serif}
+.cd .cd-urgent h3{color:#a53624}
+.cd-flag p,.cd-call summary{font-size:14px;line-height:1.4;margin:3px 0 0}
+.cd-call summary{cursor:pointer;color:var(--sea)}
+.cd-call[open] summary{font-size:0}
+.cd-call[open] summary::after{content:"Σύμπτυξη";font-size:14px}
+.cd .cd-flag .cd-actions{grid-column:auto}
+.cd .cd-flag .cd-btn{font-size:13px;padding:8px 10px}
+.cd .cd-signal{width:34px;height:34px}
+.cd .cd-work{margin:0 18px;gap:10px}
+.cd .cd-workopen{padding:10px 0;font-size:15px;overflow-wrap:anywhere}
+.cd .cd-workopen small{font-size:13px}
+.cd .cd-late{background:#ffefeb;color:#a42e23}
+.cd .desk-coverage{padding:7px 18px}
+.cd .cd-follow{display:flex;flex-wrap:wrap;gap:6px;padding:9px 14px;background:#eaf4f1;border-radius:0 0 16px 16px}
+.cd .cd-follow button{flex:1;white-space:nowrap;min-height:36px;padding:5px 8px}
+.cd .cd-follow button:hover{background:#d6ebe6}
+.cd-follow .cd-count{background:white}
+.cd .cd-unfold-button{display:none}
+.cd .cd-empty-agenda .cd-unfold-button{display:flex}
+.cd .cd-empty-agenda:not(.cd-unfold) .home-agenda>:not(.home-agenda-heading),
+.cd .cd-empty-agenda:not(.cd-unfold) .clinical-calendar-actions,
+.cd .cd-empty-agenda:not(.cd-unfold) .cd-quick{display:none}
+@media(min-width:881px){
+ .cd .clinical-two-panels:has(.cd-empty-agenda:not(.cd-unfold)){grid-template-columns:minmax(0,1fr)}
+ .cd .cd-empty-agenda:not(.cd-unfold){grid-column:1/-1;grid-row:1}
+ .cd .clinical-two-panels:has(.cd-empty-agenda:not(.cd-unfold)) .cd-attention{grid-row:2}
+ .cd .cd-workopen>span:first-child{display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:15px}
+ .cd .cd-workopen{grid-template-columns:minmax(0,1fr) 175px 18px}
+ .cd .cd-tag{justify-self:end}
+ .cd .cd-flag .cd-actions{flex-direction:column}
+ .cd .hg-row.next,.cd .hg-row.current{padding:11px}
+ .cd .hg-row{padding:9px}
+ .cd .clinical-calendar-actions,.cd .home-agenda-coverage{margin:9px 17px}
+}
+@media(max-width:880px){
+ .cd .clinical-two-panels{gap:10px}
+ .cd .cockpit-appointment-panel{order:-3}
+ .cd .cd-compact .cd-unfold-button{display:flex}
+ .cd .cd-compact:not(.cd-unfold) .home-agenda>:not(.home-agenda-heading),
+ .cd .cd-compact:not(.cd-unfold) .clinical-calendar-actions,
+ .cd .cd-compact:not(.cd-unfold) .cd-quick,.cd .cd-compact:not(.cd-unfold) .home-agenda-heading>.cd-meta{display:none}
+ .cd .cd-head,.cd .home-agenda-heading{padding:9px 13px}
+ .cd .cd-title{font-size:17px}
+ .cd .cd-flag{padding:9px 13px;gap:9px}
+ .cd .cd-flag .cd-btn{max-width:122px}
+ .cd .cd-workopen{padding:8px 0;font-size:14px}
+ .cd .cd-follow button{font-size:13px;flex-basis:44%;justify-content:space-between}
+ .cd-follow .cd-count{margin-left:auto}
+ .cd .cd-filters{margin:0 12px 9px;gap:4px}
+ .cd .cd-tab{padding:7px 9px;font-size:13px}
+ .cd .desk-coverage{font-size:12px;padding:6px 12px}
+}
+@media(max-width:520px){
+ .cd .cd-flag{grid-template-columns:minmax(0,1fr) auto}
+ .cd .cd-flag .cd-signal{display:none}
+ .cd .cd-flag .cd-btn{max-width:96px;font-size:12px;padding:7px}
+ .cd .cd-work{margin:0 11px}
+ .cd .cd-workopen .cd-tag{grid-column:1;justify-self:start}
+}
+.cd-secretary>.cd-quick{display:none}
+.cd>.cd-quick{margin-top:12px;padding:8px 0}
+.cd>.cd-quick button{background:white}
+.cd .cd-hero{margin-bottom:14px}
+.cd .cd-hero h1{font-size:clamp(29px,3vw,40px);margin-bottom:3px}
+.shell:has(.cd){padding-top:16px}
+@media(min-width:881px){
+ .cd #homeAgendaRows{max-height:clamp(190px,29vh,315px);overflow:auto}
+ .cd .hg-list{max-height:none;overflow:visible}
+ .cd .hg-row.next .hg-name{font-size:17px}
+ .cd .hg-row.next .cd-brief{margin-top:4px;padding:6px 10px}
+ .cd .home-agenda-coverage,.cd .clinical-calendar-actions{margin-block:5px}
+ .cd #homeAgendaFreshness{margin-bottom:3px}
+}
+@media(max-width:880px){
+ .cd .cd-hero{gap:7px;margin-bottom:10px}
+ .cd .cd-hero>div:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ .cd .cd-meta{font-size:12px}
+ .cd .cd-hero .cd-tools{gap:6px}
+ .cd .cd-tools .cd-btn{font-size:13px;padding:8px}
+ .cd .clinical-search-block input{padding:8px 10px}
+}

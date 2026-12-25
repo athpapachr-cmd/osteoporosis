@@ -1137,7 +1137,7 @@
     $("doctorClinicalInboxView").hidden=false;
     window.CockpitClinicalInbox.open(itemId);
   }
-  function showObligations(pendingId=null) {
+  function showObligations(pendingId=null,bucket=null) {
     // Preserve an in-progress clinical visit draft. Reuse the chart owner's
     // existing guard and its patient-visible reason, never silently hide it.
     if (typeof window.CockpitStoredChart?.canLeave==="function"
@@ -1160,7 +1160,7 @@
       const chart=window.CockpitStoredChart;
       if(typeof chart?.openPending==="function")chart.openPending(id,pendingId);
       else if(window.CockpitSynthetic===true && typeof chart?.open==="function")chart.open(id);
-    },pendingId);
+    },pendingId,bucket);
     $("doctorObligationsSearch").focus();
   }
   function showLibrary(category="cases", skipCaseOpen = false) {
@@ -1468,7 +1468,7 @@
       if (tab === "rf" && id) window.CockpitOfficeCases?.openRF?.(id);
       else window.CockpitOfficeCases?.selectTab?.(tab);
     },
-    obligations(id) { showObligations(id); },
+    obligations(id,bucket) { showObligations(id,bucket); },
     calls() {
       if (window.CockpitSynthetic!==true) window.location.assign(requestsPage);
       else openPanel("calls", buttons.calls);

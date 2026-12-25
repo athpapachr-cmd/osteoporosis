@@ -366,3 +366,54 @@ def test_write_phase_lock_failure_rolls_back_partial_flush(case):
         assert r.status_code == 409
     finally: event.remove(engine, "before_cursor_execute", fail)
     assert snapshot(engine, p) == before
+
+
+def test_day_review_choices_preserve_source_and_reactivate(case):
+    _, engine, c, p, path = case
+    metadata = dict(expected_revision=0, item_type="test", review_date="2020-01-02", idempotency_key=uuid4().hex)
+    assert c.post(path+"/metadata", json=metadata).status_code == 200
+    before = snapshot(engine, p)
+    url = path+"/worklist"
+    read = "/clinical/clinical-updates?scope=test&worklist=true&"
+    def active():
+        return c.get(read+"active_only=true").json()["items"][0]
+
+    for mode, date in [("review", None), ("review", "2021-01-01"), ("review", "2099-02-29"),
+                       ("next_visit", "2099-12-01"), ("information", None)]:
+        assert c.post(url, json=dict(mode=mode, reminder=date, expected_revision=1,
+            not_performed=True, idempotency_key=uuid4().hex)).status_code == 422
+    for rev, mode in enumerate(["next_visit", "waiting", "review", "information"], 1):
+        choice = dict(mode=mode, expected_revision=rev, idempotency_key=uuid4().hex,
+                      reminder="2099-01-02" if mode=="review" else None, not_performed=rev==1)
+        assert c.post(url, json=choice).status_code == 200
+        assert c.post(url, json=choice).json()["replayed"]
+        assert c.post(url, json={**choice, "idempotency_key":uuid4().hex}).status_code == 409
+        if rev == 1:
+            assert c.post(url, json={**choice, "not_performed":False}).status_code == 409
+        current = active()["lifecycle"]
+        assert current["worklist"]["mode"] == mode and current["revision"] == rev+1
+        assert len(current["not_performed_checks"]) == 1
+        after = snapshot(engine, p)
+        assert after[:3] == before[:3] and after[4:6] == before[4:6]
+    assert c.get(read+"resolved_only=true").json()["items"] == []
+    assert c.post(path+"/checkpoint-plan", json=plan(5, "yes_confirmed")).status_code == 200
+    assert c.get(read+"active_only=true").json()["items"] == []
+    completed = c.get(read+"resolved_only=true").json()["items"][0]
+    assert completed["pending_id"] == p["pending_id"] and "worklist" not in completed["lifecycle"]
+    assert c.post(url,json=dict(mode="waiting",expected_revision=7,idempotency_key=uuid4().hex)).status_code == 409
+
+
+def test_day_undo_preserves_revision_and_restores_information(case):
+    _, engine, c, p, path = case
+    def apply(mode, rev, **kw):
+        return c.post(path+"/worklist", json=dict(mode=mode, expected_revision=rev,
+                      idempotency_key=uuid4().hex, **kw))
+    assert apply("information", 0).status_code == 200
+    assert apply("undo", 1).status_code == 409
+    assert apply("next_visit", 1, not_performed=True).status_code == 200
+    assert apply("undo", 1).status_code == 409
+    restored = apply("undo", 2).json()["lifecycle"]
+    assert restored["revision"] == 3 and restored["worklist"]["mode"] == "information"
+    assert "not_performed_checks" not in restored
+    assert apply("undo", 3).status_code == 409
+    assert len(snapshot(engine, p)[-1]) == 3

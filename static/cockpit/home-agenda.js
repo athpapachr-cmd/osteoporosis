@@ -156,7 +156,7 @@
     if(!state.rows)return;
     const active=document.activeElement, previous=active?focusKeys.get(active):null, inside=!!(active&&root.contains(active));targets=new Map();
     const priorScroll=root.querySelector(".hg-list")?.scrollTop||0, now=Date.now(), view=classify(state.rows,now);
-    window.CockpitDay?.agenda(state.rows.length);
+
     const wrap=el("div","hg-agenda"),heading=track(el("h3","hg-label","Ραντεβού με έναρξη σήμερα"),"heading");heading.tabIndex=-1;wrap.append(heading);
     if(view.past.length){const past=button(view.past.length+" περασμένα ραντεβού", "hg-more",()=>{state.pastOpen=!state.pastOpen;draw();},"past");past.setAttribute("aria-expanded",String(state.pastOpen));wrap.append(past);if(state.pastOpen)view.past.forEach(x=>wrap.append(row(x,"past")));}
     if(view.current.length){wrap.append(el("p","hg-label",view.current.length>1?"Τώρα · ταυτόχρονα ραντεβού":"Τώρα"));view.current.forEach(x=>wrap.append(row(x,"current")));}
@@ -175,6 +175,12 @@
       toggle.setAttribute("aria-expanded",String(state.showTomorrow));wrap.append(toggle);
     }
     if(finished || state.showTomorrow)wrap.append(tomorrowBlock(tomorrowRange(now)));
+    const next=view.future[0], tomorrow=state.tomorrow;
+    const empty=!state.rows.length&&tomorrow?.rows?.length===0&&state.surgery&&
+      !state.surgery.attention.some(x=>x.date===tomorrow.key);
+    const summary=view.unknown.length?"":view.current.length?"Τώρα · "+view.current.length:
+      next?"Επόμενο · "+clock(next.start):empty?"Χωρίς ραντεβού σήμερα ή αύριο":"";
+    window.CockpitDay?.agenda(state.rows.length,summary,!!empty);
     root.replaceChildren(wrap);const list=root.querySelector(".hg-list");if(list)list.scrollTop=priorScroll;
     const target=(previous&&targets.get(previous))||(inside&&targets.get("heading"));target?.focus?.({preventScroll:true});
   }

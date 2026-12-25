@@ -279,7 +279,7 @@ def exercise_obligations(page,width):
     expect(page.locator("#doctorObligationsTotal")).to_have_text("4")
     expect(page.locator("#doctorObligationsOverdue")).to_have_text("1")
     expect(page.locator("#doctorObligationsToday")).to_have_text("1")
-    expect(page.locator('[data-bucket="now"]')).to_have_attribute("aria-pressed","true")
+    expect(page.locator('[data-bucket="all"]')).to_have_attribute("aria-pressed","true")
     page.locator('[data-bucket="all"]').click()
     expect(page.locator(".wl-head")).to_have_count(2)
     for head in page.locator(".wl-head").all():

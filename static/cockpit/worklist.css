@@ -62,3 +62,17 @@
  .wl-actions input{width:100%}
  .wl-actions form,.wl-actions label{min-width:0}
 }
+
+#wlBuckets{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
+#wlBuckets button{padding:8px 12px;min-height:38px;gap:9px;border-radius:9px;font-size:14px}
+#wlBuckets button strong{font-size:13px}
+.wl-layout:has(#wlRail:empty){grid-template-columns:minmax(0,1fr)}
+.wl-actions select,.wl-actions button{font:600 13px/1.4 -apple-system,Arial,sans-serif;color:#085e54;border-radius:8px;border:1px solid #c8dcd8;padding:8px 11px;max-width:100%;background:white}
+.wl-actions button:hover{background:#e5f4ef}
+.wl-actions form{padding:12px;border-radius:10px;background:#eef6f4;width:100%;min-width:0}
+.wl-actions form strong,.wl-actions form small{flex-basis:100%}
+.wl-actions input[hidden]{display:none}
+.wl-actions form button[type=submit]{background:#08685e;color:white}
+.wl-actions form input{max-width:100%;min-width:0}
+#doctorObligationDialog .wl-actions{margin:12px 0}
+@media(max-width:720px){#wlBuckets button{padding:6px 9px;font-size:13px;min-height:34px}.wl-actions{gap:5px}}
