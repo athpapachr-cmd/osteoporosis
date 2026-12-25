@@ -176,6 +176,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
     before=c.get(ROOT+"/chart").json()
     errors=[]
     lost_response=[]
+    pending_completion=[]
     def route(r):
         req=r.request
         url=urlsplit(req.url)
@@ -187,6 +188,9 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         if path.startswith((ROOT+"/","/clinical/patients-v2")):
             res=c.request(req.method,path+"?"+url.query,content=req.post_data_buffer,headers={"Content-Type":"application/json"})
             if res.status_code!=200:errors.append((path,res.status_code))
+            if path.endswith("/workspace") and req.method=="POST" and req.post_data_json["kind"]=="done":
+                pending_completion.append((r,res))
+                return
             if path.endswith("/review") and lost_response:
                 lost_response.pop()
                 return r.abort()
@@ -220,7 +224,18 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         expect(p.locator(".desk-handoff")).to_contain_text("Δοκιμή επανάκλησης")
         p.locator(".desk-handoff button").click()
         p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης").get_by_text("Ολοκλήρωση").click()
+        search=p.locator('#ceGlobalNav button[aria-label="Αναζήτηση"]')
+        chart_url=p.url
+        search.click()
+        assert p.url==chart_url and pending_completion
+        expect(p.locator(".pv-ready")).to_be_visible()
+        held,receipt=pending_completion.pop()
+        held.fulfill(status=receipt.status_code,json=receipt.json())
         expect(p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης").get_by_text("Ολοκλήρωση")).to_have_count(0)
+        expect(p.locator(".pv-status")).to_contain_text("Αποθηκεύτηκε")
+        search.click()
+        p.wait_for_url("https://patients.test/static/cockpit/?view=patients")
+        expect(p.locator(".pv-name")).to_have_count(1)
         p.goto("https://patients.test/static/cockpit/?view=secretary")
         expect(p.locator("#doctorAttentionList")).to_contain_text("Καμία εργασία σε αναμονή")
         p.goto("https://patients.test/static/cockpit/?view=patients")
@@ -321,7 +336,7 @@ def test_linear_chart(clinical, tmp_path):
     for i in range(1, 5):
         row = draft().model_dump(mode="json")
         row["encounter_date"] = f"2026-10-0{i}"
-        row["reason_for_visit"]["text"] = f"Επανέλεγχος {i}"
+        row["reason_for_visit"]["text"] = f"Επανέλεγχος {i}" + (" · Δεξί γόνατο" if i%2==0 else " · Ώμος")
         row["findings"][0]["text"] = f"Εύρημα {i}"
         row["pending"] = row["pending"][:1]
         item = row["pending"][0]
@@ -339,6 +354,15 @@ def test_linear_chart(clinical, tmp_path):
         if path.startswith("/static/"):
             f = Path(path[1:])
             return r.fulfill(path=f/"index.html" if path.endswith("/") else f)
+        if path.endswith(("/daily-chart","/daily-read")):
+            post=req.post_data_json
+            day=post["target_date"]
+            row=dict(context="b"*64, booking=dict(booking_uid="cal.com:test", start_at=day+"T10:00:00+02:00", reason="Επανέλεγχος"), state="ready")
+            if path.endswith("/daily-chart"):
+                assert post["patient_id"] == PID
+                return r.fulfill(json=dict(day=day, rows=[row]))
+            assert post["context"] == row["context"]
+            return r.fulfill(json=dict(**row,patient_id=PID,review=dict(focus="Βάδιση",material="Ημερολόγιο",ask="Πώς πηγαίνουν οι ασκήσεις;",plan="Επανεκτίμηση")))
         if path.startswith(ROOT+"/"):
             assert req.method == "GET"
             return r.fulfill(json=c.get(path).json())
@@ -347,7 +371,7 @@ def test_linear_chart(clinical, tmp_path):
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
-        for width in [1268, 634, 390]:
+        for width in [1586,1268,634,390]:
             page = browser.new_page(viewport={"width":width,"height":800})
             page.set_default_timeout(3700)
             page.route("**/*", serve)
@@ -360,7 +384,17 @@ def test_linear_chart(clinical, tmp_path):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if width >= 634:
                 assert rail.evaluate("n=>n.scrollWidth<=n.clientWidth")
+            expect(page.locator(".cx-brief").first).to_contain_text("Βάδιση")
+            page.locator(".cx-filters").get_by_text("Δεξί γόνατο 2").click()
+            expect(rail.locator(".pv-stop")).to_have_count(2)
+            page.get_by_role("button", name="Παλαιότερη επίσκεψη").click()
+            expect(page.locator(".pv-step")).to_contain_text("Απεικόνιση 2")
+            page.locator(".cx-filters").get_by_text("Όλα 4").click()
+            rail.locator(".pv-stop").last.click()
             page.screenshot(path=tmp_path/f"journey-{width}.png")
+            page.locator(".cx-brief").first.scroll_into_view_if_needed()
+            page.screenshot(path=tmp_path/f"prep-{width}.png")
+            page.locator(".pv-course").scroll_into_view_if_needed()
             page.get_by_role("button", name="Παλαιότερη επίσκεψη").click()
             expect(page.locator(".pv-step")).to_contain_text("Απεικόνιση 3")
             rail.locator(".pv-stop").first.click()

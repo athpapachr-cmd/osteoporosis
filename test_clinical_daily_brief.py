@@ -35,7 +35,7 @@ def daily(fixture, monkeypatch):
     body = request_body(state)
 
     def call(endpoint="daily", code=200, **values):
-        args = dict(target_date=body["target_date"]) if endpoint == "daily" else body
+        args = dict(target_date=body["target_date"]) if endpoint in ("daily", "daily-chart") else body
         res = c.post(PATH + endpoint, json={**args, **values})
         assert res.status_code == code, res.text[:250]
         if code == 200:
@@ -172,3 +172,18 @@ def test_single_doctor_production_login_and_scope(daily, monkeypatch):
     assert TestClient(c.app).post(PATH+"daily",json={"target_date":request_body(state)["target_date"]}).status_code==401
     c.cookies.set(STAFF_COOKIE,"invalid",path="/clinical")
     assert c.post(PATH+"daily",json={"target_date":request_body(state)["target_date"]}).status_code in (401,403,503)
+
+def test_chart_day_requires_verified_link_and_clinician(daily):
+    call, c, engine, patient, state = daily
+    def rows():
+        return call("daily-chart", patient_id="outside-synthetic-scope")["rows"]
+    assert rows() == []
+    link(c, state)
+    assert call("daily-chart", patient_id="unrelated")["rows"] == []
+    assert rows() == call()["rows"] and len(rows()) == 1
+    assert not {"patient_id", "review", "items"}.intersection(rows()[0])
+    state["source"] = state["source"].model_copy(update={"patient_display_name": "Άλλο δείγμα"})
+    assert rows() == []
+    c.post("/clinical/login", json={"key": "SECRETARY_KEY" * 5})
+    assert c.post(PATH+"daily-chart", json={"target_date": request_body(state)["target_date"],
+        "patient_id": "outside-synthetic-scope"}).status_code in (401, 403)

@@ -1,6 +1,7 @@
 """Synthetic calendar home proof, including category and unavailable source."""
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import shutil
 import json
 import re
 from urllib.parse import parse_qs, urlsplit
@@ -11,10 +12,10 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).parent
 
 
-def test_calendar_home_all_filter_and_unavailable():
+def test_calendar_home_all_filter_and_unavailable(tmp_path):
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        for width in (1280, 390):
+        browser = p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        for width in (1280, 634, 390):
             page = browser.new_page(viewport={"width": width, "height": 900})
             state = {"fail": False, "lose_session": False, "manual": "osteoporosis_review"}
 
@@ -56,6 +57,11 @@ def test_calendar_home_all_filter_and_unavailable():
             page.goto("https://cockpit.invalid/static/clinical-calendar/")
             expect(page.locator("#connectionStatus")).to_contain_text("2 ραντεβού")
             expect(page.get_by_text("Synthetic Other", exact=True)).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.screenshot(path=tmp_path/f"calendar-{width}.png")
+            page.locator("#cxTools").click()
+            expect(page.locator(".cx-picker a")).to_have_count(6)
+            page.keyboard.press("Escape")
             page.get_by_role("button", name="Επιλογές ραντεβού · Synthetic Osteo").click()
             expect(page.locator("#appointmentDialog")).to_be_visible()
             expect(page.locator(".classification-select")).to_have_value("osteoporosis_review")
@@ -110,7 +116,7 @@ def test_calendar_home_all_filter_and_unavailable():
 
 def test_busy_week_compact_rows_details_and_keyboard():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         for width in (1440, 390):
             page = browser.new_page(viewport={"width": width, "height": 900})
 
@@ -198,7 +204,7 @@ def test_busy_week_compact_rows_details_and_keyboard():
 
 def test_week_views_search_now_and_weekend_duplicate_safety():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.clock.install(time=datetime(2026, 11, 9, 6, 10, tzinfo=timezone.utc))
         state = {"fail": False, "reads": 0}
@@ -292,7 +298,7 @@ def test_week_views_search_now_and_weekend_duplicate_safety():
 
 def test_clinic_labels_remain_available_without_visit_kind_classification():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         state = {"visit_kind":None, "clinic_override":None, "revision":0}
         def route_request(route):
@@ -339,8 +345,8 @@ def test_clinic_labels_remain_available_without_visit_kind_classification():
 
 def test_inline_preview_uses_fresh_booking_and_discards_late_results():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        for width in (1280, 390):
+        browser = p.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        for width in (1280, 634, 390):
             page = browser.new_page(viewport={"width":width,"height":900})
             def route_request(route):
                 parts = urlsplit(route.request.url)

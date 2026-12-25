@@ -659,8 +659,8 @@ def test_background_day_to_mail_and_selection(category_browser):
     page.evaluate("window.__sameDocument=true")
     requests.clear()
     fake.operations.clear()
-    if page.viewport_size["width"] < 1020:
-        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    if page.locator("#ceGlobalShortcuts").is_visible():
+        page.get_by_role("button", name="Πλοήγηση").click()
     page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
     expect(page.locator("#ceGlobalShortcutsPanel")).to_be_hidden()
     rows = page.locator("#doctorIcloudInboxRows")
@@ -691,8 +691,8 @@ def test_instant_list_before_provider_then_live_without_losing_edit(category_bro
     page.wait_for_load_state("networkidle")
     page.evaluate("window.__holdLive=true")
     fake.rows["5"] = mail(subject="MRI arrival")
-    if page.viewport_size["width"] < 1020:
-        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    if page.locator("#ceGlobalShortcuts").is_visible():
+        page.get_by_role("button", name="Πλοήγηση").click()
     page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
     status = page.locator("#doctorIcloudInboxState")
     rows = page.locator("#doctorIcloudInboxRows")
@@ -724,8 +724,8 @@ def test_checked_during_recent_list_finishes_notice(category_browser):
     page.goto(url + "/static/cockpit/?view=day")
     page.wait_for_load_state("networkidle")
     page.evaluate("window.__holdLive=true")
-    if page.viewport_size["width"] < 1020:
-        page.get_by_role("button", name="Περισσότερες λειτουργίες").click()
+    if page.locator("#ceGlobalShortcuts").is_visible():
+        page.get_by_role("button", name="Πλοήγηση").click()
     page.locator("#ceGlobalNav a[href$='#icloud-mail']:visible").click()
     status = page.locator("#doctorIcloudInboxState")
     rows = page.locator("#doctorIcloudInboxRows")

@@ -1059,13 +1059,17 @@
   function commands() {
     if(window.CockpitPatients){
       const inChart=!$("visitWorkspacePatient").hidden&&!!document.querySelector(".pv-ready");
-      const quick=(title,fn)=>content.append(action(title,"",()=>{close();if(window.CockpitStoredChart.canLeave())fn();}));
+      const quick=(title,fn)=>content.append(action(title,"",()=>{
+        if(window.CockpitDailyBrief?.active?.()&&!window.CockpitDailyBrief.depart())return;
+        close();if(window.CockpitStoredChart.canLeave())fn();
+      }));
       quick("Νέα επίσκεψη",()=>inChart?window.CockpitStoredChart.beginVisit():window.CockpitPatientEntry.open({capture:true}));
       if(inChart){
         quick("Εργασίες φακέλου",()=>window.CockpitPatients.quick("todo"));
         quick("Καταγραφή κλήσης",()=>window.CockpitPatients.quick("com"));
       }
       quick("Νέος ασθενής",()=>window.CockpitPatientEntry.open({name:""}));
+      if(document.body.classList.contains("cx")){content.querySelector("button")?.focus();return;}
       quick("Οι εργασίες μου · Notion",()=>location.assign("/static/cockpit/?view=notion"));
     }
     const input=document.createElement("input");input.type="search";input.id="doctorCommandSearch";

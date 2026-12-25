@@ -1,3 +1,17 @@
+## 25 December 2026 · Step A visual completion
+
+R2 CORRECTION TESTED · Search now respects the existing chart canLeave guard. Chromium held a real synthetic task completion receipt and verified no navigation before acknowledgement and normal registry navigation after. Patient flow and tools passed, shared nav Node passed. Next delta and cumulative closure on the updated PR.
+
+R2 HOLD · visual_postcode found search button fallback could navigate while a chart operation awaits confirmation. Apply existing canLeave guard and demonstrate with a delayed save before delta and affected cumulative closure. No merge or deploy.
+
+PR #359 · head 2df8e6b3132496bd88c8eaa342eed1d64b063e59 against 7c9b3c4. Independent R2 post-code and CI pending. No merge yet.
+
+IMPLEMENTED AND TESTED · Actual assets with isolated synthetic fixtures. 26 passed including clinical API, patient, Day, calendar, desk, briefing and SQLite mail navigation. Six optional PostgreSQL cases rerun on a disposable loopback instance all passed. Home assertions passed. Final patient rerun 5/5 after refining literal laterality. Four Node suites and Chromium toolbar suite passed. Visual inspection Day 1268/634, chart 1586/1268/634, preparation 1268/634, closing 1440/634 and calendar 1280/634. Evidence outside git. No production reads or writes for these tests. Next exact-head independent review and CI.
+
+R2 PRE-CODE PASS · visual_design on 0e9552c versus 7c9b3c4. Scope limited to verified booking and text projections, preserve both navigation guards. Next implementation.
+
+DESIGN · PO approved completion and conditional installation following technical and visual checks. Writer cockpit/step-a-visual from 7c9b3c4. R2 because chart preparation is projected from protected booking links. Scope and verification in SLICE_PLAN_CURRENT.md. Prior Step A history below. Separate Step B and secretary excluded. Next independent design review.
+
 ## 25 December 2026 · Cockpit Step A installed · writer closed
 
 [Step A](https://github.com/athpapachr-cmd/osteoporosis/pull/357) keeps Day decisions and open work visible while switching preparation dates. Groups keep the source meaning of dates, including reminders, waiting items and undated work. Empty days keep the calendar. No inference of clinic closure. Evening review prioritises outstanding work and opens the selected Day list through the preparation guard. Only successful acknowledgements observed on this page count as confirmed today. Reload loses that observation. Other history has no verified completion time. Six Tools shortcuts reuse existing routes. No new clinical writes, access, secretary, OR-19A or availability changes.
