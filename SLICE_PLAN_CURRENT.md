@@ -1,3 +1,6 @@
+## Step A · 25 Dec 2026 · approved
+The PO approved the prototype and release after checks. An open request currently disappears from tomorrow's briefing. Keep the existing Day work visible for both preparation dates, including all urgent signals, future and undated items via the existing worklist, source coverage, actual date meanings and explicit counts by unit. Reuse Day navigation with the preparation discard/busy guard. Empty covered days keep calendar access and prioritize decisions, without inferring closure. Closing is a Briefing mode with outstanding first, collapsed confirmed vs undated completion history and tomorrow preparation. Expose grouped clinical tool shortcuts through the existing command owner. No change to care, patient selection, clinical writes, credentials or secretary. Step B deferred. Verify synthetic desktop and narrow browser flows, partial sources, existing editor and navigation, CI and release identity. Revert UI assets together if a regression occurs. Replan for new data contracts or authority. Earlier slices follow as history.
+
 > **25 Dec 2026 · DAILY BRIEFING RELEASED** · #355 live at 9ad1439. [Verification and read-only evidence limits](cockpit/CURRENT.md). Writer closed. Original scope follows.
 
 ## Daily Briefing · 2026-12-25 · R2 design

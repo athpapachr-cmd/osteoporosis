@@ -68,3 +68,34 @@
  .cd .db-row .db-pill{grid-area:3/2/4/-1;justify-self:start}
  .cd .db-button.db-ribbon{padding:10px;gap:5px}
 }
+.cd .db-sheet .db-dusk{
+  background-image:linear-gradient(95deg,#fff3e1 24%,#ffead2 43%,transparent 68%),linear-gradient(175deg,#473555aa,#fa995337 55%,#3f2d5a91),url("./brief-hills.svg");
+  background-position:center,center,right center;
+  background-size:100% 100%,100% 100%,60% 100%;
+  background-repeat:no-repeat;
+}
+.cd .db-extras{align-items:start}
+.cd .db-extras>.db-warn,.cd .db-extras>.db-finished,.cd .db-extras>.db-links{grid-column:1/-1}
+.cd .db-extras .db-panel{background:white;padding:16px 18px}
+.cd .db-extras .db-peach{background:linear-gradient(#fff2e5,#fffcfa 90px);border-color:#e9d8c8}
+.cd .db-extras .db-task{color:#193237;padding:10px 0;margin:0;font-size:15px}
+.cd .db-extras .db-task:hover{background:#eaf6f3}
+.cd .db-extras .db-urgent small,.cd .db-extras .db-urgent strong,.cd .db-late summary{color:#9e371d}
+.cd .db-extras summary{padding:10px 2px;font-weight:550}
+.cd .db-sage h3{margin-bottom:10px}
+.cd .db-sage>details,.cd .db-bucket,.cd .db-finished details+details{border-top:1px solid #dfe7e7}
+.cd .db-bucket{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+.cd .db-bucket:has(details[open]){grid-template-columns:1fr}
+.cd .db-extras .db-more{padding:8px 4px;font-size:14px}
+.cd .db-links{border-block:1px solid #c9dcda;justify-content:space-between}
+.cd .db-sheet .db-row,.cd .db-sheet details{scroll-margin-block-start:90px}
+@media(max-width:940px){
+  .cd .db-sheet .db-dusk{background-size:140% 100%,100% 100%,auto 100%;background-position:left,center,right}
+  .cd .db-extras .db-panel{padding:12px}
+}
+@media(max-width:650px){
+  .cd .db-sheet .db-dusk{background-size:170% 100%,100% 100%,auto 100%}
+}
+.cd .db-sage summary small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd .db-sage details[open] summary small{display:none}
+.cd .db-sage .db-more{flex:none}

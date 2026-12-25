@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   window.CockpitDailyBrief={mount};
-  function mount({home,hero,el,button,link,today,time,full,stamp,week,base,authorized,summary,work,coverage,ready}){
+  function mount({home,hero,el,button,link,today,time,full,stamp,week,base,authorized,work,coverage,ready,showJobs,showFlags,unscheduled,obligations,cases}){
     const sheet=el("section","db-sheet"), main=document.getElementById("doctorMainView");
     const btn=(label,fn,cls="")=>button(label,fn,"db-button "+cls);
     const line=(...children)=>el("div","db-line",...children);
@@ -18,6 +18,7 @@
     ribbon.append(el("strong","","✧  Daily Briefing"),el("span","","Προετοιμασία επισκέψεων και νεότερα"),el("span","","Πλήρης ενημέρωση →"));
     sheet.hidden=true;
     hero.after(ribbon,sheet);
+    let closing=false;
     let session,day,target,rows=[],offset,filter,selected,dirty=false,busy=false,updated,extra,linking=false;
     const canLeave=()=>!busy&&(!dirty||confirm("Να φύγεις χωρίς να αποθηκεύσεις τις αλλαγές της προετοιμασίας;"));
     function reset(){
@@ -38,7 +39,7 @@
     window.addEventListener("beforeunload",e=>{if(dirty||busy){e.preventDefault();e.returnValue="";}});
     const overlay=document.getElementById("visitBriefOverlay");
     if(overlay)new MutationObserver(()=>{
-      if(linking&&overlay.hidden&&check()){linking=false;open(offset);}
+      if(linking&&overlay.hidden&&check()){linking=false;open(offset,closing);}
     }).observe(overlay,{attributes:true,attributeFilter:["hidden"]});
     function leave(fn){
       if(!canLeave())return;
@@ -59,26 +60,29 @@
       }
       box.replaceChildren(warning(e===409?"Η κράτηση, ο φάκελος ή η προετοιμασία άλλαξαν. Έλεγξε ξανά την τρέχουσα έκδοση.":
         "Η ανάγνωση ή η αποθήκευση δεν επιβεβαιώθηκε. Έλεγξε ξανά τις πηγές."),
-        btn("Επαναφόρτωση",()=>open(offset)));
+        btn("Επαναφόρτωση",()=>open(offset,closing)));
     }
     function tab(label,active,fn){
       const b=btn(label,fn);b.setAttribute("aria-pressed",String(active));return b;
     }
     function header(){
       return line(el("h2","","Daily Briefing"),btn("← Ημέρα μου",()=>leave()),
-        tab("Σήμερα",!offset,()=>open(0)),tab("Αύριο",!!offset,()=>open(1)),
-        btn("Κλείσιμο ημέρας",summary),btn("↻ "+(updated?dateTime(updated):"Ανανέωση"),()=>open(offset)));
+        tab("Σήμερα",!closing&&!offset,()=>open(0)),tab("Αύριο",!closing&&!!offset,()=>open(1)),
+        tab("Κλείσιμο ημέρας",closing,()=>open(1,true)),
+        btn("Εργαλεία",e=>window.CockpitTools(e.currentTarget)),btn("↻ "+(updated?dateTime(updated):"Ανανέωση"),()=>open(offset,closing)));
     }
-    async function open(n){
+    async function open(n,end=false){
       if(!canLeave())return;
       reset();
       if(!authorized()){window.dispatchEvent(new Event("clinical:request-login"));return;}
       const active=session=new AbortController();
-      day=today();offset=n;filter="all";updated=null;
+      closing=end;day=today();offset=n;filter="all";updated=null;
       target=new Date(Date.parse(day+"T12:00Z")+n*86400000).toISOString().slice(0,10);
       sheet.hidden=false;home.classList.add("db-open");
       const status=el("div","db-panel","Έλεγχος προγράμματος και προετοιμασίας…");
-      sheet.replaceChildren(header(),status);
+      extra=el("div","db-extras");
+      sheet.replaceChildren(header(),status,extra,link("Πλήρες ημερολόγιο →",week,"db-button",true));
+      sync();
       sheet.scrollIntoView({block:"start"});
       try{
         const data=await request("daily");
@@ -103,11 +107,12 @@
     function render(){
       const left=rows.filter(filters.left[1]),news=rows.filter(filters.changed[1]);
       const first=news[0]||left[0];
-      const intro=el("div","db-intro",el("span","",full.format(new Date(target+"T12:00Z"))),
-        el("h3","",offset?"Για αύριο":Number(dateTime(Date.now()).split(":")[0])<12?"Καλημέρα.":"Καλησπέρα."),
-        el("div","",rows.length?"Ραντεβού · "+rows.length+"   /   Απομένουν για έλεγχο · "+left.length+"   /   Με αλλαγές · "+news.length:
+      const intro=el("div",closing?"db-intro db-dusk":"db-intro",el("span","",full.format(new Date((closing?day:target)+"T12:00Z"))),
+        el("h3","",closing?"Καλησπέρα.":offset?"Για αύριο":Number(dateTime(Date.now()).split(":")[0])<12?"Καλημέρα.":"Καλησπέρα."),
+        el("div","",closing?(rows.length?"Αύριο · "+rows.length+" ραντεβού. Για προετοιμασία · "+left.length:"Αύριο δεν εμφανίζονται ραντεβού στο διαθέσιμο πρόγραμμα."):
+          rows.length?"Ραντεβού · "+rows.length+"   /   Απομένουν για έλεγχο · "+left.length+(news.length?"  (με αλλαγές · "+news.length+")":""):
           "Δεν βρέθηκαν ραντεβού στο διαθέσιμο πρόγραμμα."),
-        first?btn("Συνέχεια · "+hour(first)+" "+first.booking.patient_display_name+" →",()=>select(first),"db-outline"):null);
+        !rows.length?link("Πλήρες ημερολόγιο →",week,"db-button db-outline",true):first?btn("Συνέχεια · "+hour(first)+" "+first.booking.patient_display_name+" →",()=>select(first),"db-outline"):null);
       const tabs=line(...Object.entries(filters).map(([id,[label,test]])=>tab(label+" "+rows.filter(test).length,id===filter,()=>{
         if(canLeave()){filter=id;selected=null;dirty=false;render();}
       })));
@@ -127,24 +132,73 @@
       }
       list.append(hint("Τα νεότερα συγκρίνουν το ραντεβού, την τελευταία υπογεγραμμένη καταγραφή και τις ανοιχτές υποχρεώσεις με τον προηγούμενο έλεγχο. Έλεγξε χωριστά τα μηνύματα και το ΓεΣΥ."));
       extra=el("div","db-extras");
-      sheet.replaceChildren(header(),intro,list,extra);
+      sheet.replaceChildren(header(),intro,...(!rows.length?[extra]:closing?[extra,list]:[list,extra]));
       sync();
     }
     function sync(){
       if(!extra||!check())return;
-      const {flags,jobs}=work();
-      const group=(title,items,cls)=>el("section","db-panel "+cls,el("h3","",title),
-        ...items.slice(0,4).map(r=>btn("",()=>leave(r.action),"db-task")),
-        !items.length?hint("Καμία καταχώριση στις διαθέσιμες πηγές."):null,
-        items.length>4?btn("Όλες στην Ημέρα μου →",()=>leave()):null);
-      const current=jobs.filter(j=>offset?j.status==="tomorrow":j.status==="today");
-      const panels=[group("Χρειάζεται την απόφασή σου",flags,"db-peach"),group("Ανοικτές δεσμεύσεις · "+(offset?"αύριο":"σήμερα"),current,"db-sage")];
-      panels.forEach((p,i)=>p.querySelectorAll(".db-task").forEach((b,j)=>{
-        const item=(i?current:flags)[j];
-        b.append(el("span","",item.name+" · "+item.text,hint(item.hint||[item.kind,item.date].filter(Boolean).join(" · ")))," →");
-      }));
-      extra.replaceChildren(...panels,el("details","",el("summary","",ready()?"Πηγές της ημέρας":"Έλεγχος πηγών σε εκκρεμότητα"),...coverage().map(hint)),
-        btn(offset?"← Επιστροφή στο σήμερα":"Μια ματιά στο αύριο →",()=>open(1-offset)));
+      const {flags,jobs,deferred,undated}=work();
+      const expanded=new Set(Array.from(extra.querySelectorAll("details[open]"),d=>d.dataset.group));
+      const section=(key,title,children)=>{
+        const d=el("details","",el("summary","",title),...children);
+        d.dataset.group=key;d.open=expanded.has(key);return d;
+      };
+      const entry=r=>{
+        const text=r.hint||[r.kind,r.date].filter(Boolean).join(" · ");
+        const body=el("span","",el("strong","",r.name||"Άγνωστος καλών")," · ",r.text,
+          hint(text),r.confirmedAt?hint("Επιβεβαίωση εδώ · "+stamp(r.confirmedAt)):null);
+        const b=btn(body,()=>leave(r.action),"db-task"+(r.urgent?" db-urgent":""));
+        b.append(" →");return b;
+      };
+      const heading=(name,items)=>el("h3","",name+" · "+items.length);
+      const fullList=(label,fn)=>btn(label+" →",()=>leave(fn),"db-more");
+      const decisions=el("section","db-panel db-peach",line(heading("Προς απόφαση",flags),
+        fullList("Όλες",showFlags)));
+      // Day puts urgent and non-quiet flags first. Only quiet overflow may fold.
+      const limit=Math.max(3,flags.filter(x=>x.urgent||!x.calm).length);
+      decisions.append(...flags.slice(0,limit).map(entry));
+      if(!flags.length)decisions.append(hint("Δεν εμφανίζονται επισημάνσεις στις διαθέσιμες πηγές."));
+      if(flags.length>limit)decisions.append(section("flags","Υπόλοιπες επισημάνσεις · "+(flags.length-limit),flags.slice(limit).map(entry)));
+      decisions.append(hint("Οι επαναλαμβανόμενες κλήσεις ομαδοποιούνται. Η σύνοψη email καλύπτει έως 4 μηνύματα."),
+        fullList("Όλα τα email",()=>window.CockpitOpenIcloudMail()));
+      const active=jobs.filter(j=>j.status!=="done").concat(deferred);
+      const tasks=el("section","db-panel db-sage",heading("Ανοιχτές δεσμεύσεις",active));
+      for(const [id,title] of [["late","Εκπρόθεσμες προς έλεγχο"],["today","Σήμερα"],["tomorrow","Αύριο"],
+          ["later","Μετά το αύριο"],["wait","Σε αναμονή"],["visit","Στην επίσκεψη"],["none","Χωρίς προθεσμία"]]){
+        const rows=active.filter(r=>r.status===id);
+        if(!rows.length)continue;
+        const label=title+" · "+rows.length;
+        const group=section(id,label,rows.map(entry));
+        const sample=rows[0];
+        group.firstChild.append(hint([sample.date,sample.name,sample.text].filter(Boolean).join(" · ")));
+        if(id==="late")group.className="db-late";
+        if(id==="today"||id==="tomorrow"||id==="late"){
+          const jump=fullList("Λίστα ημέρας",()=>showJobs(id));
+          jump.setAttribute("aria-label","Εμφάνιση εργασιών · "+label);
+          tasks.append(el("div","db-bucket",group,jump));
+        }else tasks.append(group);
+      }
+      if(!active.length)tasks.append(hint("Δεν εμφανίζονται ανοιχτές δεσμεύσεις στις διαθέσιμες πηγές."));
+      tasks.append(hint("Μετράμε θέματα, όχι ασθενείς. Οι εκκρεμείς κλήσεις εμφανίζονται σήμερα με την ώρα λήψης ή επανάκλησης. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή."));
+      if(undated)tasks.append(fullList("Χειρουργεία προς προγραμματισμό · "+undated,unscheduled));
+      const pieces=[];
+      if(!ready())pieces.push(warning("Μερική ενημέρωση. Οι αριθμοί αφορούν μόνο τα διαθέσιμα στοιχεία. Έλεγξε τις πηγές."));
+      pieces.push(decisions,tasks);
+      if(closing){
+        const done=jobs.filter(j=>j.status==="done");
+        const verified=done.filter(j=>j.confirmedAt);
+        const history=done.filter(j=>!j.confirmedAt);
+        pieces.push(el("section","db-panel db-finished",
+          section("confirmed","Επιβεβαιώθηκαν σήμερα σε αυτή τη σελίδα · "+verified.length,
+            [hint("Μόνο επιτυχείς διεκπεραιώσεις από το άνοιγμα της σελίδας. Η ανανέωση του προγράμματος περιήγησης μηδενίζει αυτόν τον μετρητή."),...verified.map(entry)]),
+          section("history","Διαθέσιμο ιστορικό χωρίς ώρα ολοκλήρωσης · "+history.length,
+            [hint("Οι ώρες αφορούν την κλήση ή το ραντεβού."),...history.map(entry)]),
+          fullList("Όλα τα ολοκληρωμένα",()=>showJobs("done"))));
+      }
+      pieces.push(el("div","db-line db-links",fullList("Υποχρεώσεις ασθενών",obligations),
+        fullList("Χειρουργεία",cases),link("Πρόγραμμα →",week,"db-button",true)),
+        section("coverage","Πηγές και κάλυψη",coverage().map(hint)));
+      extra.replaceChildren(...pieces);
     }
 
     async function select(row){
@@ -283,6 +337,6 @@
       }));
       for(const f of Object.values(fields))if(f.value)f.oninput();
     }
-    Object.assign(window.CockpitDailyBrief,{open,reset,sync});
+    Object.assign(window.CockpitDailyBrief,{open,reset,sync,closeDay:()=>open(1,true)});
   }
 })();

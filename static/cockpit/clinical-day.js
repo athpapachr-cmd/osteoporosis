@@ -44,7 +44,7 @@
     viewingCheck=null;
     const h=el("h2","",label);h.id="cd-title";
     const close=button("Κλείσιμο",()=>dialog.close(),"cd-link");
-    dialog.replaceChildren(el("div","cd-between",h,close),...body);
+    dialog.replaceChildren(el("div","cd-between",h,close),...body.filter(x=>x!=null));
     if(!dialog.open)dialog.showModal();
   }
   dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren();};
@@ -69,6 +69,7 @@
       el("div","cd-actions",link("Ιστορικό κλήσεων","?view=calls"),link("Ημέρα μου","?view=day")));
     tools.hidden=true;hero.append(tools);
   }else tools.prepend(link("Επανακλήσεις","?view=secretary","cd-btn"));
+  if(!secretary)hero.querySelector(".cd-meta").append(button("Εργαλεία",e=>window.CockpitTools(e.currentTarget)));
   home.prepend(hero,feedback,calendarNotice);
   home.classList.add("cd");
   const footer=el("div","cd-between cd-foot",button("Κλείσιμο ημέρας",summary,"cd-link"),last);
@@ -96,7 +97,7 @@
     unfold.setAttribute("aria-expanded",String(open));
   }
   const first=home.querySelector(".home-agenda-heading h3");
-  first.replaceChildren(icon("calendar"),"Πρόγραμμα",count);
+  first.replaceChildren(icon("calendar"),link("Πρόγραμμα",week,"cd-link",true),count);
   first.className="cd-title";first.after(unfold);
   const dayTools=el("div","cd-meta");
   for(const [text,id,label] of [["‹","doctorDayPrevious","Προηγούμενη ημέρα"],["Σήμερα","","Πρόγραμμα ημέρας"],["›","doctorDayNext","Επόμενη ημέρα"]]){
@@ -129,6 +130,15 @@
   let tab="today", topic="", all=false, busy=false, loading=false, queued=false, timer, dueTimer;
   const retryPrefix="ce.retry.v1.";
   const retries=new Map();
+  // Only successful receipts observed in this page, never the incoming call time.
+  const confirmed=new Map();
+  const receiptKey=(check,id)=>(check?"booking:":"request:")+id;
+  function confirmation(check,row){
+    const key=receiptKey(check,row.todo_id);
+    if(!row.handled)confirmed.delete(key);
+    const at=confirmed.get(key);
+    return at&&iso.format(at)===today()?at:null;
+  }
   async function retryKey(id){
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(id));
     return retryPrefix+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
@@ -249,7 +259,7 @@
     window.CockpitDailyBrief?.reset?.();
     handoffs=null;directoryTicket++;section="out";
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
-    calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();pendingReplies.clear();expanded=false;
+    calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
     tab="today";topic="";all=busy=loading=queued=false;
     viewingCheck=null;dialog.close();dialog.replaceChildren();feedback.replaceChildren();last.replaceChildren();
     calendarNotice.replaceChildren();searchMenu.replaceChildren();root.replaceChildren();
@@ -382,7 +392,11 @@
     agendaLabel=summary;syncAgenda();
   }};
   if(!secretary)window.CockpitDailyBrief?.mount({home,hero,el,button,link,today,time,full,stamp,week,base,
-    authorized:()=>!!session, summary, work, coverage, ready:()=>loaded&&!failed.length});
+    authorized:()=>!!session, work, coverage, showJobs, unscheduled,
+    showFlags:()=>{expanded=true;draw();root.querySelector(".cd-attention").scrollIntoView();},
+    obligations:()=>nav.obligations(), cases:()=>nav.cases("surgery"),
+    ready:()=>loaded&&!failed.length&&window.CockpitDayMail?.()&&clinical.tasks?.actionsAvailable&&
+      ["surgeries","tasks","rf","reports"].every(k=>clinical[k]&&!clinical[k].partial)});
   window.CockpitDay.agenda(null);
 
   const pendingReplies=new Set();
@@ -409,6 +423,11 @@
         if(receipt.todo_id!==body.todo_id||receipt.handled!==body.handled)throw Error();
         const current=(check?calendar.checks:calls).find(x=>x.todo_id===body.todo_id);
         current.handled=body.handled;
+        if(!secretary){
+          const key=receiptKey(check,body.todo_id);
+          if(body.handled)confirmed.set(key,Date.now());
+          else confirmed.delete(key);
+        }
         if(!check){clearRetry(row);pendingReplies.delete(row.todo_id);}
         ok++;
       }
@@ -517,15 +536,18 @@
       const data=clinical?.[key];
       lines.push(label+" · "+(data==null?"Δεν επιβεβαιώθηκε":data.partial?"Μερική προβολή":"Διαθέσιμη προβολή"));
     }
+    lines.push(window.CockpitDayMail?.()?"Email · σύνοψη έως 4 μηνυμάτων, όχι ολόκληρη η θυρίδα":"Email · η σύνοψη δεν επιβεβαιώθηκε");
+    if(clinical?.tasks&&!clinical.tasks.actionsAvailable)lines.push("Υποχρεώσεις · περιορισμένη ταυτοποίηση");
     if(failed.length)lines.push("Απέτυχε η ανανέωση · "+failed.join(", "));
     return lines;
   }
   function work(){
-    const flags=[],jobs=[],buckets={wait:0,visit:0,none:0,later:0};
+    const flags=[],jobs=[],deferred=[],buckets={wait:0,visit:0,none:0,later:0};
     const job=(name,text,kind,action,date="",status="today",extra={})=>jobs.push({name,text,kind,action,date,status,...extra});
     const flag=(name,text,hint,action,options={})=>flags.push({name,text,hint,action,...options});
     for(const row of calendar?.checks||[]){
-      if(row.handled)job(row.name,"Επιβεβαιωμένες κρατήσεις","Ραντεβού",()=>review(row),dayLabel(row.day),"done");
+      const confirmedAt=confirmation(true,row);
+      if(row.handled)job(row.name,"Επιβεβαιωμένες κρατήσεις","Ραντεβού",()=>review(row),dayLabel(row.day),"done",{confirmedAt});
       else flag(row.name,row.bookings.length===2?"Δύο κρατήσεις την ίδια ημέρα":"Πολλαπλές κρατήσεις την ίδια ημέρα",
         dayLabel(row.day)+" · Επιβεβαίωσε ποιες ώρες ισχύουν.",()=>review(row),{slots:row.bookings,label:"Έλεγχος ωρών"});
     }
@@ -538,6 +560,7 @@
       ()=>location.assign(requests),{label:"Αιτήματα"});
     const groups=new Map();
     for(const r of calls||[]){
+      if(!r.handled)confirmed.delete(receiptKey(false,r.todo_id));
       const grouped=r.repeat>1 && r.todo_id && !r.handled && !retries.has(r.todo_id);
       const key=grouped?JSON.stringify([norm(r.name),r.phone,norm(r.summary)]):Symbol();
       if(!groups.has(key))groups.set(key,[]);
@@ -555,7 +578,7 @@
         pendingReplies.has(r.todo_id)?"Αναμένεται ακόμη απάντηση":"";
       if(!r.handled && issue)flag(r.name,issue,(retryAt?"Επανάκληση "+stamp(retryAt)+" · ":"")+lead(r),open,{phone:true,urgent,label:"Διαχείριση κλήσεων",times:group.map(x=>stamp(x.logged_at)).join("  /  ")});
       else job(r.name,lead(r),kind,open,retryAt?stamp(retryAt):stamp(r.logged_at),r.handled?"done":waiting?"wait":"today",
-        {call:r,types:r.types.map(t=>title[t]),priority:r.handled?4:0});
+        {call:r,confirmedAt:confirmation(false,r),types:r.types.map(t=>title[t]),priority:r.handled?4:0});
     }
     const headers=window.CockpitDayMail?.();
     for(const mail of headers||[]){
@@ -582,10 +605,17 @@
       if(task.flag)flag(r.patient_name,r.description,task.reason+(d?" · "+dayLabel(d):""),open,
         {glyph:"tasks",label:"Υποχρέωση",calm:task.rank===2});
       else if(task.key==="now" || (task.key==="later"&&d===tomorrow)){
-        const late=d<today();
+        const late=d<today()&&r.lifecycle?.worklist?.mode!=="review";
         job(r.patient_name,(r.lifecycle?.worklist?.mode==="review"?"Επανέλεγχος · ":"")+r.description,
           "Υποχρεώσεις",open,(late?"Εκπρόθεσμη · ":"")+dayLabel(d),d===tomorrow?"tomorrow":late?"late":"today",
           {late,due:d,priority:late?0:1,types:["Υποχρεώσεις",...(window.CockpitDesk?.topics(r.description)||[])]});
+      }
+      else if(Object.hasOwn(buckets,task.key)){
+        // Preserve the worklist owner's classification and explicit next action.
+        const reminder=r.lifecycle?.worklist?.reminder;
+        const label=reminder&&d===reminder?"Υπενθύμιση":task.reason;
+        deferred.push({name:r.patient_name,text:r.description,action:open,status:task.key,
+          kind:label,date:d?dayLabel(d):""});
       }
       if(Object.hasOwn(buckets,task.key))buckets[task.key]++;
     }
@@ -594,20 +624,20 @@
       if(r.date===today())flag(r.name,r.procedure||"Χειρουργείο","Χειρουργείο σήμερα · "+(r.time||"Χωρίς ώρα"),open,
         {label:"Χειρουργεία",priority:1,calm:!!r.time});
       else job(r.name,r.procedure||"Χειρουργείο","Χειρουργεία",open,dayLabel(r.date)+" "+r.time,
-        r.date===tomorrow?"tomorrow":r.date>today()?"wait":"late",{priority:0,due:r.date,late:r.date<today()});
+        r.date===tomorrow?"tomorrow":"wait",{priority:0,due:r.date});
     }
     for(const r of clinical.reports?.items||[]){
       const open=()=>nav.cases("accidents");
       if(r.writing&&r.date===today())flag(r.patient_name,"Σύνταξη έκθεσης","Εκθέσεις · σημερινή εγγραφή",open,
         {label:"Εκθέσεις",glyph:"note",calm:true,priority:2});
       else job(r.patient_name,r.writing?"Σύνταξη έκθεσης":"Έκθεση με ανεξόφλητο υπόλοιπο",
-        "Εκθέσεις",open,dayLabel(r.date),!r.date?"wait":r.date===tomorrow?"tomorrow":r.date===today()?"today":"wait",{due:r.date});
+        "Εκθέσεις",open,r.date?"Καταγραφή · "+dayLabel(r.date):"Χωρίς ημερομηνία","wait");
     }
     for(const r of clinical.rf?.items||[])job(r.patient_name,"Έγκριση RF χωρίς σύνδεση με χειρουργείο","RF",
-      ()=>nav.cases("rf",r.id),r.decision_date?dayLabel(r.decision_date):"Χωρίς ημερομηνία",!r.decision_date?"wait":r.decision_date===tomorrow?"tomorrow":r.decision_date===today()?"today":"wait",{due:r.decision_date});
-    flags.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||(a.priority??3)-(b.priority??3));
+      ()=>nav.cases("rf",r.id),r.decision_date?"Έγκριση · "+dayLabel(r.decision_date):"Χωρίς ημερομηνία","wait");
+    flags.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||Number(!!a.calm)-Number(!!b.calm)||(a.priority??3)-(b.priority??3));
     jobs.sort((a,b)=>(a.priority??3)-(b.priority??3)||(a.due||"").localeCompare(b.due||""));
-    return {flags,jobs,buckets};
+    return {flags,jobs,buckets,deferred,undated:surgery?.undated};
   }
   const labels={today:"Σήμερα",tomorrow:"Αύριο",late:"Εκπρόθεσμες προς έλεγχο",wait:"Λοιπές αναμονές",done:"Ολοκληρωμένα"};
   function showJobs(id){
@@ -620,20 +650,7 @@
   }
   function summary(){
     if(!session){window.dispatchEvent(new Event("clinical:request-login"));return;}
-    const {flags,jobs}=work(),n=clinical.surgeries?.undated;
-    const entries=Object.entries(labels).map(([id,label])=>[id,label,jobs.filter(j=>j.status===id).length]);
-    show("Κλείσιμο ημέρας",
-      !secretary&&window.CockpitDailyBrief?button("Προετοιμασία αυριανών επισκέψεων",()=>{
-        dialog.close();window.CockpitDailyBrief.open(1);
-      }):null,
-      el("p","cd-hint","Οι ανοιχτές εργασίες παραμένουν στον κατάλογό τους."),
-      button("Προς απόφαση · "+flags.length,()=>{dialog.close();expanded=true;draw();root.querySelector(".cd-attention").scrollIntoView();}),
-      ...entries.filter(([id,,count])=>count||id==="today").map(([id,label,count])=>button(label+" · "+count,()=>showJobs(id))),
-      n?button("Χειρουργεία προς προγραμματισμό · "+n,unscheduled):null,
-      link("Υποχρεώσεις ασθενών","?view=obligations"),
-      el("details","",el("summary","","Πηγές και κάλυψη"),...coverage().map(s=>el("p","",s))));
-    if(root.querySelector(".cd-warning")||!loaded||!window.CockpitDayMail?.()||clinical.rf?.partial||clinical.reports?.partial)
-      dialog.prepend(el("p","cd-warning","Ελλιπής έλεγχος πηγών. Οι αριθμοί ενδέχεται να αλλάξουν."));
+    window.CockpitDailyBrief?.closeDay();
   }
   let expanded=false;
   function draw(){
@@ -657,7 +674,7 @@
     if(calls?.some(r=>r.handled===null))attention.append(el("p","cd-hint","Οι εγγραφές περιλαμβάνουν αιτήματα για ταυτοποίηση."));
     if(!loaded)attention.append(el("p","cd-hint","Έλεγχος αιτημάτων και κρατήσεων…"));
     else if(!flags.length)attention.append(el("p","cd-hint","Δεν υπάρχουν επισημάνσεις στις διαθέσιμες πηγές."));
-    const limit=expanded?flags.length:Math.max(3,flags.filter(x=>x.urgent).length);
+    const limit=expanded?flags.length:Math.max(3,flags.filter(x=>x.urgent||!x.calm).length);
     for(const x of flags.slice(0,limit)){
       const tools=el("div","cd-actions",button(x.label,x.action));
       const body=el("div","cd-summary",el("h3","",x.text,x.times?el("small","",x.times):null));

@@ -57,6 +57,8 @@ def exercise(browser, width):
             return route.fulfill(path=file / "index.html" if path.endswith("/") else file)
         if not state["authorized"]:
             return route.fulfill(status=401)
+        if path.endswith("/calendar/visit-brief/daily"):
+            return route.fulfill(json=dict(day=req.post_data_json["target_date"],rows=[]))
         if req.method != "GET":
             if path == "/clinical/clinic-utilities/rf/api/outcomes/search":
                 return route.fulfill(json=dict(applications=[], counts={}))
@@ -133,6 +135,10 @@ def exercise(browser, width):
     assert writes == [(API+"/context/handled", {"todo_id": CHECK, "handled": True})]
     assert not any(c["handled"] for c in calls)
     root.locator("select").select_option("")
+    page.locator(".cd-foot").get_by_text("Κλείσιμο ημέρας").click()
+    expect(page.locator(".db-finished")).to_contain_text("Επιβεβαιώθηκαν σήμερα σε αυτή τη σελίδα · 1")
+    page.locator(".db-finished").get_by_text("Όλα τα ολοκληρωμένα →").click()
+    expect(page.locator(".db-sheet")).to_be_hidden()
     root.get_by_text("Ολοκληρωμένα", exact=False).first.click()
     root.get_by_text("Επιβεβαιωμένες κρατήσεις").click()
     dialog.get_by_text("Επαναφορά ελέγχου").click()
@@ -189,3 +195,68 @@ def exercise(browser, width):
     expect(root).not_to_contain_text("Σύνοψης")
     assert not errors, errors
     page.close()
+
+
+def test_step_a_open_tasks_and_tools():
+    """Urgent overflow, upcoming and undated records survive a failed schedule read."""
+    rows = [dict(todo_id=f"req-{i}", name=f"Δείγμα {i}", summary="Επικοινωνία", types=["callback"],
+                 logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=i==6,
+                 urgent=i<5, repeat=0) for i in range(7)]
+    pending = [dict(patient_id="sample", patient_name="Συνθετικό", pending_id=f"test{i}",
+                    description=f"Έλεγχος {i}", status="open", review_date=d, item_type="test",
+                    source_date=DAY) for i,d in enumerate(["2026-12-12","2026-12-19",None])]
+    errors, unexpected = [], []
+
+    def handle(route):
+        req = route.request
+        path = urlsplit(req.url).path
+        if not req.url.startswith(BASE+"/"):
+            unexpected.append(path)
+            return route.abort()
+        if path.startswith("/static/"):
+            f = Path(path[1:])
+            return route.fulfill(path=f/"index.html" if path.endswith("/") else f)
+        if path.endswith("/calendar/visit-brief/daily"):
+            return route.fulfill(status=503)
+        if path==API:
+            return route.fulfill(json=dict(source="reception_requests", requests=rows))
+        if path.endswith("/clinical-updates"):
+            return route.fulfill(json=dict(items=pending,next_after=None))
+        if path.endswith("/agenda"):
+            return route.fulfill(json=[])
+        if req.method!="GET" and not path.endswith("/outcomes/search"):
+            unexpected.append(path)
+            return route.abort()
+        return route.fulfill(json=dict(authenticated=True,staff_role=None,applications=[],cases=[],
+                                       has_more=False,items=[],appointments=[],total=0,upcoming=[]))
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        try:
+            page=browser.new_page(viewport={"width":1268,"height":820},timezone_id="Asia/Nicosia")
+            page.set_default_timeout(5000)
+            page.clock.install(time=datetime(2026,12,11,8,15,tzinfo=timezone.utc))
+            page.on("pageerror",lambda e: errors.append(str(e)))
+            page.route("**/*",handle)
+            page.goto(BASE+"/static/cockpit/?view=day")
+            expect(page.locator(".cd-urgent")).to_have_count(5)
+            page.locator(".cd-ribbon, .db-ribbon").first.click()
+            brief=page.locator(".db-sheet")
+            expect(brief.locator(".db-urgent:visible")).to_have_count(5)
+            expect(brief).to_contain_text("Η ανάγνωση ή η αποθήκευση δεν επιβεβαιώθηκε")
+            expect(brief).not_to_contain_text("Δεν βρέθηκαν ραντεβού")
+            expect(brief.locator(".db-sage")).to_contain_text("Ανοιχτές δεσμεύσεις · 4")
+            for key in ["today","tomorrow","later","none"]:
+                expect(brief.locator(f'[data-group="{key}"] summary')).to_contain_text("· 1")
+            brief.get_by_text("Κλείσιμο ημέρας",exact=True).click()
+            expect(brief.locator(".db-finished")).to_contain_text("σε αυτή τη σελίδα · 0")
+            expect(brief.locator(".db-finished")).to_contain_text("χωρίς ώρα ολοκλήρωσης · 1")
+            brief.get_by_text("Εργαλεία",exact=True).click()
+            menu=page.locator("#doctorPopover")
+            expect(menu).to_be_visible()
+            expect(menu.locator("a")).to_have_count(6)
+            for path in ["physio-referral","medical-report","sick-leave","rf","baseline-audit/","clinical-learning/"]:
+                expect(menu.locator(f'a[href$="/{path}"]')).to_be_visible()
+            assert not errors and not unexpected
+        finally:
+            browser.close()
