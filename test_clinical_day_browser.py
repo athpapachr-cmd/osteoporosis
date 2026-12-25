@@ -21,7 +21,7 @@ def test_day():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         try:
-            for width in (1440, 390, 320):
+            for width in (1440, 1268, 634, 390, 320):
                 exercise(browser, width)
         finally:
             browser.close()
@@ -58,7 +58,9 @@ def exercise(browser, width):
         if not state["authorized"]:
             return route.fulfill(status=401)
         if path.endswith("/calendar/visit-brief/daily"):
-            return route.fulfill(json=dict(day=req.post_data_json["target_date"],rows=[]))
+            return route.fulfill(json=dict(day=req.post_data_json["target_date"],rows=[
+                dict(state=status, booking=dict(booking_uid="cal.com:"+str(hour),start_at=slot(str(hour),hour,DAY)["start"]))
+                for hour,status in enumerate(["changed","ready","todo","todo","ready"],11)]))
         if req.method != "GET":
             if path == "/clinical/clinic-utilities/rf/api/outcomes/search":
                 return route.fulfill(json=dict(applications=[], counts={}))
@@ -113,6 +115,8 @@ def exercise(browser, width):
     expect(root).to_contain_text("Δύο κρατήσεις")
     expect(root).to_contain_text("Επαναλαμβανόμενο")
     expect(page.locator(".hg-row.next")).to_contain_text("Προετοιμασία")
+    expect(page.locator(".hg-row.next .cx-state")).to_have_text("Νέα στοιχεία")
+    expect(page.locator(".db-ribbon")).to_contain_text("2 από 5 έτοιμα")
     assert not errors and not writes
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     out = Path("cockpit-v4-browser-evidence")
@@ -122,6 +126,9 @@ def exercise(browser, width):
     page.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(page.locator(".ce-shield")).to_be_visible()
     page.get_by_text("Εμφάνιση οθόνης", exact=True).click()
+    if width==1268:
+        page.close()
+        return
     if width != 1440:
         page.locator("#ceGlobalShortcuts").click()
         expect(page.get_by_text("Ασθενείς", exact=True).filter(visible=True).first).to_be_visible()
@@ -135,7 +142,7 @@ def exercise(browser, width):
     assert writes == [(API+"/context/handled", {"todo_id": CHECK, "handled": True})]
     assert not any(c["handled"] for c in calls)
     root.locator("select").select_option("")
-    page.locator(".cd-foot").get_by_text("Κλείσιμο ημέρας").click()
+    page.locator('.cx-rail a[href$="#closing"]').click()
     expect(page.locator(".db-finished")).to_contain_text("Επιβεβαιώθηκαν σήμερα σε αυτή τη σελίδα · 1")
     page.locator(".db-finished").get_by_text("Όλα τα ολοκληρωμένα →").click()
     expect(page.locator(".db-sheet")).to_be_hidden()
@@ -245,13 +252,19 @@ def test_step_a_open_tasks_and_tools():
             expect(brief.locator(".db-urgent:visible")).to_have_count(5)
             expect(brief).to_contain_text("Η ανάγνωση ή η αποθήκευση δεν επιβεβαιώθηκε")
             expect(brief).not_to_contain_text("Δεν βρέθηκαν ραντεβού")
-            expect(brief.locator(".db-sage")).to_contain_text("Ανοιχτές δεσμεύσεις · 4")
+            expect(brief.locator(".db-sage")).to_contain_text("Για έλεγχο σήμερα · 1")
             for key in ["today","tomorrow","later","none"]:
                 expect(brief.locator(f'[data-group="{key}"] summary')).to_contain_text("· 1")
             brief.get_by_text("Κλείσιμο ημέρας",exact=True).click()
             expect(brief.locator(".db-finished")).to_contain_text("σε αυτή τη σελίδα · 0")
             expect(brief.locator(".db-finished")).to_contain_text("χωρίς ώρα ολοκλήρωσης · 1")
-            brief.get_by_text("Εργαλεία",exact=True).click()
+            expect(brief.locator('[data-group="rest"] > summary')).to_contain_text("· 3")
+            expect(brief.get_by_text("Εργαλεία",exact=True)).to_have_count(0)
+            page.locator(".pv-new").click()
+            expect(page.locator("#doctorPopoverContent")).to_contain_text("Νέος ασθενής")
+            expect(page.locator("#doctorPopoverContent a")).to_have_count(0)
+            page.keyboard.press("Escape")
+            page.locator("#cxTools").click()
             menu=page.locator("#doctorPopover")
             expect(menu).to_be_visible()
             expect(menu.locator("a")).to_have_count(6)

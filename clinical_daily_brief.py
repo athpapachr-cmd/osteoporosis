@@ -31,6 +31,10 @@ class Day(BaseModel):
     target_date: date
 
 
+class ChartDay(Day):
+    patient_id: str = Field(strict=True, min_length=1, max_length=120)
+
+
 class Detail(brief.ChartBookingIntent):
     target_date: date
     context: str = Field(pattern=r"^[a-f0-9]{64}$")
@@ -141,6 +145,10 @@ def _state(db, actor, source, req, keys, started):
         brief.BookingPatientLinkORM.namespace == brief.NAMESPACE,
         brief.BookingPatientLinkORM.booking_uid == source.uid)
     link = db.scalar(query.with_for_update() if detail else query)
+    # A chart cannot discover other bookings, even if a display name is shared.
+    scoped = isinstance(req, ChartDay)
+    if scoped and (not link or link.patient_id != req.patient_id):
+        return None
     result = {"booking": brief._booking_card(source), "state": "unlinked"}
     if (not source.patient_display_name.strip() or not link or link.state != "chart_linked"
             or link.patient_id in SYNTHETIC_161_PATIENT_IDS
@@ -148,7 +156,7 @@ def _state(db, actor, source, req, keys, started):
         if detail:
             _conflict()
         brief._record_access(db, actor, source.uid, "brief_schedule", "allowed")
-        return result
+        return None if scoped else result
 
     encryption, signing = keys
     patient = link.patient_id
@@ -241,7 +249,8 @@ def attach(router, engine, secured, clinician):
                 keys = vault.keys()
                 if not isinstance(req, Detail):
                     vault._marker(db, keys[1])
-                data = [_state(db, actor, b, req, keys, started) for b in rows]
+                data = [item for b in rows
+                        if (item := _state(db, actor, b, req, keys, started)) is not None]
                 db.flush()
                 _check_day(day, _now(db), started)
                 clinician(request)
@@ -251,6 +260,10 @@ def attach(router, engine, secured, clinician):
 
     @router.post("/visit-brief/daily", dependencies=secured)
     async def daily(req: Day, request: Request, actor: StaffActor = Depends(clinician)):
+        return await run(req, request, actor)
+
+    @router.post("/visit-brief/daily-chart", dependencies=secured)
+    async def chart_day(req: ChartDay, request: Request, actor: StaffActor = Depends(clinician)):
         return await run(req, request, actor)
 
     @router.post("/visit-brief/daily-read", dependencies=secured)

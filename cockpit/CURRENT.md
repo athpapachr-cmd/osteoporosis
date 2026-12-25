@@ -1,5 +1,9 @@
 ## 25 December 2026 · Step A visual completion
 
+IMPLEMENTED AND TESTED · Actual assets with isolated synthetic fixtures. 26 passed including clinical API, patient, Day, calendar, desk, briefing and SQLite mail navigation. Six optional PostgreSQL cases rerun on a disposable loopback instance all passed. Home assertions passed. Final patient rerun 5/5 after refining literal laterality. Four Node suites and Chromium toolbar suite passed. Visual inspection Day 1268/634, chart 1586/1268/634, preparation 1268/634, closing 1440/634 and calendar 1280/634. Evidence outside git. No production reads or writes for these tests. Next exact-head independent review and CI.
+
+R2 PRE-CODE PASS · visual_design on 0e9552c versus 7c9b3c4. Scope limited to verified booking and text projections, preserve both navigation guards. Next implementation.
+
 DESIGN · PO approved completion and conditional installation following technical and visual checks. Writer cockpit/step-a-visual from 7c9b3c4. R2 because chart preparation is projected from protected booking links. Scope and verification in SLICE_PLAN_CURRENT.md. Prior Step A history below. Separate Step B and secretary excluded. Next independent design review.
 
 ## 25 December 2026 · Cockpit Step A installed · writer closed

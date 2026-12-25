@@ -105,7 +105,9 @@
       body.prepend(el("small","cd-kicker",style==="current"?"Τώρα":"Επόμενη επίσκεψη"));
       body.append(el("span","cd-brief","Προετοιμασία →"));
     }
-    b.append(el("span","hg-time",clock(item.start)),body,el("span","hg-right",clinic(r.clinic) || "›"));return b;
+    b.append(el("span","hg-time",clock(item.start)),body,el("span","hg-right",clinic(r.clinic) || "›"));
+    if(style!=="tomorrow"&&!b.disabled)window.CockpitDay?.badge?.(b,id,item.start);
+    return b;
   }
   function clear(preserveFocus=false){window.CockpitDay?.agenda(null);stopPreparation();prep.results.clear();state.generation++;tomorrowGeneration++;state.rows=null;state.day=null;state.checked=0;state.tomorrow=null;state.surgery=null;if(!preserveFocus){state.pastOpen=false;state.tomorrowOpen=false;state.showTomorrow=false;pendingFocus=null;}}
   function prepareReload(){
@@ -180,7 +182,7 @@
       !state.surgery.attention.some(x=>x.date===tomorrow.key);
     const summary=view.unknown.length?"":view.current.length?"Τώρα · "+view.current.length:
       next?"Επόμενο · "+clock(next.start):empty?"Χωρίς ραντεβού σήμερα ή αύριο":"";
-    window.CockpitDay?.agenda(state.rows.length,summary,!!empty);
+    window.CockpitDay?.agenda(state.rows.length,summary,!!empty,state.rows,state.day);
     root.replaceChildren(wrap);const list=root.querySelector(".hg-list");if(list)list.scrollTop=priorScroll;
     const target=(previous&&targets.get(previous))||(inside&&targets.get("heading"));target?.focus?.({preventScroll:true});
   }
@@ -200,5 +202,5 @@
   // Agenda data may arrive before the deferred Day module on a slow first load.
   document.addEventListener("DOMContentLoaded",()=>{if(window.CockpitDay && state.rows)draw();},{once:true});
   window.setInterval(tick,30000);
-  window.CockpitHomeAgenda={midnight,render,clear,prepareReload,markLoading,failure,classify,tomorrowRange,cleanReason};
+  window.CockpitHomeAgenda={syncStatus:()=>{if(state.rows)window.CockpitDay?.prepare(state.rows,state.day);},midnight,render,clear,prepareReload,markLoading,failure,classify,tomorrowRange,cleanReason};
 })();

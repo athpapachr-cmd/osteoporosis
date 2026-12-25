@@ -57,6 +57,15 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     svg.append(path);
     return svg;
   }
+  Object.assign(paths,{
+    spark:"M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M19 2v6m-3-3h6",
+    folder:"M2 5h8l2 3h10v12H2zM2 10h20",
+    blade:"M3 21l3-7L18 2l4 4L10 18zM6 14l4 4",
+    exit:"M9 3H3v18h6M8 12h14m-5-5 5 5-5 5",
+    tools:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+    arrow:"M3 12h18m-6-6 6 6-6 6",close:"M5 5l14 14M5 19 19 5"
+  });
   window.CockpitIcon = icon;
   const destinations = [
     ["Ημέρα μου","home",ROOT+"?view=day"],
@@ -67,6 +76,100 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     ["Υποχρεώσεις","tasks",ROOT+"?view=obligations"],
     ["Γραμματέας","phone",ROOT+"?view=secretary"]
   ];
+  function workspace(nav,links,sections,menu,panel,access,home,setHome) {
+    const doctor=!!document.getElementById("doctorMainView");
+    const launch=(label,key,href)=>{
+      const a=element("a","ce-global-button");
+      a.href=href;a.append(icon(key),document.createTextNode(label));return a;
+    };
+    const briefing=launch("Daily Briefing","spark",ROOT+"?view=day#brief");
+    sections[0].after(briefing);
+    const chart=launch("Φάκελος","folder",ROOT+"?view=patients");
+    chart.title="Επιλογή φακέλου από το μητρώο";
+    chart.hidden=true;
+    sections[2].after(chart);
+    const cases=launch("Χειρουργεία","blade",ROOT+"#office-cases");
+    links.append(cases);
+    const capture=launch("Καταγραφή επίσκεψης","plus",shortcuts[5][1]);
+    links.append(capture);
+    const evening=launch("Κλείσιμο ημέρας","exit",ROOT+"?view=day#closing");
+    links.append(evening);
+    const rail=element("div","cx-rail");
+    rail.append(home,links);
+    nav.prepend(rail);
+    function mark(){
+      const visit=document.getElementById("visitWorkspacePatient");
+      const showing=doctor&&!document.getElementById("doctorMainView").hidden;
+      const inChart=showing&&!visit?.hidden&&!!visit?.querySelector(".pv-ready");
+      if(chart.hidden===inChart)chart.hidden=!inChart;
+      const sheet=showing&&document.querySelector(".cd.db-open");
+      const current=inChart?chart:sheet?(sheet.querySelector(".db-dusk")?evening:briefing):
+        location.hash==="#office-cases"?cases:null;
+      if(!current&&showing&&visit?.hidden&&!location.hash&&!location.search.includes("patients")&&!location.search.includes("secretary"))sections[0].setAttribute("aria-current","page");
+      for(const a of [chart,briefing,evening,cases])a.removeAttribute("aria-current");
+      if(current){
+        sections.forEach(a=>a.removeAttribute("aria-current"));
+        current.setAttribute("aria-current","page");
+      }
+    }
+    const main=document.querySelector("main");
+    if(main)new MutationObserver(mark).observe(main,{attributes:true,attributeFilter:["hidden","class"],childList:true,subtree:true});
+    mark();
+    const shortcut=(name,key)=>{
+      const b=element("button","ce-global-button");b.type="button";b.title=name;
+      b.setAttribute("aria-label",name);b.append(icon(key));return b;
+    };
+    const tools=shortcut("Εργαλεία","tools");tools.id="cxTools";
+    menu.after(tools);
+    let picker;
+    if(doctor){
+      const search=shortcut("Αναζήτηση","search");
+      menu.after(search);
+      search.onclick=()=>{
+        const field=document.getElementById("visitPatientSearch");
+        if(field?.getClientRects().length){field.focus();field.scrollIntoView({block:"center"});}
+        else location.assign(ROOT+"?view=patients");
+      };
+      tools.onclick=()=>window.CockpitTools(tools);
+    }else{
+      picker=element("dialog","cx-picker");picker.append(element("h2","","Εργαλεία"));
+      for(const [name,url] of shortcuts.slice(6)){
+        const a=launch(name,"arrow",url);a.target="_blank";a.rel="noopener noreferrer";picker.append(a);
+      }
+      const close=shortcut("Κλείσιμο","close");close.onclick=()=>picker.close();picker.append(close);
+      document.body.append(picker);tools.onclick=()=>picker.showModal();
+    }
+    document.getElementById("ceGlobalAccessPanel").append(setHome);
+    menu.replaceChildren(icon("menu"));
+    panel.replaceChildren();
+    function collapse(){panel.hidden=true;menu.setAttribute("aria-expanded","false");}
+    for(const a of links.children){
+      if(a===chart)continue;
+      const copy=a.cloneNode(true);copy.className="ce-global-shortcut";
+      copy.removeAttribute("aria-current");panel.append(copy);
+    }
+    menu.setAttribute("aria-label","Πλοήγηση");
+    nav.addEventListener("click",event=>{
+      const target=event.target.closest("a,button");
+      if(!target||target.target==="_blank"||target===menu||target===access||target===tools||event.metaKey||event.ctrlKey)return;
+      if(panel.contains(target))collapse();
+      if(target===chart){event.preventDefault();document.getElementById("visitSelectedName")?.scrollIntoView();return;}
+      const day=doctor&&location.search!=="?view=secretary"&&location.search!=="?view=patients"&&
+        !document.getElementById("doctorMainView").hidden&&!document.getElementById("visitWorkspaceHome").hidden;
+      const brief=window.CockpitDailyBrief;
+      if(day&&brief?.open&&[briefing.href,evening.href].includes(target.href)){
+        event.preventDefault();event.stopPropagation();
+        if(target.href===evening.href)brief.closeDay();else brief.open(0);
+        document.querySelector(".db-sheet")?.scrollIntoView({block:"start"});
+        return;
+      }
+      if(brief?.active?.()&&(target.matches("a")||target.title==="Αναζήτηση")){
+        if(!brief.depart()){event.preventDefault();event.stopPropagation();return;}
+        if(target.href===sections[0].href){event.preventDefault();event.stopPropagation();}
+      }
+    },true);
+  }
+
   function buildBar(nav, actions, home, setHome, menu, panel, access) {
     nav.classList.add("ce-bar");
     home.classList.add("ce-logo");
@@ -141,6 +244,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       }
       if(event.target.closest("a") && window.CockpitStoredChart?.canLeave?.()===false) event.preventDefault();
     });
+    if(document.body.classList.contains("cx"))workspace(nav,links,sections,menu,panel,access,home,setHome);
     const tools=document.querySelector(".pr-page .tools");
     if(tools && document.getElementById("refresh"))tools.append(document.getElementById("refresh"));
   }

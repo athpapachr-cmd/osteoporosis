@@ -18,6 +18,7 @@ CSS = "\n".join((ROOT / part).read_text(encoding="utf-8") for part in (
     "static/cockpit/worklist.css",
     "static/cockpit/clinical-inbox.css",
     "static/cockpit/shared-nav.css",
+    "static/cockpit/workspace.css",
 ))
 JS = [(ROOT / part).read_text(encoding="utf-8") for part in (
     "static/cockpit/start-page.js",
@@ -1194,7 +1195,12 @@ def browser_suite(width, screenshot_name):
         nav = page.locator("#ceGlobalNav")
         expect(nav).to_be_visible()
         expect(nav.locator("a.ce-global-button").first).to_have_attribute("href", "/static/cockpit/?view=day")
-        expect(page.locator("#ceGlobalShortcuts")).to_be_visible()
+        expect(page.locator("#cxTools")).to_be_visible()
+        if width >= 1000:
+            expect(page.locator(".cx-rail")).to_be_visible()
+            expect(page.locator("#ceGlobalShortcuts")).to_be_hidden()
+        else:
+            expect(page.locator("#ceGlobalShortcuts")).to_be_visible()
         expect(page.locator("#ceGlobalKey")).to_be_visible()
         assert page.evaluate("""() => {
             const bar = document.getElementById('ceGlobalNav');
@@ -1203,21 +1209,21 @@ def browser_suite(width, screenshot_name):
                 && box.left >= -1 && box.right <= innerWidth + 1
                 && bar.scrollWidth <= bar.clientWidth + 1;
         }"""), "shared toolbar overflows the viewport or is not sticky"
-        page.locator("#ceGlobalShortcuts").click()
-        expect(page.locator("#ceGlobalShortcutsPanel")).to_be_visible()
-        assert page.locator("#ceGlobalShortcutsPanel a.ce-global-shortcut").count() == 17
-        assert page.locator('#ceGlobalShortcutsPanel a[href="/static/cockpit/?view=secretary"]').count() == 1
+        menu = page.locator("#ceGlobalShortcutsPanel")
+        if width < 1000:
+            page.locator("#ceGlobalShortcuts").click()
+            expect(menu).to_be_visible()
+            panel = menu.bounding_box()
+            assert panel and panel["x"] >= -1 and panel["x"] + panel["width"] <= width + 1
         for destination in ("calls", "notion"):
             href = f"/static/cockpit/?view={destination}"
-            assert page.locator(f'#ceGlobalShortcutsPanel a[href="{href}"]').count() == 1
-            assert page.locator(f'a.pv-direct[href="{href}"]').count() == 1
-        assert page.locator('#ceGlobalShortcutsPanel a[href="/static/cockpit/patient-requests/"]').count() == 1
-        assert page.locator("#ceGlobalShortcutsPanel a[href=\"/static/cockpit/#icloud-mail\"]").count() == 1
-        assert page.locator("#ceGlobalShortcutsPanel a[href=\"/static/cockpit/#office-cases\"]").count() == 1
-        panel = page.locator("#ceGlobalShortcutsPanel").bounding_box()
-        assert panel and panel["x"] >= -1 and panel["x"] + panel["width"] <= width + 1, "shortcuts popover off-screen"
+            expect(page.locator(f'a.pv-direct[href="{href}"]')).to_be_visible()
+            expect(menu.locator(f'a[href="{href}"]')).to_have_count(0)
+        for href in ["?view=secretary","patient-requests/","#icloud-mail","#office-cases","?view=day#brief","?view=day#closing"]:
+            expect(nav.locator(f'a[href="/static/cockpit/{href}"]:visible')).to_have_count(1)
+        expect(menu.locator('a[href*="clinic-utilities"]')).to_have_count(0)
         page.keyboard.press("Escape")
-        expect(page.locator("#ceGlobalShortcutsPanel")).to_be_hidden()
+        expect(menu).to_be_hidden()
         page.locator("#ceGlobalKey").click()
         expect(page.locator("#ceGlobalAccessPanel")).to_be_visible()
         expect(page.locator("#ceGlobalAuthStatus")).to_contain_text("Απαιτείται σύνδεση")

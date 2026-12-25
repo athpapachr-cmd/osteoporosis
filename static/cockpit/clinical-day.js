@@ -68,11 +68,10 @@
     hero.replaceChildren(el("div","",el("h1","","Γραμματέας"),el("div","cd-meta",clock,sources)),
       el("div","cd-actions",link("Ιστορικό κλήσεων","?view=calls"),link("Ημέρα μου","?view=day")));
     tools.hidden=true;hero.append(tools);
-  }else tools.prepend(link("Επανακλήσεις","?view=secretary","cd-btn"));
-  if(!secretary)hero.querySelector(".cd-meta").append(button("Εργαλεία",e=>window.CockpitTools(e.currentTarget)));
+  }
   home.prepend(hero,feedback,calendarNotice);
   home.classList.add("cd");
-  const footer=el("div","cd-between cd-foot",button("Κλείσιμο ημέρας",summary,"cd-link"),last);
+  const footer=el("div","cd-between cd-foot",last);
   home.append(footer);
   // Keep the command owners and their live badges. The peeks are distinct
   // from navigating to the full inbox or obligations screen.
@@ -98,7 +97,7 @@
   }
   const first=home.querySelector(".home-agenda-heading h3");
   first.replaceChildren(icon("calendar"),link("Πρόγραμμα",week,"cd-link",true),count);
-  first.className="cd-title";first.after(unfold);
+  first.className="cd-title";first.after(unfold,link("Πλήρες ημερολόγιο →",week,"cd-link cx-week",true));
   const dayTools=el("div","cd-meta");
   for(const [text,id,label] of [["‹","doctorDayPrevious","Προηγούμενη ημέρα"],["Σήμερα","","Πρόγραμμα ημέρας"],["›","doctorDayNext","Επόμενη ημέρα"]]){
     const b=button(text,()=>{
@@ -109,6 +108,7 @@
   }
   $("homeAgendaRefresh").before(dayTools);
   $("homeAgendaRefresh").className="cd-link";
+  home.querySelector(".clinical-calendar-actions .clinical-sidebar-link")?.remove();
   home.querySelector(".clinical-calendar-actions").prepend($("homeAgendaRefresh"));
   const shortcuts=[["Πρόγραμμα",week],["Αιτήματα ασθενών",requests],["Εισερχόμενα","/static/cockpit/#icloud-mail"],
     ["Υποχρεώσεις","?view=obligations"],["Ιατρείο","/static/cockpit/#office-cases"],["Οστεοπόρωση","/static/baseline-audit/"]];
@@ -255,7 +255,53 @@
     last.replaceChildren(loading?"Ανανέωση…":loaded?"Έλεγχος · "+time.format(loaded):"",button("Επανέλεγχος",refresh,"cd-link"));
   }
 
+  let statusSchedule=null,statuses=null,statusVersion=0;
+  const refreshStatus=()=>{clearStatus();window.CockpitHomeAgenda?.syncStatus?.();};
+  new MutationObserver(()=>{
+    if(!home.hidden&&session&&!secretary)window.CockpitHomeAgenda?.syncStatus?.();
+  }).observe(home,{attributes:true,attributeFilter:["hidden"]});
+  const badges=new WeakMap();
+  const badgeLabels={changed:"Νέα στοιχεία",ready:"Έτοιμη",todo:"Προετοιμασία",partial:"Μερική εικόνα",unlinked:"Σύνδεση"};
+  const canonical=uid=>String(uid||"").replace(/^cal\.com:/,"");
+  function match(id,start){
+    if(!statuses||statuses.day!==today()||!canonical(id)||!Number.isFinite(start))return;
+    return statuses.rows.find(r=>canonical(r.booking.booking_uid)===canonical(id)&&
+      Date.parse(r.booking.start_at)===start&&iso.format(start)===statuses.day);
+  }
+  function badge(b,id,start){
+    badges.set(b,[id,start]);
+    const state=match(id,start)?.state;
+    if(badgeLabels[state]&&!b.querySelector(".cx-state"))
+      b.append(el("span","cx-state cx-"+state,badgeLabels[state]));
+  }
+  function clearStatus(){
+    statusVersion++;
+    statuses=statusSchedule=null;
+    agendaPanel.querySelectorAll(".cx-state").forEach(b=>b.remove());
+    window.CockpitDailyBrief?.status?.("");
+  }
+  async function prepare(list,date){
+    if(statusSchedule===list&&list)return;
+    clearStatus();
+    if(!list?.length||date!==today()||!session||secretary||home.hidden)return;
+    statusSchedule=list;
+    const version=statusVersion;
+    try{
+      const data=await read(base+"/calendar/visit-brief/daily",session,{target_date:date});
+      if(version!==statusVersion||statusSchedule!==list||date!==today()||date!==data.day||!Array.isArray(data.rows))return;
+      statuses=data;
+      const matched=list.map(x=>match(x.appointment_id,Date.parse(x.start_at))?.state);
+      const n=k=>matched.filter(s=>s===k).length;
+      const unknown=matched.filter(s=>!badgeLabels[s]).length;
+      window.CockpitDailyBrief.status([n("ready")+" από "+list.length+" έτοιμα",
+        n("changed")&&n("changed")+" με νεότερα",n("todo")&&n("todo")+" για προετοιμασία",
+        n("unlinked")&&n("unlinked")+" για σύνδεση",n("partial")&&n("partial")+" με μερική εικόνα",
+        unknown&&unknown+" χωρίς επιβεβαίωση"].filter(Boolean).join(" · "));
+      agendaPanel.querySelectorAll(".hg-row").forEach(b=>{if(badges.has(b))badge(b,...badges.get(b));});
+    }catch{if(version===statusVersion&&statusSchedule===list)window.CockpitDailyBrief.status("Δεν επιβεβαιώθηκε η κατάσταση προετοιμασίας");}
+  }
   function reset(){
+    clearStatus();
     window.CockpitDailyBrief?.reset?.();
     handoffs=null;directoryTicket++;section="out";
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
@@ -268,7 +314,15 @@
     clinical=state;
     if(!session || !state.authorized || state.epoch!==userEpoch){
       reset();userEpoch=state.epoch;
-      if(state.authorized){session=new AbortController();refresh();}
+      if(state.authorized){
+        session=new AbortController();refresh();window.CockpitHomeAgenda?.syncStatus?.();
+        if(!secretary&&["#brief","#tomorrow","#closing"].includes(location.hash)){
+          const key=location.hash;
+          history.replaceState(history.state,"",location.pathname+location.search);
+          if(key==="#closing")window.CockpitDailyBrief.closeDay();
+          else window.CockpitDailyBrief.open(Number(key==="#tomorrow"));
+        }
+      }
     }
     draw();
   }
@@ -384,7 +438,8 @@
   }).observe($("doctorMainView"),{attributes:true,attributeFilter:["hidden"]});
   function tick(){const d=new Date();clock.textContent=full.format(d)+" · "+time.format(d)+" Κύπρου";}
   tick();window.setInterval(tick,15000);
-  window.CockpitDay={update,mailChanged(){if(session&&!secretary)draw();},agenda(n,summary="",empty=false){
+  window.CockpitDay={update,badge,prepare,refreshStatus,mailChanged(){if(session&&!secretary)draw();},agenda(n,summary="",empty=false,list,date){
+    prepare(list,date);
     count.hidden=n==null;count.textContent=n==null?"":String(n);
     if(n==null)agendaPanel.classList.remove("cd-unfold");
     agendaPanel.classList.toggle("cd-compact",!!summary);
@@ -647,10 +702,6 @@
     dialog.close();
     nav.cases("surgery");
     window.CockpitSurgeryQueue?.showUndated();
-  }
-  function summary(){
-    if(!session){window.dispatchEvent(new Event("clinical:request-login"));return;}
-    window.CockpitDailyBrief?.closeDay();
   }
   let expanded=false;
   function draw(){
