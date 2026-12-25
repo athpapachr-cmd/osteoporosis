@@ -1,3 +1,7 @@
+## Daily Briefing · Design review pending
+
+Writer feat/clinical-daily-brief, base 4629dde, clinician-approved integration, real read verification and installation after final checks. Scope per SLICE_PLAN_CURRENT.md. No live clinical writes. Prior release closed.
+
 ## 25 December 2026 · Clinical Day and linear patient journey · live
 
 The clinician approved the prototype, real-source integration and installation. [Cockpit #353](https://github.com/athpapachr-cmd/osteoporosis/pull/353) connects the schedule and decision queue to existing feeds. Tasks span the available width. Older deadlines and individual unscheduled surgeries are accessible separately. The Day summary shares these groups. The test chart is available under Sources. Ordinary charts open on the chronological line with the latest visit selected. Each stop links to its own record, actions and follow-up. Latest preparation remains distinct. No new automatic matching, clinical writes, provider changes or migrations.
