@@ -1,14 +1,12 @@
-## 25 December 2026 · Cockpit Step A
+## 25 December 2026 · Cockpit Step A installed · writer closed
 
-CI HOLD · #357 cockpit-home expected the superseded doctor-shell URL in the iCloud UI test. Aligned that one version assertion with the delivered HTML. Local iCloud UI PASS. No runtime or design delta from reviewed f81a41b. Await new CI.
+[Step A](https://github.com/athpapachr-cmd/osteoporosis/pull/357) keeps Day decisions and open work visible while switching preparation dates. Groups keep the source meaning of dates, including reminders, waiting items and undated work. Empty days keep the calendar. No inference of clinic closure. Evening review prioritises outstanding work and opens the selected Day list through the preparation guard. Only successful acknowledgements observed on this page count as confirmed today. Reload loses that observation. Other history has no verified completion time. Six Tools shortcuts reuse existing routes. No new clinical writes, access, secretary, OR-19A or availability changes.
 
-R1 POST-CODE PASS · step_a_review exact f81a41b6afe5caf73183378f0294a239e979de87 versus fresh 16bbbe5. Complete for declared scope, no material findings. CI required before squash.
+Independent R1 step_a_review PASS on f81a41b6afe5caf73183378f0294a239e979de87 versus 16bbbe5. The iCloud regression expected an obsolete shell URL. Updated that assertion and checkpoints only. Runtime unchanged at 58b82b43a9696d42d42d9baf09da6dc20b982903. Local daily API 5 passed, browser 4 passed including 1440/634/390 layouts, final layout rerun and focused Node checks passed. GitHub 16/16 including canonical-impact. Squash 81ce111307c3e3ff95ae7113bb5747ca0c9bacc4 matched the reviewed runtime and final candidate tree. Render dep-dcn83nnb9u1s73djsls0 live 14:48:29 UTC.
 
-RELEASE HOLD · PR #357 at f81a41b6afe5caf73183378f0294a239e979de87 against 16bbbe5. Pending independent review and GitHub checks. No installation yet.
+Health 200, Day HTML and four versioned assets byte-identical. Unauthenticated daily, requests and requests/context returned 401. Signed-in read-only UI verified six tools, identical open group totals on today, tomorrow and closing, separate undated history, and navigation to the visible today list. Mail summary unconfirmed, partial coverage correctly displayed. The existing email preview covers up to four messages. No scheduled visits on either day. Patient-linked preparation on real appointments and clinical writes were not exercised.
 
-TESTED · Step A uses existing live sources. Persistent open lists, grouped decisions, explicit coverage, guarded links, evening review, six shortcuts. Today confirmations only from successful responses observed on this page, no historical resolution time supplied. Synthetic validations passed 5 daily API, 4 browser tests including 1440/634/390 layouts, final closing layout rerun, shell/agenda/attention/shared navigation. Next exact-head review and CI before merge.
-
-START · PO approved interactive Step A and requested release after final checks. Writer cockpit/step-a-briefing from verified 16bbbe525de81f7ad35499f2f5ec3f8286a6d91e. R1 bounded read-only UI using existing Day classification, commands and Briefing editor. No clinical logic, write, identity, authorisation, new API, secretary, OR-19A, operating calendar or Step B. Next implement, synthetic validation, independent exact-head review, CI, squash and verify Render and production smoke. Dynamic guided consultation programme unchanged. Prior entries historical.
+Scope closed. Step B awaits separate PO coordination. Existing guided consultation roadmap unchanged. Prior entries are historical.
 
 ## 25 December 2026 · Daily Briefing installed · writer closed
 
