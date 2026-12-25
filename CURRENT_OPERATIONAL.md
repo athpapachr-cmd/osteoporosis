@@ -1,3 +1,11 @@
+## Daily Briefing · Implementation tested · independent R2 pending
+
+51 targeted synthetic pytest checks passed, including evening to morning handover at 1268, 634 and 390 px, changed appointment, stale save, link revocation, physician-only auth, expiry, AI isolation, Day and existing calendar. Node home agenda PASS. Temporary PostgreSQL verified storage carry and insert fencing. No live clinical writes. Uses existing navigation and an original vector landscape. Source comparison excludes unassociated email, phone and GESY. Writer unchanged.
+
+## Daily Briefing · Implementation started
+
+R2 design 2425dfa PASS by brief_review. Implement the approved bounded slice with staff clinician authentication, protected expiry and optimistic concurrency. Writer unchanged.
+
 ## Daily Briefing · Design review pending
 
 Writer feat/clinical-daily-brief, base 4629dde, clinician-approved integration, real read verification and installation after final checks. Scope per SLICE_PLAN_CURRENT.md. No live clinical writes. Prior release closed.

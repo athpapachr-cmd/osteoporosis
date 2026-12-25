@@ -25,6 +25,9 @@ on:
       - "static/cockpit/doctor-shell.js"
       - "test_cockpit_appointment_chart.py"
       - "clinical_visit_brief.py"
+      - "clinical_daily_brief.py"
+      - "static/cockpit/daily-brief.*"
+      - "test_clinical_daily_brief*.py"
       - "test_cockpit_patient_entry.py"
       - "static/cockpit/patient-entry.js"
       - "static/cockpit/patient-chart.js"
@@ -64,6 +67,9 @@ on:
       - "static/cockpit/doctor-shell.js"
       - "test_cockpit_appointment_chart.py"
       - "clinical_visit_brief.py"
+      - "clinical_daily_brief.py"
+      - "static/cockpit/daily-brief.*"
+      - "test_clinical_daily_brief*.py"
       - "test_cockpit_patient_entry.py"
       - "static/cockpit/patient-entry.js"
       - "static/cockpit/patient-chart.js"
@@ -129,6 +135,8 @@ jobs:
           if ! command -v google-chrome && ! command -v chromium; then
             python -m playwright install --with-deps chromium
           fi
+      - name: Daily Briefing synthetic handover
+        run: pytest -q test_clinical_daily_brief.py test_clinical_daily_brief_browser.py
       - name: CP1 natural summary and persistent chart
         run: pytest -q test_purpose_focused_capture.py test_clinical_prepared_note.py test_cockpit_cp1.py test_cockpit_cp2.py test_cockpit_patient_entry.py test_cockpit_appointment_chart.py test_cockpit_visit_amendments.py test_clinical_visit_audio.py
       - name: Pending signed-source SQLite and PostgreSQL transaction integrity

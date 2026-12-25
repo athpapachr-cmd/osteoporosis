@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 242" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b5d7e8"/><stop offset=".58" stop-color="#fff0ca"/></linearGradient>
+ <linearGradient id="field" x2=".15" y2="1"><stop stop-color="#899675"/><stop offset="1" stop-color="#d5aa62"/></linearGradient>
+ <g id="cypress"><path fill="#485d4c" d="M-1 0l-2-9q-13-4 3-76Q14-14 3-9L1 0Z"/><path fill="#748252" d="M0-84q1 65-6 71Q-10-25 0-84"/></g>
+ <g id="home"><path fill="#fff3cd" d="M0 0v-21l14-10 14 10V0"/><path fill="#bc936b" d="M28 0v-21h27V0"/><path fill="#ad5940" d="M-3-20l16-13h29l16 13H27L13-30Z"/><path fill="#584e41" d="M11 0v-12h6V0m15-16h4v6h-4m10-6h5v6h-5"/></g>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h760v242H0z"/>
+<circle cx="405" cy="68" r="44" fill="#ffefbc" opacity=".4"/><circle cx="405" cy="68" r="26" fill="#fff9db"/>
+<path fill="#97acb9" d="M0 150L243 73l58 24 61-9 84 23 58-41 47 7 62-38 30 5 37-19 80 38v137H0Z"/>
+<path fill="#fcf1d8" d="M552 78l61-39 30 5 37-19 80 38-79-29 12 16-23-12-47 21 9-10-18-3Z"/>
+<path fill="#637f89" d="M0 60L98 44l178 64 79-6 121 35 71-45 33 4 43-27 46 8 91-25v148H0Z"/>
+<path fill="#9ba680" d="M0 155Q230 79 370 132T760 79v163H0"/>
+<path fill="url(#field)" d="M0 210Q213 103 385 153T760 104v138H0"/>
+<path fill="#667a57" d="M230 242Q405 190 527 163T760 125v117Z"/>
+<use href="#cypress" x="540" y="169"/><use href="#cypress" x="692" y="141"/>
+<use href="#home" x="560" y="155"/><use href="#home" x="646" y="153"/>
+<path fill="#f3deb1" d="M607 159V90h20v69Z"/><path fill="#ac6044" d="M605 90l12-17 12 17"/><path fill="#675141" d="M613 106V97q4-7 8 0v9Z"/>
+<use href="#home" x="596" y="160"/><use href="#home" x="515" y="183"/>
+<use href="#cypress" x="581" y="193"/><use href="#cypress" x="734" y="167"/>
+<path fill="#d9b469" d="M0 207Q245 171 418 197T760 151v91H0Z"/>
+<path fill="#fff1c8" d="M302 242Q512 212 415 196T524 175Q393 181 441 194T383 242Z"/>
+<path fill="#4a6255" d="M477 242Q670 174 760 194v48Z"/>
+<use href="#cypress" transform="translate(239 236) scale(2.4)"/><use href="#cypress" transform="translate(287 242) scale(1.7)"/>
+<use href="#cypress" transform="translate(694 248) scale(1.4)"/>
+<path filter="url(#grain)" opacity=".16" d="M0 0h760v242H0z"/>
+</svg>

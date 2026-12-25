@@ -246,6 +246,7 @@
   }
 
   function reset(){
+    window.CockpitDailyBrief?.reset();
     handoffs=null;directoryTicket++;section="out";
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
     calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();pendingReplies.clear();expanded=false;
@@ -380,6 +381,8 @@
     agendaPanel.classList.toggle("cd-empty-agenda",empty);
     agendaLabel=summary;syncAgenda();
   }};
+  if(!secretary)window.CockpitDailyBrief?.mount({home,hero,el,button,link,today,time,full,stamp,week,base,
+    authorized:()=>!!session, summary, work, coverage, ready:()=>loaded&&!failed.length});
   window.CockpitDay.agenda(null);
 
   const pendingReplies=new Set();
@@ -620,6 +623,9 @@
     const {flags,jobs}=work(),n=clinical.surgeries?.undated;
     const entries=Object.entries(labels).map(([id,label])=>[id,label,jobs.filter(j=>j.status===id).length]);
     show("Κλείσιμο ημέρας",
+      !secretary&&window.CockpitDailyBrief?button("Προετοιμασία αυριανών επισκέψεων",()=>{
+        dialog.close();window.CockpitDailyBrief.open(1);
+      }):null,
       el("p","cd-hint","Οι ανοιχτές εργασίες παραμένουν στον κατάλογό τους."),
       button("Προς απόφαση · "+flags.length,()=>{dialog.close();expanded=true;draw();root.querySelector(".cd-attention").scrollIntoView();}),
       ...entries.filter(([id,,count])=>count||id==="today").map(([id,label,count])=>button(label+" · "+count,()=>showJobs(id))),
@@ -636,6 +642,7 @@
     }
     if(secretary){secretaryView();return;}
     const {flags,jobs,buckets}=work();
+    window.CockpitDailyBrief?.sync();
     const attention=el("section","cd-panel cd-attention");
     const failedKeys=failed.slice();
     for(const [key,name] of [["surgeries","Χειρουργεία"],["tasks","Υποχρεώσεις"],["rf","RF"],["reports","Εκθέσεις"]]){
