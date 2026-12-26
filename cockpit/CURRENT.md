@@ -1,3 +1,7 @@
+## Cockpit · browser preferences · active writer
+
+Owner approved persistent navigation and panel choices in the same browser profile without staff activation. Branch cockpit-browser-layout from 990683cdf96da682b8d208bff2f130abc270161e. R1 presentation only. Reuse the fixed layout keys, browser default with separate identified staff scopes. Next profile restart proof, independent review, CI, release and smoke. Earlier entries historical.
+
 ## 26 December 2026 · Cockpit horizontal navigation installed · writer closed
 
 PR #371 33a24ba55fd9b6db9ef29b661516d7e59aa69c79 live on Render dep-dcnpeep42hec73cfabtg at 10:32:10 UTC. Merged tree matched 8c9ca43ae0cc41e7936d14dd569c2724a54bac25. Independent R1 runtime PASS 2f547c5a1bc88abd9dedacefdb574319b4acc691, subsequent changes limited to CP1 simultaneous layout measurement and checkpoints. GitHub 17/17. Synthetic desktop, split and mobile checks included unsaved preparation text, guarded departure, filters, coverage and urgency, separate staff preferences and calendar sign-in. Production health 200, nine served assets matched. Staff-session 503 Staff access is not enabled. Staff-specific persistence verified only synthetically. Shared Clinical Key uses page-local choices. No sign-in configuration change. Next separate owner decision on independent staff access for production persistence. Previous runtime cd3ef03a1a1936ef9c3ff297e32d438e6af3fcad. Earlier entries historical.

@@ -51,10 +51,10 @@
   const href = value => pages[valid(value) ? value : read()].href;
   const label = value => pages[valid(value) ? value : read()].label;
 
-  // Appearance only. The shared Clinical Key has no attributable principal.
+  // Appearance only. Without an individual staff identity, use this browser profile.
   const layoutKeys = ["nav","dayDecisions","dayWork","briefDecisions","briefWork"];
   const layoutPrefix = actor => actor?.principal_id && ["clinician","secretary"].includes(actor.staff_role)
-    ? "clinical-excellence.layout.v1." + encodeURIComponent(actor.principal_id) + "." : null;
+    ? "clinical-excellence.layout.v1." + encodeURIComponent(actor.principal_id) + "." : "clinical-excellence.layout.v1.browser.";
 
   function readLayout(prefix) {
     const choices = new Map();
