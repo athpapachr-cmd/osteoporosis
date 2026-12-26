@@ -100,7 +100,7 @@ def test_browser(daily,monkeypatch,tmp_path):
         try:
             for width in (1268,634):
                 page=browser.new_page(viewport={"width":width,"height":745},timezone_id="Asia/Nicosia")
-                page.clock.set_fixed_time(datetime(2026,12,28,7,tzinfo=timezone.utc))
+                page.clock.install(time=datetime(2026,12,28,7,tzinfo=timezone.utc))
                 page.set_default_timeout(3500)
                 page.route("**/*",handle)
                 errors=[]
@@ -119,6 +119,11 @@ def test_browser(daily,monkeypatch,tmp_path):
                         expect(page.locator(".day-note").first).to_have_text("Απουσία")
                         expect(page.locator(".ch-content")).to_be_hidden()
                         page.screenshot(path=tmp_path/f"week-{width}.png")
+                        with page.expect_response("**/clinic-hours?anchor=2026-12-28"):
+                            page.clock.fast_forward(301000)
+                        expect(page.locator(".return-note")).to_contain_text("Ευρύχου")
+                        expect(page.locator(".day-note").first).to_have_text("Απουσία")
+                        expect(page.locator(".ch-content")).to_be_hidden()
                     if name=="brief":
                         expect(page.locator(".db-return a")).to_have_count(2)
                         expect(page.locator(".db-hello")).to_contain_text("Καλές γιορτές")

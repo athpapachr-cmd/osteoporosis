@@ -110,7 +110,10 @@
         const now=new Date();
         const localClock=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Nicosia",hourCycle:"h23",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(now);
         const [h,m,s]=localClock.split(":").map(Number);
-        expiry=setTimeout(reset,Math.min(300000,(86400-h*3600-m*60-s)*1000-now.getMilliseconds()));
+        expiry=setTimeout(()=>{
+          if(summary&&active()&&!document.hidden)open(!body.hidden);
+          else reset();
+        },Math.min(300000,(86400-h*3600-m*60-s)*1000-now.getMilliseconds()));
       }catch{
         if(active()){
           body.textContent="Το ωράριο δεν είναι διαθέσιμο. Η επιστροφή παραμένει ανεπιβεβαίωτη.";
