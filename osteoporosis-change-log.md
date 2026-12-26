@@ -2245,3 +2245,8 @@ Today in Briefing now reads existing protected hours on entry and visibility ret
 ## 26 December 2026 · Cockpit horizontal navigation installed · writer closed
 
 PR #371 33a24ba55fd9b6db9ef29b661516d7e59aa69c79 live on Render dep-dcnpeep42hec73cfabtg at 10:32:10 UTC. Merged tree matched 8c9ca43ae0cc41e7936d14dd569c2724a54bac25. Independent R1 runtime PASS 2f547c5a1bc88abd9dedacefdb574319b4acc691, subsequent changes limited to CP1 simultaneous layout measurement and checkpoints. GitHub 17/17. Synthetic desktop, split and mobile checks included unsaved preparation text, guarded departure, filters, coverage and urgency, separate staff preferences and calendar sign-in. Production health 200, nine served assets matched. Staff-session 503 Staff access is not enabled. Staff-specific persistence verified only synthetically. Shared Clinical Key uses page-local choices. No sign-in configuration change. Next separate owner decision on independent staff access for production persistence. Previous runtime cd3ef03a1a1936ef9c3ff297e32d438e6af3fcad. Earlier entries historical.
+
+
+## 26 December 2026 · Cockpit browser preferences installed · writer closed
+
+PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93db91dbeaa761fca1f2eccf3cfa. GitHub 24/24. Synthetic Chromium profile restart restored all five layout values. Staff-specific choices remain separate. Render dep-dcnpo3tckfvc7396bkl0 live at 10:52:25 UTC. Nine production assets matched, health 200, staff-session 503 Staff access is not enabled. Shared key uses local browser profile layout bits only. Prior runtime 33a24ba55fd9b6db9ef29b661516d7e59aa69c79. Earlier entries historical.

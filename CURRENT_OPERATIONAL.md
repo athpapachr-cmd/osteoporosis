@@ -1,6 +1,6 @@
-## Cockpit · browser preferences · active writer
+## 26 December 2026 · Cockpit browser preferences installed · writer closed
 
-Owner approved persistent navigation and panel choices in the same browser profile without staff activation. Branch cockpit-browser-layout from 990683cdf96da682b8d208bff2f130abc270161e. R1 presentation only. Reuse the fixed layout keys, browser default with separate identified staff scopes. Next profile restart proof, independent review, CI, release and smoke. Earlier entries historical.
+PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93db91dbeaa761fca1f2eccf3cfa. GitHub 24/24. Synthetic Chromium profile restart restored all five layout values. Staff-specific choices remain separate. Render dep-dcnpo3tckfvc7396bkl0 live at 10:52:25 UTC. Nine production assets matched, health 200, staff-session 503 Staff access is not enabled. Shared key uses local browser profile layout bits only. Prior runtime 33a24ba55fd9b6db9ef29b661516d7e59aa69c79. Earlier entries historical.
 
 ## 26 December 2026 · Cockpit horizontal navigation installed · writer closed
 
