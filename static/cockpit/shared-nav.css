@@ -44,3 +44,9 @@
 @media(max-width:1250px){.ce-links svg,.ce-wide{display:none}.ce-bar{padding:0 2%}.ce-bar .ce-global-button{font-size:13px}}
 @media(max-width:1020px){.ce-bar .ce-compact{display:flex}.ce-links{display:none}.ce-bar #ceGlobalShortcuts{margin-right:0}.ce-bar .ce-logo{font-size:17px;margin-right:auto}.ce-bar .ce-global-actions{min-height:57px;gap:2px}}
 @media(max-width:360px){.ce-bar .ce-logo{font-size:14px;gap:4px}.ce-bar .ce-logo svg{width:27px;height:27px}.ce-bar .ce-global-button{padding:6px 4px}}
+.ce-call-indicator:not([hidden]){
+  position:sticky;top:0;display:block;z-index:2999;
+  background:#fff3e1;color:#853f0c;text-align:center;
+  padding:7px 12px;font:600 14px/1.35 system-ui;text-decoration:none;
+}
+@media print{.ce-call-indicator:not([hidden]){display:none}}

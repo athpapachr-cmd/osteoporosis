@@ -1,3 +1,7 @@
+## Cockpit · Day v4.1 · local writer active
+
+This session continues the local cockpit-call-day-filter candidate at 8ec2aaf over 44fd8db. Owner direction: clinician-selected card colour after review in My Day, continuing v4.1. R1 presentation only, page memory, no clinical or source writes. Earlier call-date review retained. Next synthetic browser verification and independent review of the combined candidate, then show all three widths before release. Previous call-date writer entry historical.
+
 ## Cockpit · call dates · local writer active
 
 Owner approved the Today filter correction. Branch cockpit-call-day-filter from 44fd8db6065da52a9e47ce3770fa8c9a3ffc861b. R1 presentation only. Separate past open calls from today's entries using Cyprus dates and existing callback reminders, keep visible in Day and Briefing. Preserve explicit flags, decisions, identity, completion and source data. Two-call investigation limited to the two requested records. Synthetic Day, Briefing and Desk checks passed. Next independent R1 review, then hold for owner release decision. No installation requested for this step.

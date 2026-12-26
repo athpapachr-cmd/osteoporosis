@@ -119,7 +119,8 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".cd-attention")).to_contain_text("ΓεΣΥ")
     expect(page.locator("#cd-jobs")).not_to_contain_text("Μαγνητική")
     expect(page.locator('.cd-follow [data-filter="wait"]')).to_contain_text("3")
-    assert page.locator("#cd-jobs").bounding_box()["width"] >= page.locator(".clinical-two-panels").bounding_box()["width"]-3
+    ratio = page.locator("#cd-jobs").bounding_box()["width"] / page.locator(".clinical-two-panels").bounding_box()["width"]
+    assert abs(ratio - (0.6 if width > 1100 else 1)) < .03
     capture("day")
     page.locator(".cd-attention").get_by_text("Άνοιγμα email").click()
     expect(page.locator(".desk-notice")).to_contain_text("δεν επιβεβαιώνει")
@@ -186,6 +187,8 @@ def exercise(browser, width, tmp_path):
     if width >= 1000:
         page.locator('.cx-rail a[href$="#closing"]').click()
     else:
+        if not page.locator("#ceGlobalShortcuts").is_visible():
+            page.locator(".cx-rail .ce-fold").click()
         page.locator("#ceGlobalShortcuts").click()
         page.locator('#ceGlobalShortcutsPanel a[href$="#closing"]').click()
     closing = page.locator(".db-sheet")
@@ -223,6 +226,7 @@ def exercise(browser, width, tmp_path):
     goto("?view=day")
     expect(page.locator(".cd-work")).to_have_count(2)
     expect(page.locator(".cd-work .cd-tag").get_by_text("Χωρίς προθεσμία")).to_have_count(0)
+    page.locator(".day-more summary").click()
     page.locator('.cd-follow [data-filter="none"]').click()
     expect(page.locator('[data-bucket="none"]')).to_have_attribute("aria-pressed","true")
     expect(page.locator(".wl-head")).to_have_count(5)

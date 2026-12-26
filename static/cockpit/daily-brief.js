@@ -17,7 +17,10 @@
     const ribbon=btn("",()=>open(0),"db-ribbon");
     ribbon.append(el("strong","","✧  Daily Briefing"),el("span","","Προετοιμασία επισκέψεων και νεότερα"),el("span","","Πλήρης ενημέρωση →"));
     sheet.hidden=true;
-    hero.after(ribbon,sheet);
+    hero.after(sheet);
+    const next=btn("",()=>home.querySelector(".hg-row.next")?.click(),"day-next");
+    next.hidden=true;
+    hero.firstElementChild.after(el("div","day-summary",ribbon,next));
     let closing=false;
     let session,day,target,rows=[],offset,filter,selected,dirty=false,busy=false,updated,extra,linking=false;
     const canLeave=()=>!busy&&(!dirty||confirm("Να φύγεις χωρίς να αποθηκεύσεις τις αλλαγές της προετοιμασίας;"));
@@ -31,12 +34,12 @@
     const absenceText=(data,date)=>!away(data)?"":holidays(date)?
       "Το ιατρείο είναι κλειστό για τις γιορτές.":"Το ιατρείο είναι κλειστό λόγω απουσίας.";
     const noVisits="Χωρίς προγραμματισμένες επισκέψεις σήμερα.";
-    let agendaDate,summary,dayHours,checkedAt=0;
+    let dayCount,agendaDate,summary,dayHours,checkedAt=0;
     const validDay=()=>agendaDate===today()&&authorized()&&!home.hidden&&!main.hidden&&!document.hidden&&!session;
     function updateRibbon(){
       const message=validDay()?absenceText(dayHours,agendaDate):"";
       const label=ribbon.querySelector("span");
-      const content=[message,summary||"Προετοιμασία επισκέψεων και νεότερα"].filter(Boolean).join("\n");
+      const content=[message,dayCount,summary||(dayCount?"":"Προετοιμασία επισκέψεων και νεότερα")].filter(Boolean).join("\n");
       if(label.textContent!==content)label.textContent=content;
     }
     const preview=window.CockpitClinicHours?.create({
@@ -46,7 +49,7 @@
     });
     if(preview){
       preview.node.hidden=true;
-      ribbon.after(preview.node);
+      sheet.after(preview.node);
     }
     function refreshPreview(){
       if(!validDay()&&checkedAt){
@@ -249,7 +252,7 @@
       };
       const heading=(name,items)=>el("h3","",name,el("span","db-count"," "+items.length));
       const fullList=(label,fn)=>btn(label+" →",()=>leave(fn),"db-more");
-      const decisions=el("section","db-panel db-peach",line(heading("Χρειάζεται την απόφασή σου",flags),
+      const decisions=el("section","db-panel db-peach",line(heading("Χρειάζονται προσοχή",flags),
         fullList("Όλες",showFlags)));
       // Day puts urgent and non-quiet flags first. Only quiet overflow may fold.
       const limit=Math.max(3,flags.filter(x=>x.urgent||!x.calm).length);
@@ -448,7 +451,8 @@
     Object.assign(window.CockpitDailyBrief,{open,reset,sync,active:()=>!!session,depart:()=>{if(!canLeave())return false;reset();return true;},
       agenda:(date,count)=>{
         agendaDate=date;
-        summary=count===0?noVisits:count?"Ραντεβού · "+count:"";
+        dayCount=date===today()&&count?count+(count===1?" επίσκεψη σήμερα":" επισκέψεις σήμερα"):"";
+        summary=count===0?noVisits:"";
         refreshPreview();
       },
       status:text=>{if(text){summary=text;updateRibbon();}},closeDay:()=>open(1,true)});

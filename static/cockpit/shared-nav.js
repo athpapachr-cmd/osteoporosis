@@ -140,9 +140,9 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     chart.hidden=true;
     sections[2].after(chart);
     const cases=launch("Χειρουργεία","blade",ROOT+"#office-cases");
-    links.append(cases);
+    cases.hidden=true;
     const capture=launch("Καταγραφή επίσκεψης","plus",shortcuts[5][1]);
-    links.append(capture);
+    capture.hidden=true;
     const evening=launch("Κλείσιμο ημέρας","exit",ROOT+"?view=day#closing");
     links.append(evening);
     const rail=element("div","cx-rail");
@@ -218,7 +218,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       }
     }
     function updateBar() {
-      const mini = layout.choice("nav") ?? narrow.matches;
+      const mini = layout.choice("nav") ?? false;
       if (!mini) collapse();
       nav.classList.toggle("ce-mini",mini);
       toggle.showState(mini);
@@ -338,6 +338,65 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     const tools=document.querySelector(".pr-page .tools");
     if(tools && document.getElementById("refresh"))tools.append(document.getElementById("refresh"));
   }
+  // Standalone tools have no home controller. Keep only the count in the bar.
+  function watchPriorityCalls(nav) {
+    if (document.getElementById("doctorMainView") || window.CockpitSynthetic) return;
+    const indicator = element("a","ce-call-indicator");
+    indicator.href = ROOT+"?view=day";
+    indicator.target = "_blank";
+    indicator.rel = "noopener noreferrer";
+    indicator.hidden = true;
+    indicator.setAttribute("aria-live","polite");
+    nav.after(indicator);
+    const position=()=>{indicator.style.top=nav.offsetHeight+"px";};
+    new ResizeObserver(position).observe(nav);
+    position();
+    let pending, last;
+    function clear() {
+      pending?.abort();
+      pending = undefined;
+      last = undefined;
+      indicator.hidden = true;
+      indicator.textContent = "";
+    }
+    async function check() {
+      if (document.hidden || pending) return;
+      const controller = new AbortController();
+      pending = controller;
+      try {
+        const response = await fetch((window.CockpitClinicalBase||"/clinical")+"/reception-calls/requests", {
+          credentials:"same-origin", cache:"no-store",
+          signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])
+        });
+        if (controller.signal.aborted) return;
+        if ([401,403].includes(response.status)) return clear();
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (data.source!=="reception_requests" || !Array.isArray(data.requests)) throw Error();
+        const count = data.requests.filter(r=>r.urgent===true && r.handled!==true).length;
+        const partial = data.coverage==="ambiguous_identity";
+        last = count;
+        indicator.textContent = (count ? "Κλήσεις με ένδειξη προτεραιότητας · "+count : "")+
+          (partial ? " · Αβέβαιη ταυτοποίηση" : "")+" ↗";
+        indicator.hidden = !count && !partial;
+      } catch {
+        if (controller.signal.aborted) return;
+        indicator.hidden = false;
+        indicator.textContent = "Αιτήματα · Αποτυχία ενημέρωσης"+(last ? " · Τελευταία ένδειξη "+last : "");
+      } finally {
+        if (pending===controller) pending=undefined;
+      }
+    }
+    window.addEventListener("clinical:unauthenticated",clear);
+    window.addEventListener("clinical:authenticated",check);
+    window.addEventListener("pagehide",clear);
+    window.addEventListener("pageshow",check);
+    window.addEventListener("focus",check);
+    document.addEventListener("visibilitychange",()=>document.hidden?clear():check());
+    window.setInterval(check,120000);
+    check();
+  }
   function boot() {
     if (document.getElementById("ceGlobalNav")) return;
     const nav = element("nav", "ce-global-nav");
@@ -412,6 +471,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     actions.append(home, setHome, actionsButton, keyButton, shortcutPanel, accessPanel);
     nav.append(actions);
     document.body.insertBefore(nav, document.body.firstChild);
+    watchPriorityCalls(nav);
 
     if(document.createElementNS && window.CockpitSynthetic!==true &&
        (!document.getElementById("doctorMainView") || document.querySelector('script[src*="clinical-day.js"]')))

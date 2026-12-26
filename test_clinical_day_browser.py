@@ -126,14 +126,50 @@ def exercise(browser, width):
     page.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(page.locator(".ce-shield")).to_be_visible()
     page.get_by_text("Εμφάνιση οθόνης", exact=True).click()
+    if width in (1268, 634, 390):
+        calls.extend([
+            dict(calls[0], todo_id="pain", repeat=0, urgent=True, name="Δείγμα Α",
+                 summary="Έντονος πόνος μετά από ένεση · ζητά άμεση επικοινωνία"),
+            dict(calls[0], todo_id="referral", repeat=0, urgent=True, name="Δείγμα Β",
+                 summary="Ζητά επίσπευση για τρεις φυσιοθεραπείες · ο γιατρός λείπει στο εξωτερικό"),
+        ])
+        page.reload()
+        pain = root.locator(".cd-flag").filter(has_text="Δείγμα Α")
+        referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
+        expect(referral.locator(".cd-urgent")).to_have_count(1)
+        referral.get_by_text("Διαχείριση κλήσεων").click()
+        choice = dialog.get_by_label("Χρώμα καρτέλας")
+        choice.select_option("blue")
+        expect(referral).to_have_class("cd-flag desk-calm")
+        choice.select_option("amber")
+        expect(referral).to_contain_text("δική σου επιλογή")
+        expect(referral.locator(".cd-urgent")).to_have_count(0)
+        expect(pain.locator(".cd-urgent")).to_have_count(1)
+        page.screenshot(path=out / f"choice-{width}.png")
+        page.keyboard.press("Escape")
+        expect(dialog).not_to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=out / f"review-{width}.png", full_page=True)
+        referral.get_by_text("Διαχείριση κλήσεων").click()
+        expect(choice).to_have_value("amber")
+        choice.select_option("")
+        expect(referral.locator(".cd-urgent")).to_have_count(1)
+        assert not errors and not writes
+        page.keyboard.press("Escape")
+        del calls[-2:]
+        page.reload()
+        expect(root).to_contain_text("Δύο κρατήσεις")
     if width==1268:
         page.close()
         return
     if width != 1440:
+        if not page.locator("#ceGlobalShortcuts").is_visible():
+            page.locator(".cx-rail .ce-fold").click()
         page.locator("#ceGlobalShortcuts").click()
         expect(page.get_by_text("Ασθενείς", exact=True).filter(visible=True).first).to_be_visible()
         page.close()
         return
+    page.locator(".day-filters summary").click()
     root.locator("select").select_option(label="Έγγραφα")
     expect(root).to_contain_text("Έκδοση αναρρωτικής")
     root.get_by_text("Έλεγχος ωρών").click()
@@ -141,6 +177,7 @@ def exercise(browser, width):
     expect(root).not_to_contain_text("Δύο κρατήσεις")
     assert writes == [(API+"/context/handled", {"todo_id": CHECK, "handled": True})]
     assert not any(c["handled"] for c in calls)
+    page.locator(".day-filters summary").click()
     root.locator("select").select_option("")
     page.locator('.cx-rail a[href$="#closing"]').click()
     expect(page.locator(".db-finished")).to_contain_text("Επιβεβαιώθηκαν σήμερα σε αυτή τη σελίδα · 1")
@@ -261,11 +298,13 @@ def test_step_a_open_tasks_and_tools(tmp_path):
             expect(jobs).to_contain_text("Σημερινή επανάκληση")
             expect(jobs).not_to_contain_text("Παλιά κλήση")
             expect(jobs).not_to_contain_text("Χθεσινή κλήση")
+            page.locator(".day-filters summary").click()
             jobs.get_by_role("button",name="Παλαιότερες κλήσεις 2").click()
             expect(jobs).to_contain_text("Παλιά κλήση")
             expect(jobs).to_contain_text("Χθεσινή κλήση")
             expect(jobs).not_to_contain_text("Σημερινή επανάκληση")
             jobs.get_by_role("button",name="Σήμερα 2").click()
+            page.locator(".day-filters summary").click()
             page.locator("#cd-jobs select").select_option(label="Υποχρεώσεις")
             for selector in (".cd-attention","#cd-jobs"):
                 page.locator(selector+" .ce-fold").click()
