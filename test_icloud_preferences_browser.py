@@ -631,7 +631,12 @@ def test_late_rule_manager_qualification_cannot_cover_new_selection(category_bro
     page, context, url, fake, requests=category_browser
     page.goto(url+"/static/cockpit/")
     page.wait_for_load_state("networkidle")
-    page.evaluate("window.CockpitOpenIcloudMail()")
+    # /recent can render the same rows before the opening SEARCH finishes.
+    # Count rescans only after receiving the actual list for this opening.
+    with page.expect_response(lambda r: r.url.startswith(url+"/clinical/icloud-mail?")
+                              and "mode=sync" in r.url) as opening:
+        page.evaluate("window.CockpitOpenIcloudMail()")
+    assert opening.value.ok and opening.value.finished() is None
     rows=page.locator("#doctorIcloudInboxRows")
     details=page.locator("#doctorIcloudInboxDetails")
     expect(rows).to_contain_text("Καλημέρα")

@@ -1,4 +1,4 @@
-**B2 · Implementation tested locally, release held for independent fidelity. 40 Backend tests, 43 Cockpit tests and a paired in-process HTTP check with synthetic providers passed. Chromium inspected at 1268 and 634 px. No live Cal or patient access. Backend candidate 7f3bfe8.**
+**B2 · #363 release hold.** Independent P6B PASS on c7521327 and Backend #283 7f3bfe8b. Checks 51907216422 observed an extra synthetic SEARCH during iCloud rule selection at 1280 and 390 PostgreSQL and a separate intermittent CP1 timeout. CP1 passed locally and in next run. The same mail rows can appear from /recent before the mandatory initial live SEARCH. Test only now awaits that opening response before measuring. No assertion removed. Exact timing of runner not established. 4/4 targeted SQLite and PostgreSQL browser cases passed. Runtime unchanged. Check new CI and fidelity before release.
 
 ## Cockpit B2 · Clinic hours and absence · approved implementation
 
