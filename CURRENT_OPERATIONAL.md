@@ -1,3 +1,5 @@
+## Day v4.1 · 37ce02e home and visit entry passed. Inbox test now opens grouped actions too, SQLite desktop/mobile passed, PostgreSQL on CI.
+
 ## Day v4.1 · R1 af096e3 PASS. Visit capture tests updated to open grouped controls and exercise expanded calendar before collapse. Five previously failing workflows passed locally. No runtime delta.
 
 ## Day v4.1 · 7338bba three-width doctor PASS. Requests and calendar mobile tools exercised via menu. Calendar status strip padding tightened to retain 15 rows at 1440 × 900. Calendar and requests 7/7 PASS.
