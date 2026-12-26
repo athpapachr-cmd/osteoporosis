@@ -1,6 +1,6 @@
-## Cockpit · Day v4.1 · local writer active
+## Cockpit · Day v4.1 · local candidate / HOLD for visual evaluation
 
-This session continues the local cockpit-call-day-filter candidate at 8ec2aaf over 44fd8db. Owner direction: clinician-selected card colour after review in My Day, continuing v4.1. R1 presentation only, page memory, no clinical or source writes. Earlier call-date review retained. Next synthetic browser verification and independent review of the combined candidate, then show all three widths before release. Previous call-date writer entry historical.
+Branch cockpit-call-day-filter, runtime 9e04b7f over 44fd8db. Includes 8ec2aaf call-date correction and clinician-selected request colours in page memory. R1 findings at 519f582 closed independently at 462f6f5. Final presentation-only spacing at 9e04b7f. Three synthetic browser tests passed, local screenshots at 1268, 634 and 390 px. No clinical or source writes, no production changes. Previous call-date writer entry historical. Local writer paused for owner evaluation. Next verify remaining release evidence and authorization before merge and installation.
 
 ## Cockpit · call dates · local writer active
 

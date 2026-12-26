@@ -1,3 +1,7 @@
+## Cockpit · Day v4.1 · local candidate / HOLD for visual evaluation
+
+Branch cockpit-call-day-filter, runtime 9e04b7f over 44fd8db. Includes 8ec2aaf call-date correction and clinician-selected request colours in page memory. R1 findings at 519f582 closed independently at 462f6f5. Final presentation-only spacing at 9e04b7f. Three synthetic browser tests passed, local screenshots at 1268, 634 and 390 px. No clinical or source writes, no production changes. Previous call-date writer entry historical. Local writer paused for owner evaluation. Next verify remaining release evidence and authorization before merge and installation.
+
 ## Cockpit · call dates · local writer active
 
 Owner approved the Today filter correction. Branch cockpit-call-day-filter from 44fd8db6065da52a9e47ce3770fa8c9a3ffc861b. R1 presentation only. Separate past open calls from today's entries using Cyprus dates and existing callback reminders, keep visible in Day and Briefing. Preserve explicit flags, decisions, identity, completion and source data. Two-call investigation limited to the two requested records. Synthetic Day, Briefing and Desk checks passed. Next independent R1 review, then hold for owner release decision. No installation requested for this step.
