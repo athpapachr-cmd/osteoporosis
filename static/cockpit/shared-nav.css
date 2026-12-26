@@ -50,3 +50,4 @@
   padding:7px 12px;font:600 14px/1.35 system-ui;text-decoration:none;
 }
 @media print{.ce-call-indicator:not([hidden]){display:none}}
+@media(min-width:1101px){body:has(.calendar-shell) .ce-call-indicator:not([hidden]){padding-block:3px}}
