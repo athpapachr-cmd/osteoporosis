@@ -15,10 +15,12 @@
     const changes={booking:"Ραντεβού",tasks:"Εκκρεμότητες",visit:"Υπογεγραμμένη καταγραφή",coverage:"Κάλυψη πηγών"};
     const steps={history:"Ιστορικό και πλάνο",pending:"Εκκρεμότητες",questions:"Ερωτήσεις και υλικό"};
     const ribbon=btn("",()=>open(0),"db-ribbon");
-    ribbon.append(el("strong","","✧  Daily Briefing"),el("span","","Προετοιμασία επισκέψεων και νεότερα"),el("span","","Πλήρης ενημέρωση →"));
+    ribbon.setAttribute("aria-label","Άνοιγμα Daily Briefing");
+    const dayLine=el("strong"),prepLine=el("small");
+    ribbon.append(dayLine,prepLine);
     sheet.hidden=true;
     hero.after(sheet);
-    const next=btn("",()=>home.querySelector(".hg-row.next")?.click(),"day-next");
+    const next=btn("",()=>window.CockpitDay.openNext(),"day-next");
     next.hidden=true;
     hero.firstElementChild.after(el("div","day-summary",ribbon,next));
     let closing=false;
@@ -38,9 +40,9 @@
     const validDay=()=>agendaDate===today()&&authorized()&&!home.hidden&&!main.hidden&&!document.hidden&&!session;
     function updateRibbon(){
       const message=validDay()?absenceText(dayHours,agendaDate):"";
-      const label=ribbon.querySelector("span");
-      const content=[message,dayCount,summary||(dayCount?"":"Προετοιμασία επισκέψεων και νεότερα")].filter(Boolean).join("\n");
-      if(label.textContent!==content)label.textContent=content;
+      dayLine.textContent=message||dayCount||summary||"Έλεγχος προγράμματος…";
+      prepLine.textContent=[message&&dayCount,(message||dayCount)&&summary].filter(Boolean).join(" · ");
+      prepLine.hidden=!prepLine.textContent;
     }
     const preview=window.CockpitClinicHours?.create({
       valid:validDay,
@@ -452,7 +454,7 @@
       agenda:(date,count)=>{
         agendaDate=date;
         dayCount=date===today()&&count?count+(count===1?" επίσκεψη σήμερα":" επισκέψεις σήμερα"):"";
-        summary=count===0?noVisits:"";
+        summary=date!==today()?"":count===0?noVisits:"";
         refreshPreview();
       },
       status:text=>{if(text){summary=text;updateRibbon();}},closeDay:()=>open(1,true)});

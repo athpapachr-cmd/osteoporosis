@@ -59,7 +59,7 @@ def exercise(browser, width):
             return route.fulfill(status=401)
         if path.endswith("/calendar/visit-brief/daily"):
             return route.fulfill(json=dict(day=req.post_data_json["target_date"],rows=[
-                dict(state=status, booking=dict(booking_uid="cal.com:"+str(hour),start_at=slot(str(hour),hour,DAY)["start"]))
+                dict(state=status, context="a"*64, booking=dict(booking_uid="cal.com:"+str(hour),start_at=slot(str(hour),hour,DAY)["start"]))
                 for hour,status in enumerate(["changed","ready","todo","todo","ready"],11)]))
         if req.method != "GET":
             if path == "/clinical/clinic-utilities/rf/api/outcomes/search":
@@ -94,8 +94,8 @@ def exercise(browser, width):
                 return route.fulfill(status=503)
             items = pair[:state["slots"]] if other else [slot(str(n), n, DAY) for n in range(11, 16)]
             return route.fulfill(json=[dict(appointment_id="cal.com:"+s["uid"], start_at=s["start"], end_at=s["end"],
-                                            patient_display_name="Συνθετικός Ασθενής", reason="Επανέλεγχος", clinic="limassol")
-                                       for s in items])
+                                            patient_display_name="Συνθετικός Ασθενής", reason=["Επανεξέταση","Πρώτη επίσκεψη","Αλλαγή τραύματος","Επανέλεγχος","Εξέταση"][i], clinic="limassol")
+                                       for i,s in enumerate(items)])
         return route.fulfill(json=dict(authenticated=True, staff_role="clinician", applications=[], cases=[],
                                        has_more=False, items=[], appointments=[], total=0, upcoming=[]))
 
@@ -113,7 +113,10 @@ def exercise(browser, width):
     root = page.locator("#doctorAttentionList")
     dialog = page.locator(".cd-dialog")
     expect(root).to_contain_text("Δύο κρατήσεις")
-    expect(root).to_contain_text("Επαναλαμβανόμενο")
+    expect(root.locator(".cd-flag").filter(has_text="Δοκιμή Σύνοψης")).to_have_count(0)
+    expect(root.locator(".cd-work").filter(has_text="Επαναλαμβανόμενο")).to_have_count(1)
+    expect(root.locator('a[href$="/sick-leave"]')).to_have_count(1)
+    expect(page.locator(".hg-row").filter(has_text="Αλλαγή τραύματος")).to_have_count(1)
     expect(page.locator(".hg-row.next")).to_contain_text("Προετοιμασία")
     expect(page.locator(".hg-row.next .cx-state")).to_have_text("Νέα στοιχεία")
     expect(page.locator(".db-ribbon")).to_contain_text("2 από 5 έτοιμα")
@@ -137,14 +140,14 @@ def exercise(browser, width):
         pain = root.locator(".cd-flag").filter(has_text="Δείγμα Α")
         referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
         expect(referral.locator(".cd-urgent")).to_have_count(1)
-        referral.get_by_text("Διαχείριση κλήσεων").click()
+        referral.locator(".day-options").click()
         choice = dialog.get_by_label("Χρώμα καρτέλας")
         choice.select_option("blue")
         expect(referral).to_have_class("cd-flag desk-calm")
         choice.select_option("amber")
         expect(referral).to_contain_text("δική σου επιλογή")
         expect(referral).to_contain_text("Ένδειξη γραμματείας")
-        expect(referral.get_by_role("link", name="Φυσιοθεραπεία ↗")).to_have_attribute(
+        expect(dialog.get_by_role("link", name="Φυσιοθεραπεία ↗")).to_have_attribute(
             "href", "/clinical/clinic-utilities/physio-referral")
         expect(referral.locator(".cd-urgent")).to_have_count(0)
         expect(pain.locator(".cd-urgent")).to_have_count(1)
@@ -153,7 +156,7 @@ def exercise(browser, width):
         expect(dialog).not_to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=out / f"review-{width}.png", full_page=True)
-        referral.get_by_text("Διαχείριση κλήσεων").click()
+        referral.locator(".day-options").click()
         expect(choice).to_have_value("amber")
         choice.select_option("")
         expect(referral.locator(".cd-urgent")).to_have_count(1)
@@ -163,6 +166,13 @@ def exercise(browser, width):
         page.reload()
         expect(root).to_contain_text("Δύο κρατήσεις")
     if width==1268:
+        # A stale name must never open the following appointment between clock ticks.
+        next_link = page.locator(".day-next")
+        expect(next_link).to_contain_text("11:00")
+        page.clock.set_system_time(datetime(2026,12,11,9,1,tzinfo=timezone.utc))
+        next_link.click()
+        expect(next_link).to_contain_text("12:00")
+        assert not errors and not writes
         page.close()
         return
     if width != 1440:
@@ -186,13 +196,13 @@ def exercise(browser, width):
     expect(page.locator(".db-finished")).to_contain_text("Επιβεβαιώθηκαν σήμερα σε αυτή τη σελίδα · 1")
     page.locator(".db-finished").get_by_text("Όλα τα ολοκληρωμένα →").click()
     expect(page.locator(".db-sheet")).to_be_hidden()
-    root.get_by_text("Ολοκληρωμένα", exact=False).first.click()
+    root.get_by_text("Ολοκληρωμένες", exact=False).first.click()
     root.get_by_text("Επιβεβαιωμένες κρατήσεις").click()
     dialog.get_by_text("Επαναφορά ελέγχου").click()
     expect(root).to_contain_text("Δύο κρατήσεις")
     state.update(online=False, slots=1)
     page.evaluate("window.dispatchEvent(new Event('focus'))")
-    expect(root).to_contain_text("Δεν επιβεβαιώθηκαν")
+    expect(page.locator(".day-source-note")).to_contain_text("Δεν επιβεβαιώθηκαν")
     expect(root).to_contain_text("Δύο κρατήσεις")
     state.update(online=True, agenda=False)
     page.evaluate("window.dispatchEvent(new Event('focus'))")
@@ -219,14 +229,15 @@ def exercise(browser, width):
     page.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(root).to_contain_text("Απομένει μία")
     assert len(writes) == 2
-    root.get_by_text("Διαχείριση κλήσεων").click()
+    root.locator(".cd-tab").filter(has_text="Σήμερα").first.click()
+    root.locator(".cd-workopen").filter(has_text="Δοκιμή Σύνοψης").click()
     for box in dialog.get_by_role("checkbox").all():
         box.check()
     dialog.get_by_text("Καταχώριση απάντησης").click()
     expect(page.locator(".cd-feedback").first).to_contain_text("1 από 2")
     expect(root).to_contain_text("Αναμένεται ακόμη απάντηση")
     assert calls[0]["handled"] and not calls[1]["handled"]
-    root.get_by_text("Διαχείριση κλήσεων").click()
+    root.locator(".cd-flag").filter(has_text="Δοκιμή Σύνοψης").locator(".day-options").click()
     dialog.get_by_text("Δεν απάντησε", exact=False).click()
     dialog.locator("input").fill("10:16")
     dialog.get_by_text("Ορισμός επανάκλησης").click()
@@ -235,7 +246,7 @@ def exercise(browser, width):
     page.clock.fast_forward(65000)
     expect(root).to_contain_text("Ώρα επανάκλησης")
     assert len(writes) == 4
-    root.get_by_text("Διαχείριση κλήσεων").click()
+    root.locator(".cd-flag").filter(has_text="Δοκιμή Σύνοψης").locator(".day-options").click()
     state["authorized"] = False
     page.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(dialog).not_to_be_visible()
@@ -313,7 +324,7 @@ def test_step_a_open_tasks_and_tools(tmp_path):
                 page.locator(selector+" .ce-fold").click()
                 expect(page.locator(selector+" .ce-fold-note")).to_be_visible()
             expect(page.locator(".cd-attention .ce-fold-note")).to_have_text("Ένδειξη επείγοντος")
-            expect(page.locator(".desk-coverage")).to_be_visible()
+            expect(page.locator(".day-source-note")).to_be_visible()
             for selector in (".cd-attention","#cd-jobs"):
                 page.locator(selector+" .ce-fold").click()
             expect(page.locator("#cd-jobs select option:checked")).to_have_text("Υποχρεώσεις")

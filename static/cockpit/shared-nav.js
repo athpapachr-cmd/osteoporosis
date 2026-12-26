@@ -58,6 +58,8 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     return svg;
   }
   Object.assign(paths,{
+    filters:"M3 7h8m5 0h5M3 17h4m5 0h9M11 5h5v4h-5zM7 15h5v4H7z",
+    lab:"M9 3h6m-5 0v7L4 20h16l-6-10V3M7 15h10",
     spark:"M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M19 2v6m-3-3h6",
     folder:"M2 5h8l2 3h10v12H2zM2 10h20",
     blade:"M3 21l3-7L18 2l4 4L10 18zM6 14l4 4",
@@ -201,7 +203,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     }
     menu.setAttribute("aria-label","Πλοήγηση");
     const actions = nav.querySelector(".ce-global-actions");
-    const narrow = matchMedia("(max-width: 1100px)");
+    const narrow = matchMedia("(max-width: 570px)");
     const toggle = layout.toggle("μπάρας",()=>{
       layout.set("nav",!nav.classList.contains("ce-mini"));
       updateBar();
@@ -218,7 +220,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       }
     }
     function updateBar() {
-      const mini = layout.choice("nav") ?? false;
+      const mini = layout.choice("nav") ?? narrow.matches;
       if (!mini) collapse();
       nav.classList.toggle("ce-mini",mini);
       toggle.showState(mini);
