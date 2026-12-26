@@ -564,8 +564,12 @@ def test_browser_heidi_paste_runs_one_processing_action_and_edits_grounding(setu
             expect(advice_card.get_by_role("button", name="Αφαίρεση πρότασης")).to_have_count(0)
             for width in (1440, 390):
                 page.set_viewport_size({"width": width, "height": 950})
-                overview_box = snapshot.locator(".patient-chart-card").first.bounding_box()
-                plan_box = advice_card.bounding_box()
+                # Resize may move the scroll anchor between two browser calls.
+                # Compare both cards in the same layout frame.
+                overview_box, plan_box = snapshot.evaluate("""grid => [
+                    grid.querySelector(".patient-chart-card").getBoundingClientRect().toJSON(),
+                    grid.querySelector(".patient-chart-next-visit").getBoundingClientRect().toJSON()
+                ]""")
                 if width == 1440:
                     assert abs(overview_box["y"] - plan_box["y"]) < 1 and plan_box["x"] > overview_box["x"]
                 else:
