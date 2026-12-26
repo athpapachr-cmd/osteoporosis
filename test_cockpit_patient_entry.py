@@ -67,6 +67,7 @@ def test_browser_shared_entry_and_late_results(setup,tmp_path):
                 page.route('**/clinical/calendar/agenda?*',lambda route:route.fulfill(json=[agenda]))
                 page.goto(url);page.locator('#ceGlobalKey').click();page.locator('#ceGlobalKeyInput').fill(KEY)
                 page.locator('#ceGlobalLoginForm button[type=submit]').click();expect(page.locator('#ceGlobalAuthStatus')).to_contain_text('Συνδέθηκες');page.keyboard.press('Escape')
+                page.locator(".day-more > summary").click()
                 page.locator('#patientEntryHome').click();name=f'Νέα Συνθετική Καρτέλα {width}'
                 page.locator('#patientEntryName').fill(name);page.locator('#patientEntryDob').fill('1972-02-03')
                 page.locator('#patientEntryPhone').fill('12345678');page.locator('#patientEntryCreate').click()
@@ -83,6 +84,9 @@ def test_browser_shared_entry_and_late_results(setup,tmp_path):
                 page.route('**/clinical/calendar/visit-brief/chart-read',lambda route:route.fulfill(status=503,json={'detail':'Fresh appointment source unavailable'}))
                 if width==390:
                     summary=page.locator('.cd-unfold-button')
+                    expect(summary).to_have_attribute("aria-expanded","true")
+                    expect(page.locator("#homeAgendaRows .hg-row.current")).to_be_visible()
+                    summary.click()
                     expect(summary).to_contain_text('Τώρα')
                     expect(page.locator('#homeAgendaRows .hg-row.current')).not_to_be_visible()
                     summary.click()
@@ -116,6 +120,7 @@ def test_browser_shared_entry_and_late_results(setup,tmp_path):
                 page.locator('#captureComposer').get_by_role('button',name='Κλείσιμο',exact=True).click();page.locator('#visitBackHome').click()
                 # A real create response arriving after close cannot reopen its chart.
                 held=[];page.route('**/clinical/patients/create',lambda route:held.append(route))
+                page.locator(".day-more > summary").click()
                 page.locator('#patientEntryHome').click();page.locator('#patientEntryName').fill('Καθυστερημένη Συνθετική Καρτέλα')
                 page.locator('#patientEntryCreate').click();page.wait_for_function("document.getElementById('patientEntryCreate').disabled")
                 page.locator('#patientEntry').get_by_role('button',name='Κλείσιμο',exact=True).click()

@@ -440,6 +440,7 @@ def test_browser_metadata_edition_and_relative_title_requires_explicit_save(setu
             page.locator("#ceGlobalLoginForm button[type=submit]").click()
             expect(page.locator("#ceGlobalAuthStatus")).to_contain_text("Συνδέθηκες")
             page.keyboard.press("Escape")
+            page.locator(".day-more > summary").click()
             page.locator("#doctorTasksButton").click()
             expect(page.locator("#doctorPopover")).to_be_visible()
             expect(page.locator("#doctorObligationsView")).to_be_hidden()
@@ -761,7 +762,8 @@ def test_patient_task_groups_and_incoming_sources_remain_separate(setup,tmp_path
                 expect(page.locator('#visitRecentRows .clinical-patient-row')).to_have_count(0)
                 # Day Home now independently loads its own obligation projection.
                 # Isolate the inbox click, which must not load patient tasks itself.
-                expect(page.locator('#doctorAttentionList [data-filter="wait"]')).to_contain_text('Σε αναμονή4')
+                page.locator(".day-more > summary").click()
+                expect(page.locator('.day-more [data-filter="wait"]')).to_contain_text('Σε αναμονή4')
                 expect(page.locator('#doctorAttentionList .cd-flag')).to_have_count(0)
                 reads.clear()
                 page.locator('#doctorInboxButton').click();expect(page.locator('#doctorPopoverTitle')).to_have_text('Κλινικά εισερχόμενα')
