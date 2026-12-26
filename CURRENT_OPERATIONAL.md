@@ -1,3 +1,11 @@
+## Day v4.1 · 2026-12-26 · My Day v4.1 LIVE · PR #375 f0aef18dbdc329905c257027920af122ff806987 · Render dep-dcnulrp5efls73e6uof0. R1 passed, 17 checks green, health 200, 8/8 deployed files matched. Dia authenticated read-only verification confirmed schedule, calls, bookings, work filters, grouped actions and email summary after refresh. Synthetic three-width checks separate. Source report retained, optional display colour in page memory only. No Reception or Cal.com changes. Day release closed, writer released. Earlier holds and checkpoints are historical.
+
+## Day v4.1 · Live dep-dcnulrp5efls73e6uof0 f0aef18 · 8/8 assets identical, health 200, anonymous staff-session 503. Checking Day.
+
+## Day v4.1 · PR #375 merged f0aef18dbdc329905c257027920af122ff806987 · tree matched · Render started.
+
+## Day v4.1 · PR #375 001414d 17 checks green · R1 af096e3 runtime unchanged. Merge authorized.
+
 ## Day v4.1 · 37ce02e home and visit entry passed. Inbox test now opens grouped actions too, SQLite desktop/mobile passed, PostgreSQL on CI.
 
 ## Day v4.1 · R1 af096e3 PASS. Visit capture tests updated to open grouped controls and exercise expanded calendar before collapse. Five previously failing workflows passed locally. No runtime delta.
