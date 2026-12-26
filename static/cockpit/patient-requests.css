@@ -277,3 +277,10 @@ button:disabled, input:disabled {opacity:.55;cursor:default}
 
 .identity-row {padding:16px 21px}
 .identity-row+.identity-row {border-top:1px solid var(--line)}
+
+.entry.request-colour-red{background:#fff3f4;box-shadow:inset 4px 0 #d33f55}
+.entry.request-colour-amber{background:#fff8e9;box-shadow:inset 4px 0 #e4a032}
+.entry.request-colour-blue{background:#eff7fa;box-shadow:inset 4px 0 #5594ad}
+.colour-label{font-size:.85em;font-weight:700;color:#315b65;margin-bottom:4px}
+
+.is-alert .request-colour-blue .topic,.is-alert .request-colour-amber .topic{color:var(--ink)}

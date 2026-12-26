@@ -159,17 +159,8 @@
   let tab="today", topic="", all=false, busy=false, loading=false, queued=false, timer, dueTimer;
   const retryPrefix="ce.retry.v1.";
   const retries=new Map();
-  // Display only, scoped to this unlocked page and the exact reviewed request.
-  const cardColors=new Map();
   const colorLabels={red:"Κόκκινο · Προσοχή",amber:"Κεχριμπαρένιο · Ενέργεια",blue:"Γαλάζιο · Ενημέρωση"};
-  function cardColor(row){
-    const saved=cardColors.get(row.todo_id);
-    if(!saved||row.handled!==false)return null;
-    const original=saved.row;
-    return original.summary===row.summary&&original.logged_at===row.logged_at&&original.urgent===row.urgent&&
-      original.name===row.name&&original.phone===row.phone&&original.original===row.original&&
-      original.narrative===row.narrative?saved.color:null;
-  }
+  const cardColor=row=>window.CockpitCallColour?.get(row)||null;
   // Only successful receipts observed in this page, never the incoming call time.
   const confirmed=new Map();
   const receiptKey=(check,id)=>(check?"booking:":"request:")+id;
@@ -369,7 +360,7 @@
     window.CockpitDailyBrief?.reset?.();
     handoffs=null;directoryTicket++;section="out";
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
-    calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();cardColors.clear();confirmed.clear();pendingReplies.clear();expanded=false;
+    calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
     tab="today";topic="";all=busy=loading=queued=false;
     viewingCheck=null;dialog.close();dialog.replaceChildren();feedback.replaceChildren();last.replaceChildren();
     calendarNotice.replaceChildren();searchMenu.replaceChildren();root.replaceChildren();
@@ -457,12 +448,7 @@
       observed.set("calls",Date.now());
       calls=queue.value.requests;
       await readRetries(calls,active);
-      if(active===session){
-        for(const id of cardColors.keys()){
-          const current=calls?.find(row=>row.todo_id===id);
-          if(!current||!cardColor(current))cardColors.delete(id);
-        }
-      }
+      await window.CockpitCallColour?.hydrate(calls);
     }else failed.push("Αιτήματα");
     if(active!==session)return;
     if(fresh(context.value) && (!calendar || Date.parse(context.value.fetched_at)>=Date.parse(calendar.fetched_at))){
@@ -504,7 +490,8 @@
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();});
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
   window.addEventListener("pagehide",reset);
-  window.addEventListener("storage",e=>{if(e.key?.startsWith(retryPrefix))schedule();});
+  window.addEventListener("storage",e=>{if(e.key?.startsWith(retryPrefix)||e.key?.startsWith(window.CockpitCallColour?.prefix))schedule();});
+  window.addEventListener("cockpit:call-colour",()=>{if(session)draw();});
   window.addEventListener("cockpit:view-changed",schedule);
   window.setInterval(()=>{if(!document.hidden && Date.now()-loaded>=115000)schedule();},30000);
   new MutationObserver(()=>{
@@ -622,7 +609,7 @@
         if(receipt.todo_id!==body.todo_id||receipt.handled!==body.handled)throw Error();
         const current=(check?calendar.checks:calls).find(x=>x.todo_id===body.todo_id);
         current.handled=body.handled;
-        if(!check)cardColors.delete(row.todo_id);
+        if(!check && body.handled)await window.CockpitCallColour?.clear(row);
         if(!secretary){
           const key=receiptKey(check,body.todo_id);
           if(body.handled)confirmed.set(key,Date.now());
@@ -725,17 +712,16 @@
         for(const [color,label] of Object.entries(colorLabels))colors.append(new Option(label,color));
         colors.value=cardColor(r)||"";
         colors.disabled=busy||!valid(r,false);
-        colors.onchange=()=>{
+        colors.onchange=async()=>{
           if(busy||!valid(r,false)){
             colors.value=cardColor(r)||"";
             return;
           }
-          if(colors.value)cardColors.set(r.todo_id,{row:{...r},color:colors.value});
-          else cardColors.delete(r.todo_id);
-          draw();
+          try { await window.CockpitCallColour.set(r,colors.value); draw(); }
+          catch { colors.value=cardColor(r)||""; feedback.textContent="Η επιλογή δεν αποθηκεύτηκε σε αυτόν τον φυλλομετρητή."; }
         };
         box.append(el("label","cd-card-choice","Χρώμα καρτέλας",colors),
-          el("small","cd-hint","Μόνο στην ανοιχτή σελίδα · Η κλήση παραμένει ανοιχτή."));
+          el("small","cd-hint","Αποθηκεύεται σε αυτόν τον φυλλομετρητή μέχρι τη διεκπεραίωση."));
         const reminder=retries.get(r.todo_id);
         box.append(button("Δεν απάντησε · Νέα προσπάθεια",()=>retry(r)));
         if(reminder)box.append(button("Αφαίρεση υπενθύμισης",()=>{clearRetry(r);dialog.close();draw();},"cd-link"));
