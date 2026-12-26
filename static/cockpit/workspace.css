@@ -253,10 +253,12 @@ body.cx:has(.ce-bar){--ink:#172629;--teal:#00645e;--edge:#d8e3e3;
 .cx #ceGlobalNav .ce-links{display:flex;flex:1;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px}
 .cx #ceGlobalNav .ce-links a{display:flex;margin:0;border:0;padding:6px 5px;min-height:40px;font-size:13px;gap:4px;border-radius:10px;white-space:nowrap}
 .cx #ceGlobalNav .ce-links svg{display:block;width:18px;height:18px}
-.cx #ceGlobalNav #ceGlobalShortcuts{display:flex;margin:0}
+.cx #ceGlobalNav #ceGlobalShortcuts{display:none;margin:0}
+.cx #ceGlobalNav.ce-mini #ceGlobalShortcuts{display:flex}
 .cx #ceGlobalNav .ce-global-popover{max-width:95vw;max-height:60vh;overflow:auto;top:100%;right:6px}
 .cx #ceGlobalNav.ce-mini{background:transparent;border:0}
 .cx #ceGlobalNav.ce-mini .cx-rail{order:0;align-self:center;background:white;border-radius:24px;padding:4px 7px;box-shadow:0 3px 14px #18393719;border:1px solid var(--edge)}
+.cx #ceGlobalNav.ce-mini .ce-global-popover .ce-primary{display:none}
 .cx #ceGlobalNav.ce-mini .ce-global-actions{justify-content:center;min-height:42px}
 .cx #ceGlobalNav.ce-mini .ce-links a{font-size:0;letter-spacing:0;gap:0;padding:7px 10px}
 .cx #ceGlobalNav.ce-mini .ce-links svg{width:20px;height:20px}

@@ -210,7 +210,12 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     for (const a of links.children) {
       a.setAttribute("aria-label",a.textContent);
       if (a !== chart) a.title = a.textContent;
-      if (a !== sections[4] && a !== sections[6] && sections.includes(a)) a.classList.add("ce-primary");
+      if (a !== sections[4] && a !== sections[6] && sections.includes(a)) {
+        a.classList.add("ce-primary");
+        panel.querySelectorAll("a").forEach(copy=>{
+          if(copy.href===a.href)copy.classList.add("ce-primary");
+        });
+      }
     }
     function updateBar() {
       const mini = layout.choice("nav") ?? narrow.matches;
