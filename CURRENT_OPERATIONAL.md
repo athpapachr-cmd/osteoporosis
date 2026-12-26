@@ -1,3 +1,9 @@
+## Patient chart overview · PR #379 a5e724c. Two obligation flows exposed collapsed panel after same-patient refresh. Preserve open state across same-patient action; exercise disclosure in CP2. Two initial chart loads timed out in CI, allow 10 s for first render. Eight focused tests passed locally.
+
+## Patient chart overview · PR #379 one cockpit-home run saw 0 instead of 4 visible questions after reload. Independent duplicate and local passed. Retrying failed job unchanged.
+
+## Patient chart overview · PR #379 acd39c6 opened. CI running. Production unchanged.
+
 ## Patient chart overview · Owner approved d676405 for installation and authenticated read-only verification. Active writer cockpit-chart-overview, base 43ad4c7, R1 PASS, scope overview and alert spacing. Next PR and CI. Prior hold superseded.
 
 ## Patient chart overview · local review · 26 Dec 2026
