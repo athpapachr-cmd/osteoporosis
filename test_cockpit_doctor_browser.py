@@ -1205,11 +1205,25 @@ def browser_suite(width, screenshot_name):
         assert page.evaluate("""() => {
             const bar = document.getElementById('ceGlobalNav');
             const box = bar.getBoundingClientRect();
-            return getComputedStyle(bar).position === 'sticky'
+            return getComputedStyle(bar).position === 'relative'
+                && box.bottom <= document.querySelector('main').getBoundingClientRect().top + 1
                 && box.left >= -1 && box.right <= innerWidth + 1
                 && bar.scrollWidth <= bar.clientWidth + 1;
-        }"""), "shared toolbar overflows the viewport or is not sticky"
+        }"""), "shared toolbar overflows the viewport or overlaps the workspace"
+        toggle = nav.locator(".ce-fold")
+        initial = toggle.get_attribute("aria-expanded")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded","false" if initial == "true" else "true")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded",initial)
         menu = page.locator("#ceGlobalShortcutsPanel")
+        if initial == "false":
+            page.locator("#ceGlobalShortcuts").click()
+            expect(menu).to_be_visible()
+            toggle.click()
+            expect(menu).to_be_hidden()
+            expect(page.locator("#ceGlobalShortcuts")).to_have_attribute("aria-expanded","false")
+            toggle.click()
         if width < 1000:
             page.locator("#ceGlobalShortcuts").click()
             expect(menu).to_be_visible()

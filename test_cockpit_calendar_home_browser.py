@@ -470,3 +470,46 @@ def test_inline_preview_uses_fresh_booking_and_discards_late_results():
             assert page.locator('#appointmentDialogContent').inner_text()==''
             page.close()
         browser.close()
+
+
+def test_calendar_login_restores_only_current_staff_layout():
+    """The calendar's own login must refresh the shared navigation principal."""
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        try:
+            page = browser.new_page(viewport={"width":1268, "height":820})
+            session = {}
+
+            def handle(route):
+                path = urlsplit(route.request.url).path
+                if path.startswith("/static/"):
+                    asset = ROOT / path.lstrip("/")
+                    return route.fulfill(path=asset/"index.html" if asset.is_dir() else asset)
+                if path == "/clinical/login":
+                    session.update(staff_role="clinician",principal_id="clinic-clinician")
+                    return route.fulfill(json={"authenticated":True, "staff_role":"clinician"})
+                if path == "/clinical/staff-session":
+                    return route.fulfill(status=200 if session else 401,json=session)
+                if path == "/clinical/status":
+                    return route.fulfill(status=200 if session else 401,json={"database_dialect":"synthetic"})
+                if path == "/clinical/calendar/agenda":
+                    return route.fulfill(json=[])
+                return route.fulfill(status=503,json={})
+
+            page.route("**/*",handle)
+            page.goto("https://cockpit.invalid/static/clinical-calendar/")
+            expect(page.locator("#authCard")).to_be_visible()
+            page.locator("#keyInput").fill("synthetic-key")
+            with page.expect_response("**/clinical/staff-session"):
+                page.locator("#loginBtn").click()
+            expect(page.locator("#calendarApp")).to_be_visible()
+            button = page.locator("#ceGlobalNav .ce-fold")
+            button.click()
+            expect(button).to_have_attribute("aria-expanded","false")
+            page.reload()
+            expect(button).to_have_attribute("aria-expanded","false")
+            session.update(staff_role="secretary",principal_id="clinic-secretary")
+            page.reload()
+            expect(button).to_have_attribute("aria-expanded","true")
+        finally:
+            browser.close()

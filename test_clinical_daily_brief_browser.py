@@ -52,6 +52,30 @@ def test_evening_to_morning(daily, monkeypatch):
             loc(".db-row").click()
             expect(loc(".db-detail")).to_contain_text("Τι συμφωνήθηκε")
             loc(".db-form textarea").first.fill("Δοκιμή ελέγχου")
+            draft = loc(".db-form textarea").first
+            editor = draft.element_handle()
+            nav = loc("#ceGlobalNav")
+            for width in (1268, 634, 390):
+                page.set_viewport_size({"width":width,"height":810})
+                toggle = nav.locator(".ce-fold")
+                initial = toggle.get_attribute("aria-expanded")
+                for state_value in ("false" if initial == "true" else "true", initial):
+                    toggle.click()
+                    expect(toggle).to_have_attribute("aria-expanded",state_value)
+                    expect(nav.locator(".ce-links [aria-current]")).to_have_text("Daily Briefing")
+                    assert nav.evaluate("el=>el.getBoundingClientRect().bottom<=document.querySelector('main').getBoundingClientRect().top")
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+                    assert editor.evaluate("el=>el.isConnected")
+                    expect(draft).to_have_value("Δοκιμή ελέγχου")
+                    assert not writes
+                for panel in (".db-peach",".db-sage"):
+                    button = loc(panel+" .ce-fold")
+                    button.click()
+                    expect(button).to_have_attribute("aria-expanded","false")
+                    expect(draft).to_have_value("Δοκιμή ελέγχου")
+                    button.click()
+                    assert editor.evaluate("el=>el.isConnected")
+                assert not writes
             page.once("dialog",lambda dialog:dialog.dismiss())
             loc(".db-sheet").get_by_role("button",name="Κλείσιμο ημέρας").click()
             expect(loc(".db-form textarea").first).to_have_value("Δοκιμή ελέγχου")

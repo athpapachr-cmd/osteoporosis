@@ -64,6 +64,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     exit:"M9 3H3v18h6M8 12h14m-5-5 5 5-5 5",
     tools:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
     search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+    fold:"M5 15l7-7 7 7",
     arrow:"M3 12h18m-6-6 6 6-6 6",close:"M5 5l14 14M5 19 19 5"
   });
   window.CockpitIcon = icon;
@@ -76,6 +77,56 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     ["Υποχρεώσεις","tasks",ROOT+"?view=obligations"],
     ["Γραμματέας","phone",ROOT+"?view=secretary"]
   ];
+  // Only presentation choices, keyed by an authenticated staff principal.
+  const layout = (() => {
+    let prefix = null;
+    let choices = new Map();
+    function useActor(actor) {
+      if (!window.CockpitLayout) return;
+      const preferences = window.CockpitStartPage;
+      const next = preferences?.layoutPrefix(actor) ?? null;
+      if (prefix === next && next) return;
+      prefix = next;
+      choices = preferences?.readLayout(prefix) ?? new Map();
+      window.dispatchEvent(new Event("cockpit:layout"));
+    }
+    function set(key, folded) {
+      choices.set(key, folded);
+      window.CockpitStartPage?.writeLayout(prefix,key,folded);
+    }
+    function toggle(label, change) {
+      const button = element("button","ce-fold");
+      button.type = "button";
+      button.append(icon("fold"));
+      button.onclick = change;
+      button.showState = folded => {
+        button.setAttribute("aria-expanded", String(!folded));
+        button.title = (folded ? "Ανάπτυξη " : "Σύμπτυξη ") + label;
+        button.setAttribute("aria-label",button.title);
+      };
+      return button;
+    }
+    function panel(section,key,label,notice) {
+      const header = element("div","ce-fold-head");
+      const button = toggle(label,()=>{
+        set(key,!choices.get(key));
+        update();
+      });
+      header.append(section.firstElementChild,button);
+      section.prepend(header);
+      if (notice) header.after(element("div","ce-fold-note",notice));
+      function update() {
+        const folded = choices.get(key) === true;
+        section.classList.toggle("ce-folded",folded);
+        button.showState(folded);
+      }
+      update();
+      section.dataset.layoutKey = key;
+      section.updateLayout = update;
+    }
+    return {useActor, panel, toggle, set, choice:key=>choices.get(key)};
+  })();
+
   function workspace(nav,links,sections,menu,panel,access,home,setHome) {
     const doctor=!!document.getElementById("doctorMainView");
     const launch=(label,key,href)=>{
@@ -149,6 +200,44 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       copy.removeAttribute("aria-current");panel.append(copy);
     }
     menu.setAttribute("aria-label","Πλοήγηση");
+    const actions = nav.querySelector(".ce-global-actions");
+    const narrow = matchMedia("(max-width: 1100px)");
+    const toggle = layout.toggle("μπάρας",()=>{
+      layout.set("nav",!nav.classList.contains("ce-mini"));
+      updateBar();
+    });
+    rail.append(toggle);
+    for (const a of links.children) {
+      a.setAttribute("aria-label",a.textContent);
+      if (a !== chart) a.title = a.textContent;
+      if (a !== sections[4] && a !== sections[6] && sections.includes(a)) {
+        a.classList.add("ce-primary");
+        panel.querySelectorAll("a").forEach(copy=>{
+          if(copy.href===a.href)copy.classList.add("ce-primary");
+        });
+      }
+    }
+    function updateBar() {
+      const mini = layout.choice("nav") ?? narrow.matches;
+      if (!mini) collapse();
+      nav.classList.toggle("ce-mini",mini);
+      toggle.showState(mini);
+      if (mini && menu.parentNode !== rail) {
+        rail.prepend(home);
+        rail.insertBefore(menu,toggle);
+      } else if (!mini && menu.parentNode !== actions) {
+        actions.prepend(home);
+        home.after(menu);
+      }
+    }
+    narrow.addEventListener("change",updateBar);
+    window.addEventListener("cockpit:layout",()=>{
+      updateBar();
+      for (const section of document.querySelectorAll("[data-layout-key]")) section.updateLayout();
+    });
+    window.CockpitLayout = Object.freeze({panel:layout.panel,set:layout.set});
+    updateBar();
+
     nav.addEventListener("click",event=>{
       const target=event.target.closest("a,button");
       if(!target||target.target==="_blank"||target===menu||target===access||target===tools||event.metaKey||event.ctrlKey)return;
@@ -383,6 +472,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
                     const identity=await staff.json();
                     if(panel.hidden||probeRevision!==authRevision)return;
                     window.CockpitStaffRole=identity.staff_role;
+                    layout.useActor(identity);
                     status.textContent="Συνδεδεμένο προσωπικό: "+
                       (identity.staff_role==="secretary"?"γραμματεία":"γιατρός")+".";
                   }
@@ -452,17 +542,28 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     window.addEventListener("clinical:unauthenticated",()=>{
       authRevision++;
       window.CockpitStaffRole=null;
+      layout.useActor(null);
     });
     // Role is only a presentation hint. Server validates every protected request.
-    const bootstrapRevision=authRevision;
-    fetch((window.CockpitClinicalBase||"/clinical")+"/staff-session",{credentials:"same-origin",cache:"no-store"})
-      .then(r=>r.ok?r.json():null)
-      .then(v=>{
-        if(bootstrapRevision===authRevision)window.CockpitStaffRole=v?.staff_role||null;
-      })
-      .catch(()=>{
-        if(bootstrapRevision===authRevision)window.CockpitStaffRole=null;
-      });
+    function refreshActor() {
+      const revision=++authRevision;
+      fetch((window.CockpitClinicalBase||"/clinical")+"/staff-session",{credentials:"same-origin",cache:"no-store"})
+        .then(r=>r.ok?r.json():null)
+        .then(v=>{
+          if(revision===authRevision){
+            window.CockpitStaffRole=v?.staff_role||null;
+            layout.useActor(v);
+          }
+        })
+        .catch(()=>{
+          if(revision===authRevision)window.CockpitStaffRole=null;
+        });
+    }
+    if(window.CockpitLayout)window.addEventListener("clinical:authenticated",()=>{
+      layout.useActor(null);
+      refreshActor();
+    });
+    refreshActor();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

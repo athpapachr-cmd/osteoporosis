@@ -1,23 +1,12 @@
 /* Shared calendar, day and patient workspace. The narrow layout keeps native text sizes. */
-body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#00645e;--edge:#d8e3e3;
+body.cx:has(.ce-bar){--ink:#172629;--teal:#00645e;--edge:#d8e3e3;
   --face:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
-  box-sizing:border-box;padding-left:var(--rail);background:#f6f8f8;color:var(--ink);font-family:var(--face)}
-.cx #ceGlobalNav.ce-bar{padding:0 16px;min-height:0;background:#f6f8f8;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
-.cx .ce-bar .ce-global-actions{min-height:48px;justify-content:flex-end;gap:6px}
+  box-sizing:border-box;padding-left:0;background:#f6f8f8;color:var(--ink);font-family:var(--face)}
 .cx .ce-bar .ce-global-button{font:500 14px/1.3 var(--face);color:var(--ink);padding:7px;min-height:34px}
 .cx .ce-bar .pv-new{color:var(--teal);border:1px solid #37746e;background:transparent;padding-inline:12px}
 .cx .ce-bar #ceGlobalKey{background:transparent;color:var(--ink)}
 .cx .ce-bar [hidden]{display:none!important}
-.cx .cx-rail{position:fixed;inset:0 auto 0 0;width:var(--rail);background:white;display:flex;flex-direction:column;padding:14px 8px;overflow:auto;border-right:1px solid var(--edge)}
-.cx .ce-bar .ce-logo{white-space:normal;margin:0 0 18px;font-size:clamp(19px,1.56vw,25px);line-height:1.04;letter-spacing:-.04em;padding:8px;min-height:66px}
-.cx .ce-bar .ce-logo svg{width:2.28em;height:2.28em;flex:none}
-.cx .cx-rail .ce-links{display:flex;flex-direction:column;flex:1;gap:4px}
-.cx .cx-rail .ce-links a{font-size:clamp(15px,1.23vw,19px);padding:9px 10px;gap:13px;border:0;border-radius:10px;min-height:clamp(38px,5.3vh,54px);white-space:normal}
-.cx .cx-rail .ce-links svg{display:block;width:1.28em;height:1.28em;flex:none}
 .cx .cx-rail .ce-links a[aria-current]{background:#def2ec;color:#004e49;font-weight:600}
-.cx .cx-rail .ce-links a[href*="patient-requests"]{margin-top:12px}
-.cx .cx-rail .ce-links a:last-child{margin-top:auto;border-top:1px solid var(--edge);border-radius:0}
-.cx .ce-bar #ceGlobalShortcuts{display:none}
 .cx .ce-global-shortcut{display:flex;align-items:center;gap:13px}
 .cx .ce-global-shortcut svg,.cx-picker svg{width:19px;height:19px}
 .cx-picker{padding:20px;border:1px solid var(--edge);border-radius:18px;width:min(90%,400px)}
@@ -32,8 +21,9 @@ body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#0064
 .cx .cd .cd-hero .cd-meta button{padding:4px 7px;font-size:12px}
 .cx .cd .cd-main,.cx .pv-ready #captureOpen{background:var(--teal);color:white;border-radius:10px;padding:10px 16px}
 .cx .cd .cd-title,.cx .cd .cd-title a{font:550 clamp(18px,1.5vw,24px)/1.2 var(--face);color:var(--ink);letter-spacing:-.03em}
-.cx .cd .db-button.db-ribbon{background:linear-gradient(105deg,#e1f1fb,#dcedf7);border:0;border-radius:14px;margin-bottom:12px;font-weight:500;min-height:50px}
-.cx .cd .db-ribbon span:first-of-type{font-weight:400}
+.cx .cd .db-button.db-ribbon{background:linear-gradient(90deg,#edf6f5 20%,#ebf5f2 54%,#e6f3eeaa 76%,#e6f3ee33),url('./brief-hills.svg') right center/46% 100% no-repeat,#eef6f4;border:0;border-radius:14px;margin-bottom:12px;font-weight:500;min-height:50px}
+.cx .cd .db-ribbon span:first-of-type{font-weight:400;color:#234345}
+.cx .cd .db-ribbon span:last-of-type{background:#fffffff2;padding:8px 12px;border-radius:9px;font-weight:550}
 .cx .cd .clinical-two-panels{gap:12px}
 .cx .cd .cd-panel,.cx .cd .cockpit-appointment-panel,.cx .pv-card,.cx .calendar-shell .panel{border:1px solid var(--edge);box-shadow:none;border-radius:16px}
 .cx .cd .cd-head,.cx .cd .home-agenda-heading{padding:10px 15px;gap:8px;flex-wrap:wrap}
@@ -101,9 +91,6 @@ body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#0064
   .cx .cd .cd-tools .clinical-search-block{width:clamp(210px,23vw,360px)}
 }
 @media(max-width:999px){
-  body.cx:has(.ce-bar){padding-left:0}
-  .cx .cx-rail{display:none}
-  .cx .ce-bar #ceGlobalShortcuts{display:flex;margin-right:auto}
   .cx .ce-bar .pv-direct{display:inline-flex}
   .cx .ce-bar .ce-global-actions{gap:2px}
   .cx .shell:has(.cd){width:calc(100% - 20px)}
@@ -136,12 +123,7 @@ body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#0064
 .cx .cd .cd-hero .cd-tools{flex:1}
 .cx .cd .cd-hero .clinical-search-block{width:auto;flex:0 1 340px;min-width:0}
 @media(min-width:1000px){
-  .cx .shell:has(.cd:not([hidden]):not(.db-open):not(.cd-secretary)) .cd .cd-hero{margin-top:-41px}
-  .cx .ce-bar .ce-global-actions{width:auto}
-  .cx #ceGlobalNav.ce-bar{justify-content:flex-end;pointer-events:none;background:transparent}
-  .cx #ceGlobalNav.ce-bar>*{pointer-events:auto;background:white}
   .cx #ceGlobalNav .ce-global-actions{border-radius:0 0 12px 12px}
-  .cx .cd .cd-hero .cd-tools{padding-top:40px}
 }
 @media(max-width:999px){
   .cx .cx-summary>.pv-pair+.pv-pair{padding-left:0;border-left:0}
@@ -260,4 +242,63 @@ body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#0064
 .cx .pv-ready .pv-course .pv-stop:last-child i:after{display:none}
 @media(min-width:561px) and (max-width:720px){
   .cx .pv-ready .pv-tabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;column-gap:16px}
+}
+
+/* The bar occupies its own row. Compact mode never floats over the workspace. */
+.cx #ceGlobalNav.ce-bar{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0 12px 8px;background:white;border-bottom:1px solid var(--edge)}
+.cx #ceGlobalNav .ce-global-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px;width:100%;min-height:48px;align-self:center}
+.cx #ceGlobalNav .ce-logo{display:flex;margin:0 auto 0 0;padding:0;min-height:40px;font-size:18px;white-space:nowrap}
+.cx #ceGlobalNav .ce-logo svg{width:32px;height:32px}
+.cx #ceGlobalNav .cx-rail{display:flex;align-items:center;justify-content:center;order:2}
+.cx #ceGlobalNav .ce-links{display:flex;flex:1;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px}
+.cx #ceGlobalNav .ce-links a{display:flex;margin:0;border:0;padding:6px 5px;min-height:40px;font-size:13px;gap:4px;border-radius:10px;white-space:nowrap}
+.cx #ceGlobalNav .ce-links svg{display:block;width:18px;height:18px}
+.cx #ceGlobalNav #ceGlobalShortcuts{display:none;margin:0}
+.cx #ceGlobalNav.ce-mini #ceGlobalShortcuts{display:flex}
+.cx #ceGlobalNav .ce-global-popover{max-width:95vw;max-height:60vh;overflow:auto;top:100%;right:6px}
+.cx #ceGlobalNav.ce-mini{background:transparent;border:0}
+.cx #ceGlobalNav.ce-mini .cx-rail{order:0;align-self:center;background:white;border-radius:24px;padding:4px 7px;box-shadow:0 3px 14px #18393719;border:1px solid var(--edge)}
+.cx #ceGlobalNav.ce-mini .ce-global-popover .ce-primary{display:none}
+.cx #ceGlobalNav.ce-mini .ce-global-actions{justify-content:center;min-height:42px}
+.cx #ceGlobalNav.ce-mini .ce-links a{font-size:0;letter-spacing:0;gap:0;padding:7px 10px}
+.cx #ceGlobalNav.ce-mini .ce-links svg{width:20px;height:20px}
+.cx #ceGlobalNav.ce-mini .ce-links a:not(.ce-primary):not([aria-current]),.cx #ceGlobalNav.ce-mini .ce-wide{display:none}
+.cx .ce-fold{display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:#00645e;border:0;min-width:36px;height:36px;border-radius:10px}
+.cx .ce-fold svg{width:20px;height:20px}
+.cx .ce-fold:hover{background:#e5f2ee}
+.cx .ce-fold:focus-visible{outline:2px solid teal}
+.cx .ce-fold[aria-expanded=false] svg{transform:rotate(180deg)}
+.cx .ce-fold-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cx .ce-fold-head>:first-child{flex:1;min-width:0}
+.cx .ce-folded>:not(.ce-fold-head,.desk-coverage,.ce-fold-note,.cd-warning){display:none!important}
+.cx .ce-fold-note{display:none;color:#943714;font-size:14px;font-weight:600;padding:6px 16px}
+.cx .ce-folded .ce-fold-note{display:block}
+.cx .cd .cd-attention .ce-fold-head{background:#fff4ea}
+.cx .cd .ce-fold-head .cd-head{padding-right:4px}
+.cx .cd .cd-attention .cd-flag .cd-summary{grid-column:2}
+.cx .cd .cd-attention .cd-flag .cd-signal{grid-column:1;grid-row:1}
+@media(min-width:1200px){
+  .cx #ceGlobalNav:not(.ce-mini) .ce-links a:not([aria-current]) svg{display:none}
+}
+@media(max-width:700px){
+  .cx #ceGlobalNav .ce-logo strong,.cx #ceGlobalNav .ce-wide{display:none}
+  .cx #ceGlobalNav .ce-global-actions{gap:0}
+  .cx #ceGlobalNav.ce-mini .ce-links a{padding:7px 7px}
+}
+@media(max-width:520px){
+  .cx .cd .cd-attention .cd-flag .cd-actions{grid-column:2}
+  .cx .cd .cd-hero .clinical-search-block{flex:1 1 155px}
+  .cx .cd #cd-jobs .cd-workopen{grid-template-columns:minmax(0,1fr) 16px}
+  .cx .cd #cd-jobs .cd-workopen .cd-tag{grid-column:1;grid-row:2}
+  .cx .cd #cd-jobs .cd-workopen svg{grid-column:2;grid-row:1}
+}
+@media(max-width:370px){
+  .cx #ceGlobalNav.ce-mini .ce-links a{padding-inline:4px}
+  .cx #ceGlobalNav.ce-mini .cx-rail{padding-inline:3px}
+}
+@media(min-width:1400px){
+  .cx:has(.calendar-shell) #ceGlobalNav:not(.ce-mini){flex-direction:row;align-items:center;padding-bottom:0}
+  .cx:has(.calendar-shell) #ceGlobalNav:not(.ce-mini) .ce-global-actions{width:auto;flex:none}
+  .cx:has(.calendar-shell) #ceGlobalNav:not(.ce-mini) .cx-rail{flex:1}
+  .cx:has(.calendar-shell) #ceGlobalNav:not(.ce-mini) .ce-logo{margin-right:8px}
 }

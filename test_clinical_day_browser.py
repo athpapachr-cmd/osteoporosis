@@ -247,6 +247,15 @@ def test_step_a_open_tasks_and_tools():
             page.route("**/*",handle)
             page.goto(BASE+"/static/cockpit/?view=day")
             expect(page.locator(".cd-urgent")).to_have_count(5)
+            page.locator("#cd-jobs select").select_option(label="Υποχρεώσεις")
+            for selector in (".cd-attention","#cd-jobs"):
+                page.locator(selector+" .ce-fold").click()
+                expect(page.locator(selector+" .ce-fold-note")).to_be_visible()
+            expect(page.locator(".cd-attention .ce-fold-note")).to_have_text("Ένδειξη επείγοντος")
+            expect(page.locator(".desk-coverage")).to_be_visible()
+            for selector in (".cd-attention","#cd-jobs"):
+                page.locator(selector+" .ce-fold").click()
+            expect(page.locator("#cd-jobs select option:checked")).to_have_text("Υποχρεώσεις")
             page.locator(".cd-ribbon, .db-ribbon").first.click()
             brief=page.locator(".db-sheet")
             expect(brief.locator(".db-urgent:visible")).to_have_count(5)
@@ -270,6 +279,33 @@ def test_step_a_open_tasks_and_tools():
             expect(menu.locator("a")).to_have_count(6)
             for path in ["physio-referral","medical-report","sick-leave","rf","baseline-audit/","clinical-learning/"]:
                 expect(menu.locator(f'a[href$="/{path}"]')).to_be_visible()
+            # A second staff principal on the same origin must see independent choices.
+            actor = {"staff_role":"clinician","principal_id":"clinic-clinician"}
+            page.route("**/clinical/staff-session",lambda route:route.fulfill(json=actor))
+            page.set_viewport_size({"width":1268,"height":820})
+            url = BASE+"/static/cockpit/?view=day"
+            def load_actor():
+                with page.expect_response("**/clinical/staff-session"):
+                    page.goto(url)
+                expect(page.locator("#ceGlobalNav .ce-fold")).to_be_visible()
+            load_actor()
+            nav = page.locator("#ceGlobalNav .ce-fold")
+            expect(nav).to_have_attribute("aria-expanded","true")
+            nav.click()
+            page.locator(".cd-attention .ce-fold").click()
+            expect(page.locator(".cd-attention .ce-fold-note")).to_be_visible()
+            assert page.evaluate("""Object.entries(localStorage).filter(([k])=>k.startsWith('clinical-excellence.layout.')).sort()""") == [
+                ["clinical-excellence.layout.v1.clinic-clinician.dayDecisions","1"],
+                ["clinical-excellence.layout.v1.clinic-clinician.nav","1"]]
+            actor.update(staff_role="secretary",principal_id="clinic-secretary")
+            load_actor()
+            expect(nav).to_have_attribute("aria-expanded","true")
+            actor.update(staff_role="clinician",principal_id="clinic-clinician")
+            load_actor()
+            expect(nav).to_have_attribute("aria-expanded","false")
+            expect(page.locator(".cd-attention .ce-fold-note")).to_be_visible()
+            page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
+            expect(nav).to_have_attribute("aria-expanded","true")
             assert not errors and not unexpected
         finally:
             browser.close()

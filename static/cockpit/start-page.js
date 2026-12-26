@@ -51,7 +51,32 @@
   const href = value => pages[valid(value) ? value : read()].href;
   const label = value => pages[valid(value) ? value : read()].label;
 
+  // Appearance only. The shared Clinical Key has no attributable principal.
+  const layoutKeys = ["nav","dayDecisions","dayWork","briefDecisions","briefWork"];
+  const layoutPrefix = actor => actor?.principal_id && ["clinician","secretary"].includes(actor.staff_role)
+    ? "clinical-excellence.layout.v1." + encodeURIComponent(actor.principal_id) + "." : null;
+
+  function readLayout(prefix) {
+    const choices = new Map();
+    if (prefix) {
+      try {
+        for (const key of layoutKeys) {
+          const value = window.localStorage.getItem(prefix + key);
+          if (value === "0" || value === "1") choices.set(key, value === "1");
+        }
+      } catch (_) { /* Page-local fallback. */ }
+    }
+    return choices;
+  }
+
+  function writeLayout(prefix,key,folded) {
+    if (!prefix || !layoutKeys.includes(key) || typeof folded !== "boolean") return;
+    try { window.localStorage.setItem(prefix + key,folded ? "1" : "0"); }
+    catch (_) { /* Page-local fallback. */ }
+  }
+
   window.CockpitStartPage = Object.freeze({
+    layoutPrefix, readLayout, writeLayout,
     key: STORAGE_KEY,
     read,
     write,

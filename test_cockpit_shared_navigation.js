@@ -23,7 +23,7 @@ for (const path of entrypoints) {
   assert(content.includes('href="/static/cockpit/shared-nav.css"'), path + ': missing shared style');
   const eligible = path === 'static/cockpit/index.html' || path === 'static/clinical-calendar/index.html' ||
     path === 'static/cockpit/patient-requests/index.html';
-  assert.strictEqual(content.includes('src="/static/cockpit/start-page.js?v=20261112"'), eligible,
+  assert.strictEqual(content.includes('src="/static/cockpit/start-page.js?v=horizontal1"'), eligible,
     path + ': start-page bootstrap eligibility mismatch');
 }
 const source = fs.readFileSync('static/cockpit/shared-nav.js','utf8');
