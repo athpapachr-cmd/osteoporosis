@@ -1,6 +1,10 @@
-## 26 December 2026 · B1 · cockpit/b1-workspace · writer active
+## 26 December 2026 · Cockpit B1 installed · writer closed
 
-PO approved the B1 visual preview, implementation and installation after technical and full/split visual checks. R1 presentation only on existing protected data and action owners. Requests shared shell and expandable rows, calendar card week and dense option, obligations full list and conditional next visits, compact chart with exact active counts, source expansion and no repeated active rows. Preserve identity, provenance, all controls and history. No B2, OR-19A, secretary or availability changes. Base a1742ff. Implementation tested locally. 12 passed across patient requests, calendar home, clinic desk and patients v2 including real routers with isolated fixtures. Shared navigation JS passed. Visual inspection on synthetic records at 1268–1586 and 634 CSS px, one/multiple visits and empty/populated rail. Dense view automatic from 12 visible appointments on one day and manually switchable. Next independent R1 review, CI, install and read-only smoke.
+[PR #361](https://github.com/athpapachr-cmd/osteoporosis/pull/361) installed at 4d62d8221bcd03ed7d769b7559c28cc70d8f9afd. Render dep-dcnkp095efls73drqfi0 live at 05:12:57 UTC. The merged tree matched independently reviewed R1 head c56f6782ec436e89725f68a8dfdc9f8cf2e74ced. CI 24/24 passed.
+
+Requests now share navigation with expandable rows and retain urgency provenance. The schedule offers cards and optional dense rows, automatically dense at 12 visible bookings on a day until manually selected. Obligations reclaim space when there is no visit panel content. Single visits have a compact row, exact active counts and expandable long fields. The selected visit's active obligations remain actionable once in the overview, with other visits, history and checkpoint actions preserved.
+
+12 focused tests and shared navigation passed. Chromium visual review used isolated synthetic data at desktop and 634 CSS px, without accessing GeSY. Production health 200, 10 changed assets byte identical, four unauthenticated protected reads returned 401. Signed-in aggregate read confirmed requests, calendar and obligations. No individual chart opened. Automated review prevented further named inspection, so signed-in individual chart rendering remains unverified. No clinical writes. B2 remains separate. No OR-19A, secretary or availability changes.
 
 ## 25 December 2026 · Cockpit visual Step A installed · writer closed
 
