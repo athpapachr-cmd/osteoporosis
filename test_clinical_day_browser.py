@@ -131,7 +131,7 @@ def exercise(browser, width):
             dict(calls[0], todo_id="pain", repeat=0, urgent=True, name="Δείγμα Α",
                  summary="Έντονος πόνος μετά από ένεση · ζητά άμεση επικοινωνία"),
             dict(calls[0], todo_id="referral", repeat=0, urgent=True, name="Δείγμα Β",
-                 summary="Ζητά επίσπευση για τρεις φυσιοθεραπείες · ο γιατρός λείπει στο εξωτερικό"),
+                 summary="Ζητά επίσπευση για παραπεμπτικό τριών φυσιοθεραπειών · ο γιατρός λείπει στο εξωτερικό"),
         ])
         page.reload()
         pain = root.locator(".cd-flag").filter(has_text="Δείγμα Α")
@@ -143,6 +143,9 @@ def exercise(browser, width):
         expect(referral).to_have_class("cd-flag desk-calm")
         choice.select_option("amber")
         expect(referral).to_contain_text("δική σου επιλογή")
+        expect(referral).to_contain_text("Ένδειξη γραμματείας")
+        expect(referral.get_by_role("link", name="Φυσιοθεραπεία ↗")).to_have_attribute(
+            "href", "/clinical/clinic-utilities/physio-referral")
         expect(referral.locator(".cd-urgent")).to_have_count(0)
         expect(pain.locator(".cd-urgent")).to_have_count(1)
         page.screenshot(path=out / f"choice-{width}.png")

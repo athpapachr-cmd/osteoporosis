@@ -226,6 +226,18 @@
     const digits=String(row.phone||"").replace(/[ ()-]/g,"");
     return row.todo_id&&row.handled===false&&/^\+?[0-9]{5,15}$/.test(digits)?digits:null;
   }
+  function requestTool(row){
+    if(!row||row.handled!==false||!row.todo_id)return null;
+    const request=norm(row.summary||"");
+    const shortcut=request.includes("αδεια ασθενειας")||request.includes("αναρρωτικη αδεια")?["Άδεια","sick-leave"]:
+      request.includes("παραπεμπτικ")&&request.includes("φυσιοθεραπ")?["Φυσιοθεραπεία","physio-referral"]:
+      /συνταξη ιατρικης εκθεσης/.test(request)&&!request.includes("αντιγραφ")?["Έκθεση","medical-report"]:null;
+    if(!shortcut)return null;
+    const tool=link(shortcut[0]+" ↗",base+"/clinic-utilities/"+shortcut[1],"cd-link");
+    tool.target="_blank";
+    tool.rel="noopener";
+    return tool;
+  }
   function dial(row){
     const digits=callable(row);
     if(!digits)return null;
@@ -733,7 +745,7 @@
         pendingReplies.has(r.todo_id)?"Αναμένεται ακόμη απάντηση":"";
       const label=color?"Κλήση · "+colorLabels[color].split(" · ")[1]+" (δική σου επιλογή)":issue;
       const hint=(color&&issue?issue+" · ":"")+(retryAt?"Επανάκληση "+stamp(retryAt)+" · ":"")+lead(r);
-      if(!r.handled && label)flag(r.name,label,hint,open,{phone:true,caller:r,urgent,calm:color==="blue",label:"Διαχείριση κλήσεων",times:group.map(x=>stamp(x.logged_at)).join("  /  ")});
+      if(!r.handled && label)flag(r.name,label,color&&r.urgent?"Ένδειξη γραμματείας · προτεραιότητα. "+hint:hint,open,{phone:true,caller:r,originalHint:hint,urgent,calm:color==="blue",label:"Διαχείριση κλήσεων",times:group.map(x=>stamp(x.logged_at)).join("  /  ")});
       else job(r.name,lead(r),kind,open,retryAt?"Επανάκληση · "+stamp(retryAt):stamp(r.logged_at),r.handled?"done":callStatus,
         {call:r,confirmedAt:confirmation(false,r),types:r.types.map(t=>title[t]),priority:r.handled?4:0});
     }
@@ -819,7 +831,7 @@
     dock.replaceChildren();
     if(flags.length||failed.length){
       dock.append(el("summary","",flags.length+(flags.length===1?" επισήμανση":" επισημάνσεις")+" · "+flags.filter(x=>x.urgent).length+" κόκκινες",failed.length?" · Ελλιπής ενημέρωση":""));
-      for(const x of flags)dock.append(button(x.text+" · "+(x.times||x.label),x.action,"cd-link"));
+      for(const x of flags)dock.append(button(x.text+(x.caller?.urgent&&cardColor(x.caller)?" · Προτεραιότητα γραμματείας":"")+" · "+(x.times||x.label),x.action,"cd-link"));
     }
     for(const [key,name] of [["surgeries","Χειρουργεία"],["tasks","Υποχρεώσεις"],["rf","RF"],["reports","Εκθέσεις"]]){
       if(clinical[key]==null)failedKeys.push(name);
@@ -842,6 +854,8 @@
     for(const x of flags.slice(0,limit)){
       const tools=el("div","cd-actions",button(x.label,x.action));
       if(x.caller){
+        const tool=requestTool(x.caller);
+        if(tool)tools.prepend(tool);
         const phone=dial(x.caller);
         if(phone){
           phone.className="cd-btn";
@@ -860,9 +874,11 @@
           body.append(countdown);
         }
       }
-      const hint=el("p","",el("strong","",x.name||"Άγνωστος καλών")," · "+x.hint);
-      if(x.phone&&x.hint.length>100){
-        const detail=el("details","cd-call",el("summary","",el("strong","",x.name||"Άγνωστος καλών")," · ",x.hint.slice(0,95)+"…"),hint);
+      const summary=x.originalHint??x.hint;
+      if(x.caller?.urgent&&cardColor(x.caller))body.append(el("small","","Ένδειξη γραμματείας · προτεραιότητα"));
+      const hint=el("p","",el("strong","",x.name||"Άγνωστος καλών")," · "+summary);
+      if(x.phone&&summary.length>100){
+        const detail=el("details","cd-call",el("summary","",el("strong","",x.name||"Άγνωστος καλών")," · ",summary.slice(0,95)+"…"),hint);
         body.append(detail);
       }else body.append(hint);
       if(x.slots){body.append(slots(x.slots));tools.append(button("Επανέλεγχος",refresh,"cd-link"));}
@@ -913,19 +929,8 @@
         action.querySelector(".cd-tag").append(countdown);
       }
       row.append(action);
-      if(j.call&&!j.call.handled){
-        const request=norm(j.call.summary||"");
-        const shortcut=request.includes("αδεια ασθενειας")||request.includes("αναρρωτικη αδεια")?["Άδεια","sick-leave"]:
-          request.includes("παραπεμπτικ")&&request.includes("φυσιοθεραπ")?["Φυσιοθεραπεία","physio-referral"]:
-          /συνταξη ιατρικης εκθεσης/.test(request)&&!request.includes("αντιγραφ")?["Έκθεση","medical-report"]:null;
-        if(shortcut){
-          const tool=link(shortcut[0]+" ↗",base+"/clinic-utilities/"+shortcut[1],"cd-link");
-          tool.target="_blank";
-          tool.rel="noopener";
-
-          row.append(tool);
-        }
-      }
+      const tool=requestTool(j.call);
+      if(tool)row.append(tool);
       if(j.call){
         const phone=dial(j.call);
         if(phone){
