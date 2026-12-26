@@ -113,6 +113,7 @@ def test_visible_sort_rule_undo_and_revision_coherence(server, width, tmp_path):
                 "kind": "category", "operation_id": str(uuid.uuid4()), "expected_revision": pref["triage"]["revision"],
                 "item_id": "765-" + uid, "category": "administrative"})
         page.locator("#doctorIcloudInboxBack").click()
+        page.locator(".day-more > summary").click()
         page.locator("#doctorInboxButton").click()
         expect(page.locator("#doctorPopoverContent")).to_contain_text("Δεν υπάρχουν")
         page.evaluate("window.__holdPeek=true")

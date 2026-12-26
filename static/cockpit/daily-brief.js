@@ -15,9 +15,14 @@
     const changes={booking:"Ραντεβού",tasks:"Εκκρεμότητες",visit:"Υπογεγραμμένη καταγραφή",coverage:"Κάλυψη πηγών"};
     const steps={history:"Ιστορικό και πλάνο",pending:"Εκκρεμότητες",questions:"Ερωτήσεις και υλικό"};
     const ribbon=btn("",()=>open(0),"db-ribbon");
-    ribbon.append(el("strong","","✧  Daily Briefing"),el("span","","Προετοιμασία επισκέψεων και νεότερα"),el("span","","Πλήρης ενημέρωση →"));
+    ribbon.setAttribute("aria-label","Άνοιγμα Daily Briefing");
+    const dayLine=el("strong"),prepLine=el("small");
+    ribbon.append(dayLine,prepLine);
     sheet.hidden=true;
-    hero.after(ribbon,sheet);
+    hero.after(sheet);
+    const next=btn("",()=>window.CockpitDay.openNext(),"day-next");
+    next.hidden=true;
+    hero.firstElementChild.after(el("div","day-summary",ribbon,next));
     let closing=false;
     let session,day,target,rows=[],offset,filter,selected,dirty=false,busy=false,updated,extra,linking=false;
     const canLeave=()=>!busy&&(!dirty||confirm("Να φύγεις χωρίς να αποθηκεύσεις τις αλλαγές της προετοιμασίας;"));
@@ -31,13 +36,13 @@
     const absenceText=(data,date)=>!away(data)?"":holidays(date)?
       "Το ιατρείο είναι κλειστό για τις γιορτές.":"Το ιατρείο είναι κλειστό λόγω απουσίας.";
     const noVisits="Χωρίς προγραμματισμένες επισκέψεις σήμερα.";
-    let agendaDate,summary,dayHours,checkedAt=0;
+    let dayCount,agendaDate,summary,dayHours,checkedAt=0;
     const validDay=()=>agendaDate===today()&&authorized()&&!home.hidden&&!main.hidden&&!document.hidden&&!session;
     function updateRibbon(){
       const message=validDay()?absenceText(dayHours,agendaDate):"";
-      const label=ribbon.querySelector("span");
-      const content=[message,summary||"Προετοιμασία επισκέψεων και νεότερα"].filter(Boolean).join("\n");
-      if(label.textContent!==content)label.textContent=content;
+      dayLine.textContent=message||dayCount||summary||"Έλεγχος προγράμματος…";
+      prepLine.textContent=[message&&dayCount,(message||dayCount)&&summary].filter(Boolean).join(" · ");
+      prepLine.hidden=!prepLine.textContent;
     }
     const preview=window.CockpitClinicHours?.create({
       valid:validDay,
@@ -46,7 +51,7 @@
     });
     if(preview){
       preview.node.hidden=true;
-      ribbon.after(preview.node);
+      sheet.after(preview.node);
     }
     function refreshPreview(){
       if(!validDay()&&checkedAt){
@@ -249,7 +254,7 @@
       };
       const heading=(name,items)=>el("h3","",name,el("span","db-count"," "+items.length));
       const fullList=(label,fn)=>btn(label+" →",()=>leave(fn),"db-more");
-      const decisions=el("section","db-panel db-peach",line(heading("Χρειάζεται την απόφασή σου",flags),
+      const decisions=el("section","db-panel db-peach",line(heading("Χρειάζονται προσοχή",flags),
         fullList("Όλες",showFlags)));
       // Day puts urgent and non-quiet flags first. Only quiet overflow may fold.
       const limit=Math.max(3,flags.filter(x=>x.urgent||!x.calm).length);
@@ -264,7 +269,7 @@
       const later=section("rest","Υπόλοιπος προγραμματισμός · "+rest.length,[]);
       if(rest.length&&rest.length===active.length)tasks.append(hint("Δεν εμφανίζονται σημερινές ή εκπρόθεσμες εργασίες."));
 
-      for(const [id,title] of [["late","Εκπρόθεσμες προς έλεγχο"],["today","Σήμερα"],["tomorrow","Αύριο"],
+      for(const [id,title] of [["late","Εκπρόθεσμες προς έλεγχο"],["today","Σήμερα"],["previous","Παλαιότερες κλήσεις"],["tomorrow","Αύριο"],
           ["later","Μετά το αύριο"],["wait","Σε αναμονή"],["visit","Στην επίσκεψη"],["none","Χωρίς προθεσμία"]]){
         const rows=active.filter(r=>r.status===id);
         if(!rows.length)continue;
@@ -273,15 +278,15 @@
         const sample=rows[0];
         group.firstChild.append(hint([sample.date,sample.name,sample.text].filter(Boolean).join(" · ")));
         if(id==="late")group.className="db-late";
-        if(id==="today"||id==="tomorrow"||id==="late"){
+        if(id==="today"||id==="tomorrow"||id==="late"||id==="previous"){
           const jump=fullList("Λίστα ημέρας",()=>showJobs(id));
           jump.setAttribute("aria-label","Εμφάνιση εργασιών · "+label);
-          (id==="tomorrow"?later:tasks).append(el("div","db-bucket",group,jump));
+          (["tomorrow","previous"].includes(id)?later:tasks).append(el("div","db-bucket",group,jump));
         }else later.append(group);
       }
       if(rest.length)tasks.append(later);
       if(!active.length)tasks.append(hint("Δεν εμφανίζονται ανοιχτές δεσμεύσεις στις διαθέσιμες πηγές."));
-      const note=hint("Μετράμε θέματα, όχι ασθενείς. Οι εκκρεμείς κλήσεις εμφανίζονται σήμερα με την ώρα λήψης ή επανάκλησης. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή.");
+      const note=hint("Μετράμε θέματα, όχι ασθενείς. Το «Σήμερα» περιλαμβάνει τις σημερινές κλήσεις και τις επανακλήσεις που έχουν οριστεί για σήμερα. Οι παλιότερες ανοιχτές κλήσεις εμφανίζονται χωριστά. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή.");
       if(undated)tasks.append(fullList("Χειρουργεία προς προγραμματισμό · "+undated,unscheduled));
       const pieces=[];
       if(!ready())pieces.push(warning("Μερική ενημέρωση. Οι αριθμοί αφορούν μόνο τα διαθέσιμα στοιχεία. Έλεγξε τις πηγές."));
@@ -448,7 +453,8 @@
     Object.assign(window.CockpitDailyBrief,{open,reset,sync,active:()=>!!session,depart:()=>{if(!canLeave())return false;reset();return true;},
       agenda:(date,count)=>{
         agendaDate=date;
-        summary=count===0?noVisits:count?"Ραντεβού · "+count:"";
+        dayCount=date===today()&&count?count+(count===1?" επίσκεψη σήμερα":" επισκέψεις σήμερα"):"";
+        summary=date!==today()?"":count===0?noVisits:"";
         refreshPreview();
       },
       status:text=>{if(text){summary=text;updateRibbon();}},closeDay:()=>open(1,true)});

@@ -117,6 +117,7 @@
   }
   function markLoading(loading){if(pendingFocus){pendingFocus.loading=loading;loading.focus({preventScroll:true});}}
   function failure(message){
+    window.CockpitDay?.agendaFailed?.();
     const restore=!!(pendingFocus && document.activeElement===pendingFocus.loading), element=el("p","doctor-help",message);
     element.tabIndex=-1;root.replaceChildren(element);pendingFocus=null;if(restore)element.focus({preventScroll:true});
   }
@@ -182,7 +183,7 @@
       !state.surgery.attention.some(x=>x.date===tomorrow.key);
     const summary=view.unknown.length?"":view.current.length?"Τώρα · "+view.current.length:
       next?"Επόμενο · "+clock(next.start):empty?"Χωρίς ραντεβού σήμερα ή αύριο":"";
-    window.CockpitDay?.agenda(state.rows.length,summary,!!empty,state.rows,state.day);
+    window.CockpitDay?.agenda(state.rows.length,summary,!!empty,state.rows,state.day,state.checked);
     root.replaceChildren(wrap);const list=root.querySelector(".hg-list");if(list)list.scrollTop=priorScroll;
     const target=(previous&&targets.get(previous))||(inside&&targets.get("heading"));target?.focus?.({preventScroll:true});
   }

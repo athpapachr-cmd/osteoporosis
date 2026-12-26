@@ -61,9 +61,13 @@ def test_calendar_home_all_filter_and_unavailable(tmp_path):
             expect(page.get_by_text("Synthetic Other", exact=True)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=tmp_path/f"calendar-{width}.png")
+            if width <= 570:
+                page.locator("#ceGlobalShortcuts").click()
             page.locator("#cxTools").click()
             expect(page.locator(".cx-picker a")).to_have_count(6)
             page.keyboard.press("Escape")
+            if page.locator("#ceGlobalShortcutsPanel").is_visible():
+                page.keyboard.press("Escape")
             page.get_by_role("button", name="Επιλογές ραντεβού · Synthetic Osteo").click()
             expect(page.locator("#appointmentDialog")).to_be_visible()
             expect(page.locator(".classification-select")).to_have_value("osteoporosis_review")

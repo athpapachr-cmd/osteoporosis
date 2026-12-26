@@ -1,3 +1,31 @@
+## Day v4.1 · 37ce02e home and visit entry passed. Inbox test now opens grouped actions too, SQLite desktop/mobile passed, PostgreSQL on CI.
+
+## Day v4.1 · R1 af096e3 PASS. Visit capture tests updated to open grouped controls and exercise expanded calendar before collapse. Five previously failing workflows passed locally. No runtime delta.
+
+## Day v4.1 · 7338bba three-width doctor PASS. Requests and calendar mobile tools exercised via menu. Calendar status strip padding tightened to retain 15 rows at 1440 × 900. Calendar and requests 7/7 PASS.
+
+## Day v4.1 · 48cfa44 R1 navigation PASS · 390px sticky bar measured 0–390 and bottom 46 before main 96. Mobile assertion corrected and mobile rerun passed.
+
+## Day v4.1 · CI correction · restore cases and capture in navigation menu, align shared style version and mobile checks. No clinical logic changed.
+
+## Day v4.1 · PR #375 cfc304d · CI in progress · production unchanged.
+
+## Day v4.1 · Release writer active · owner approved corrected 91f157a and production verification. Base 44fd8db. Scope My Day only. R1 PASS. Next publish and check PR. Earlier holds superseded.
+
+## Cockpit · Day v4.1 revised comparison · LOCAL HOLD for owner evaluation
+
+Branch cockpit-call-day-filter. Runtime and test changes at 91f157a over 93d55ed. No remote changes, installation, clinical access or Reception changes. Local writer released. Next action is visual evaluation by the owner. Prior candidate notes below are historical.
+
+R1 independent review closed the appointment rollover and freshness findings. Header actions bind to the displayed booking and revalidate before opening. Agenda failure shows last successful time and count only, with no stale patient link. Six targeted tests passed including Day, Desk, Briefing, agenda and binding protections. Local synthetic comparison at ../Day-Review/v41-revision/index.html, verification.txt and verify.py. Four widths 1440/1268/634/390. Checked 0/1/4/5/8/10 cards, menu, sticky navigation, draft and dock refresh, all four worklist filters, three utility pages, receipt/undo/failure and schedule loss. No inferred deadlines or inferred urgency. Retain the source flag alongside any page-local colour choice. Visual evaluation remains separate from technical checks. To withdraw this local correction, use the prior candidate 93d55ed on a separate branch or revert 91f157a. Production is unchanged.
+
+## Cockpit · Day v4.1 · local candidate / HOLD for visual evaluation
+
+Branch cockpit-call-day-filter, runtime 9e04b7f over 44fd8db. Includes 8ec2aaf call-date correction and clinician-selected request colours in page memory. R1 findings at 519f582 closed independently at 462f6f5. Final presentation-only spacing at 9e04b7f. Three synthetic browser tests passed, local screenshots at 1268, 634 and 390 px. No clinical or source writes, no production changes. Previous call-date writer entry historical. Local writer paused for owner evaluation. Next verify remaining release evidence and authorization before merge and installation.
+
+## Cockpit · call dates · local writer active
+
+Owner approved the Today filter correction. Branch cockpit-call-day-filter from 44fd8db6065da52a9e47ce3770fa8c9a3ffc861b. R1 presentation only. Separate past open calls from today's entries using Cyprus dates and existing callback reminders, keep visible in Day and Briefing. Preserve explicit flags, decisions, identity, completion and source data. Two-call investigation limited to the two requested records. Synthetic Day, Briefing and Desk checks passed. Next independent R1 review, then hold for owner release decision. No installation requested for this step.
+
 ## 26 December 2026 · Cockpit browser preferences installed · writer closed
 
 PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93db91dbeaa761fca1f2eccf3cfa. GitHub 24/24. Synthetic Chromium profile restart restored all five layout values. Staff-specific choices remain separate. Render dep-dcnpo3tckfvc7396bkl0 live at 10:52:25 UTC. Nine production assets matched, health 200, staff-session 503 Staff access is not enabled. Shared key uses local browser profile layout bits only. Prior runtime 33a24ba55fd9b6db9ef29b661516d7e59aa69c79. Earlier entries historical.

@@ -88,9 +88,13 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".section-head h2").first).to_contain_text("Χρειάζεται προσοχή")
     expect(page.locator("dialog:not(.cx-picker)")).to_have_count(0)
     expect(page.locator("dialog[open]")).to_have_count(0)
+    if width <= 570:
+        page.locator("#ceGlobalShortcuts").click()
     page.locator("#cxTools").click()
     expect(page.locator("dialog.cx-picker a")).to_have_count(6)
     page.keyboard.press("Escape")
+    if page.locator("#ceGlobalShortcutsPanel").is_visible():
+        page.keyboard.press("Escape")
     if width >= 1000:
         expect(page.locator(".cx-rail a[href='/static/cockpit/?view=day']").first).to_be_visible()
         expect(page.locator(".cx-rail [aria-current=page]")).to_contain_text("Αιτήματα")

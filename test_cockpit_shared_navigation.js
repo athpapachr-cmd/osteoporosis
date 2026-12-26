@@ -20,7 +20,7 @@ const entrypoints = [
 for (const path of entrypoints) {
   const content = fs.readFileSync(path, 'utf8');
   assert(/src="\/static\/cockpit\/shared-nav\.js(?:\?[^"]+)?"/.test(content), path + ': missing shared navigation');
-  assert(content.includes('href="/static/cockpit/shared-nav.css"'), path + ': missing shared style');
+  assert(/href="\/static\/cockpit\/shared-nav\.css(?:\?[^"]+)?"/.test(content), path + ': missing shared style');
   const eligible = path === 'static/cockpit/index.html' || path === 'static/clinical-calendar/index.html' ||
     path === 'static/cockpit/patient-requests/index.html';
   assert.strictEqual(content.includes('src="/static/cockpit/start-page.js?v=profile1"'), eligible,
@@ -60,7 +60,7 @@ const document = {
   readyState: 'complete', body,
   createElement: node,
   createTextNode: text => ({textContent:text}),
-  getElementById: id => elements.find(el=>el.id===id)||null,
+  getElementById: id => id==="doctorMainView" ? {} : elements.find(el=>el.id===id)||null,
   addEventListener(name,cb) {events.push({name,cb});},
 };
 let mode = 'unauthenticated';
