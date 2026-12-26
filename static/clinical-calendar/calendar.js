@@ -85,16 +85,23 @@
   }
 
   let away = [];
+  let hoursData;
+  const returnNote = document.createElement("div");
+  returnNote.className = "return-note";
   const hours = window.CockpitClinicHours?.create({
+    summary: true,
     valid: () => !$("#calendarApp").hidden && !!displayedMonday,
     getAnchor: () => dateKey(displayedMonday),
-    onChange: ranges => {
+    onChange: (ranges, data) => {
+      if (!data && !hoursData) return;
+      hoursData = data;
       away = ranges || [];
       if (weekRows && weekState === "ready") renderWeek(weekRows, displayedMonday, calendarMode);
     },
     denied: clearProtectedCalendar
   });
   if (hours) {
+    hours.node.prepend(returnNote);
     $(".calendar-toolbar").after(hours.node);
     const requested = new URLSearchParams(location.search).get("hours");
     if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)) {
@@ -108,6 +115,7 @@
 
   function clearProtectedCalendar() {
     hours?.reset();
+    returnNote.textContent = "";
     ++authGeneration;
     ++weekRequest;
     $("#calendarApp").hidden = true;
@@ -441,7 +449,49 @@
     setDensity(denseChoice);
   });
 
+  function weekHours(monday) {
+    const start = cyprusMidnight(monday);
+    const end = cyprusMidnight(addDays(monday, 7));
+    const periods = [];
+    const returns = [];
+    for (const [index, [from, to]] of away.entries()) {
+      const lo = new Date(from), hi = new Date(to);
+      if (lo >= end || hi <= start) continue;
+      periods.push({lo, hi});
+      for (const [key, name] of [["evrychou", "Ευρύχου"], ["limassol", "Λεμεσός"]]) {
+        const value = hoursData?.clinics[key].returns?.[index];
+        if (value) returns.push({name, date: new Date(value)});
+      }
+    }
+    const short = new Intl.DateTimeFormat("el-CY", {timeZone:"Asia/Nicosia",day:"numeric",month:"short"});
+    returnNote.textContent = returns.length ? "Τακτική επιστροφή · " +
+      returns.map(r => r.name + " " + short.format(r.date)).join(" · ") : "";
+    return {periods, returns};
+  }
+
+  function markDay(col, day, info) {
+    const start = cyprusMidnight(day), end = cyprusMidnight(addDays(day, 1));
+    const periods = info.periods.filter(p => p.lo < end && p.hi > start);
+    const returns = info.returns.filter(r => r.date >= start && r.date < end);
+    const allDay = periods.some(p => p.lo <= start && p.hi >= end);
+    const labels = periods.map(p => {
+      if (allDay) return hoursData?.holidays?.[col.dataset.date] || "Απουσία";
+      const from = p.lo <= start ? "00:00" : fmtTime.format(p.lo);
+      const to = p.hi >= end ? "24:00" : fmtTime.format(p.hi);
+      return "Απουσία " + from + "–" + to;
+    });
+    if (returns.length) labels.push("Επιστροφή · " + returns.map(r => r.name).join(", "));
+    if (!labels.length) return;
+    col.classList.toggle("leave", allDay);
+    col.classList.toggle("back", !periods.length);
+    const tag = document.createElement("span");
+    tag.className = "day-note";
+    tag.textContent = labels.join(" · ");
+    col.querySelector(".day-head").append(tag);
+  }
+
   function renderWeek(rows, monday, mode) {
+    const info = weekHours(monday);
     const counts = new Map();
     (rows || []).forEach(row => counts.set(String(row.appointment_id), (counts.get(String(row.appointment_id)) || 0) + 1));
     appointmentRows = new Map((rows || []).map((row, index) =>
@@ -487,6 +537,7 @@
       col.className = "day-column";
       col.dataset.date = key;
       col.innerHTML = `<div class="day-head"><strong>${esc(fmtDay.format(day))} <span class="today-label" hidden>· Σήμερα</span></strong><span>${esc(fmtDate.format(day))}</span><b>${items.length}</b></div><div class="day-body">${items.length ? items.map(item => appointmentHtml(item.row, item.key, appointmentRows.get(item.key).ambiguous)).join("") : '<div class="empty-day">Χωρίς ραντεβού στην προβολή</div>'}</div>`;
+      markDay(col, day, info);
       grid.appendChild(col);
     }
     const notice = $("#weekendNotice");
@@ -534,6 +585,7 @@
   async function loadWeek() {
     closeAppointment();
     hours?.reset();
+    returnNote.textContent = "";
     const ticket = ++weekRequest;
     const monday = mondayForOffset(weekOffset);
     displayedMonday = monday;
@@ -553,6 +605,7 @@
       weekState = "ready";
       renderWeek(rows, monday, calendarMode);
       classificationNeedsRefresh = false;
+      if (!document.hidden) hours?.open(false);
     } catch (err) {
       if (ticket !== weekRequest) return;
       if (err.status === 401 || err.status === 403) { clearProtectedCalendar(); return; }
@@ -594,7 +647,11 @@
   $("#showFiveDays").setAttribute("aria-pressed", String(dayCount === 5));
   $("#showSevenDays").setAttribute("aria-pressed", String(dayCount === 7));
   if (typeof window.setInterval === "function") window.setInterval(refreshTimeIndicators, 30000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTimeIndicators(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    refreshTimeIndicators();
+    if (weekState === "ready" && !$("#calendarApp").hidden) hours?.open(false);
+  });
 
   $("#weekGrid").addEventListener("click", event => {
     const control = event.target.closest(".appt-options, button.appt-row");

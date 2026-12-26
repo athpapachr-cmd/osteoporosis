@@ -24,6 +24,8 @@ def test_calendar_home_all_filter_and_unavailable(tmp_path):
                 path = parts.path
                 if path == "/clinical/status":
                     return route.fulfill(json={"database_dialect": "synthetic"})
+                if path.endswith("/clinic-hours"):
+                    return route.fulfill(status=503, json={})
                 if path.startswith("/clinical/calendar/"):
                     if route.request.method == "PUT":
                         if state["lose_session"]:
@@ -126,6 +128,8 @@ def test_busy_week_compact_rows_details_and_keyboard():
                     return route.fulfill(json={"database_dialect": "synthetic"})
                 if parts.path.endswith("/visit-brief/chart-read"):
                     return route.fulfill(status=503, json={"detail":"synthetic unavailable"})
+                if parts.path.endswith("/clinic-hours"):
+                    return route.fulfill(status=503, json={})
                 if parts.path.startswith("/clinical/calendar/"):
                     start = datetime.fromisoformat(parse_qs(parts.query)["start"][0].replace("Z", "+00:00"))
                     rows = []

@@ -73,7 +73,7 @@
     box.append(details);
   }
 
-  function create({getAnchor=today,onChange=()=>{},denied,valid}){
+  function create({getAnchor=today,onChange=()=>{},denied,valid,summary=false}){
     const node=text("div","","ch-panel");
     const toggle=text("button","Ωράριο και απουσίες ▾","ch-toggle");
     const body=text("div","","ch-content");
@@ -85,12 +85,16 @@
       opened=false;body.hidden=true;body.replaceChildren();
       toggle.setAttribute("aria-expanded","false");toggle.textContent="Ωράριο και απουσίες ▾";
     }
-    async function open(){
+    function expand(value){
+      body.hidden=!value;
+      toggle.setAttribute("aria-expanded",String(value));
+      toggle.textContent="Ωράριο και απουσίες "+(value?"▴":"▾");
+    }
+    async function open(expanded=true){
       if(!valid())return;
       reset();
       const session=request=new AbortController(),anchor=getAnchor(),initialDay=today();
-      opened=true;body.hidden=false;toggle.setAttribute("aria-expanded","true");
-      toggle.textContent="Ωράριο και απουσίες ▴";body.textContent="Έλεγχος Cal.com…";
+      opened=true;expand(expanded);body.textContent="Έλεγχος Cal.com…";
       const active=()=>session===request&&valid()&&node.isConnected&&initialDay===today()&&anchor===getAnchor();
       try{
         const res=await fetch("/clinical/calendar/clinic-hours?anchor="+encodeURIComponent(anchor),{
@@ -108,10 +112,17 @@
         const [h,m,s]=localClock.split(":").map(Number);
         expiry=setTimeout(reset,Math.min(300000,(86400-h*3600-m*60-s)*1000-now.getMilliseconds()));
       }catch{
-        if(active())body.textContent="Το ωράριο δεν είναι διαθέσιμο. Η επιστροφή παραμένει ανεπιβεβαίωτη.";
+        if(active()){
+          body.textContent="Το ωράριο δεν είναι διαθέσιμο. Η επιστροφή παραμένει ανεπιβεβαίωτη.";
+          if(summary)opened=false;
+        }
       }finally{if(session===request&&!active())reset();}
     }
-    toggle.onclick=()=>opened?reset():open();
+    toggle.onclick=()=>{
+      if(summary&&opened)expand(body.hidden);
+      else if(opened)reset();
+      else open();
+    };
     window.addEventListener("pagehide",reset);
     window.addEventListener("clinical:unauthenticated",reset);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();});

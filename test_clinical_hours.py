@@ -115,6 +115,10 @@ def test_browser(daily,monkeypatch,tmp_path):
                         page.locator(".db-ribbon").click()
                     if name=="calendar":
                         page.goto(origin+"/static/clinical-calendar/")
+                        expect(page.locator(".return-note")).to_contain_text("Ευρύχου")
+                        expect(page.locator(".day-note").first).to_have_text("Απουσία")
+                        expect(page.locator(".ch-content")).to_be_hidden()
+                        page.screenshot(path=tmp_path/f"week-{width}.png")
                     if name=="brief":
                         expect(page.locator(".db-return a")).to_have_count(2)
                         expect(page.locator(".db-hello")).to_contain_text("Καλές γιορτές")
