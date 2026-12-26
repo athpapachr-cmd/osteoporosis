@@ -1,6 +1,10 @@
-**B2 · Daily Briefing revision · 44 focused tests passed. 1268 and 634 px synthetic holiday review. Existing read opened automatically on Today. Provider, data contracts, staff, bookings and clinical actions unchanged. Await R1 fidelity and CI before merge.**
+## 26 December 2026 · Daily Briefing installed · writer closed
 
-**B2 · Daily Briefing revision · R1 bounded presentation on 21a5967. PO approved Briefing-Review with existing Cal read, priority cards, optional details. Single writer, tests then independent fidelity and installation. No provider or write changes.**
+PR #365 e76cae7e017d4c5eb2f3e695d653d03a5c9bd36f live on Render dep-dcnn3cu1egvs73alao9g at 07:51:50 UTC. Independent R1 PASS db79111952767829fbc1d119cf81d6ff44111b69 against 21a5967b39aa1842983937cdb2a0c2f3379b5617, matching merged tree. 44 focused checks passed, synthetic patient flow passed, GitHub 22/22 after patient flow rerun. Synthetic visual review at 1268×745 and 634×745 (split width only, no GeSY access). Health 200, anonymous hours 401, four served assets matched. Signed-in production confirmed holiday greeting, distinct clinic returns, decision and review sections and collapsed preparation and hours.
+
+Today in Briefing now reads existing protected hours on entry and visibility return, superseding B2 manual-only display there. Cal.com alone governs absence, Google remains informational. Regular hours do not guarantee a free booking. Preparation links to calendar weeks. On schedule failure the absence summary follows clinical work. No provider, backend or booking changes. Previous runtime rollback 90a6555934d7144f850b39836ed9db7b30a3506b.
+
+Earlier checkpoints are historical.
 
 ## 26 December 2026 · B2 installed · writer closed
 
