@@ -611,6 +611,15 @@ def test_real_lifecycle_cancel_restore_no_plan_and_active_plan(setup):
         assert db.scalar(select(func.count()).select_from(PendingCheckpointEventORM))==8
 
 
+def open_chart_obligations(page):
+    """Expand the shared panel for multi-visit charts, preserving its current state."""
+    panel = page.locator(".patient-chart-obligations")
+    panel.wait_for(state="attached")
+    summary = page.locator(".cx-obligations:not([open]) > summary")
+    if summary.count():
+        summary.click()
+
+
 def test_browser_real_obligation_popup_complete_delete_restore(setup,tmp_path):
     import socket,threading,shutil
     import uvicorn
@@ -633,6 +642,7 @@ def test_browser_real_obligation_popup_complete_delete_restore(setup,tmp_path):
                 context=browser.new_context(viewport={'width':width,'height':950});page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(url.split('?')[0]);page.locator('#ceGlobalKey').click();page.locator('#ceGlobalKeyInput').fill(KEY)
                 page.locator('#ceGlobalLoginForm button[type=submit]').click();expect(page.locator('#ceGlobalAuthStatus')).to_contain_text('Συνδέθηκες');page.keyboard.press('Escape');page.goto(url)
+                open_chart_obligations(page)
                 link=page.locator('.patient-chart-grid .patient-obligation-link button');link.click()
                 popup=page.locator('.patient-pending-dialog');expect(popup).to_be_visible()
                 # Old universal clinical *plan template* chooser must remain absent.
@@ -647,7 +657,7 @@ def test_browser_real_obligation_popup_complete_delete_restore(setup,tmp_path):
                     link.click();expect(popup).to_contain_text('Όχι ακόμη')
                 popup.get_by_role('button',name='Ναι',exact=True).click()
                 expect(page.locator('.patient-chart-grid .patient-obligation-link')).to_contain_text('Ολοκληρώθηκε')
-                page.reload();page.locator('.completed-obligations summary').first.click();link.click();expect(popup).to_contain_text('✓ Ολοκληρώθηκε η ενέργεια')
+                page.reload();open_chart_obligations(page);page.locator('.completed-obligations summary').first.click();link.click();expect(popup).to_contain_text('✓ Ολοκληρώθηκε η ενέργεια')
                 expect(popup.get_by_role('button',name='Διαγραφή υποχρέωσης',exact=True)).to_be_visible()
                 popup.screenshot(path=str(tmp_path/f'obligation-popup-{width}.png'))
                 assert popup.bounding_box()['width']<=width
@@ -661,7 +671,7 @@ def test_browser_real_obligation_popup_complete_delete_restore(setup,tmp_path):
                 branch.get_by_role('button',name='Διαγραφή υποχρέωσης',exact=True).click()
                 branch.get_by_role('button',name='Διαγραφή',exact=True).click()
                 expect(branch).to_have_count(0)
-                page.reload();page.locator('.patient-deleted-obligations summary').click();link.click()
+                page.reload();open_chart_obligations(page);page.locator('.patient-deleted-obligations summary').click();link.click()
                 expect(popup.get_by_role('button',name='Ναι',exact=True)).to_have_count(0)
                 popup.get_by_role('button',name='Επαναφορά υποχρέωσης',exact=True).click()
                 expect(branch).to_have_count(1)
@@ -683,7 +693,7 @@ def test_browser_real_obligation_popup_complete_delete_restore(setup,tmp_path):
                 page.evaluate("""()=>{window._updates=document.createElement('section');document.body.append(window._updates);window._updates.id='proofUpdates';CockpitStoredChart.renderUpdates(window._updates,()=>true,()=>window._updates.remove(),'real')}""")
                 page.locator('#proofUpdates .doctor-action-row').click();expect(popup).to_be_visible()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-                page.reload();expect(popup).to_have_count(0);expect(page.locator('.patient-followthrough-branch')).to_be_visible()
+                page.reload();open_chart_obligations(page);expect(popup).to_have_count(0);expect(page.locator('.patient-followthrough-branch')).to_be_visible()
                 assert not errors;context.close()
             browser.close()
     finally:server.should_exit=True;thread.join(10);sock.close()
@@ -893,6 +903,7 @@ def test_compact_branch_and_permanent_removal_browser(setup,tmp_path):
                 page.locator('#ceGlobalKey').click();page.locator('#ceGlobalKeyInput').fill(KEY)
                 page.locator('#ceGlobalLoginForm button[type=submit]').click();expect(page.locator('#ceGlobalAuthStatus')).to_contain_text('Συνδέθηκες');page.keyboard.press('Escape')
                 page.goto(f'http://localhost:{port}/static/cockpit/index.html?chart=outside-synthetic-scope')
+                open_chart_obligations(page)
                 row=page.locator('.patient-followthrough-branch article[data-pending-id="'+p['pending_id']+'"]')
                 branch=page.locator('.patient-followthrough-branch').filter(has=page.locator('article[data-pending-id="'+p['pending_id']+'"]'))
                 expect(row).not_to_be_visible();branch.locator('summary').first.click()

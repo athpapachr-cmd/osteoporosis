@@ -910,6 +910,7 @@
   informed.onchange=()=>{if(!informed.checked&&(audioRecorder||audioBlob||audioTranscript)){discardAudio();candidate=null;audioDraft=false;audioStop.disabled=true;audioReview.hidden=true;review.replaceChildren();saveButton.hidden=true;input.disabled=false;extractButton.disabled=false;visitDate.disabled=false;audioStatus.textContent='Η επιβεβαίωση ενημέρωσης αποσύρθηκε. Ο ήχος και η μεταγραφή απορρίφθηκαν από αυτή τη σελίδα.';}audioStart.disabled=!audioReady||!informed.checked||Boolean(audioRecorder||audioBlob||audioTranscript)||busy;};
   async function open(id){
     const samePatient=patientId===id;
+    const obligationsOpen=samePatient && !!chart.querySelector('.cx-obligations[open]');
     const openedBranches=new Set(samePatient?[...chart.querySelectorAll('.patient-followthrough-branch[open]')].map(n=>n.id):[]);
     const openedTaskHistory=samePatient&&Boolean(chart.querySelector('.completed-obligations[open],.patient-deleted-obligations[open]'));
     window.dispatchEvent(new Event('cockpit:patient-opening'));
@@ -1055,7 +1056,7 @@
         if(historical.length){const history=el(body,'details','','completed-obligations');el(history,'summary','Ιστορικό υποχρεώσεων · '+historical.length);renderPending(el(history,'div'),id,historical);}
       }
       if(unified){
-        window.CockpitPatients.mount(data,{overview:chartOverview,planning,
+        window.CockpitPatients.mount(data,{overview:chartOverview,planning,obligationsOpen,
           showRemaining(shown){
             for(const [item,row] of activeLinks)row.hidden=shown.has(item);
           },

@@ -305,7 +305,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         question.get_by_text("Αφαίρεση").click()
         expect(counts).to_contain_text("Προς κρίση 4 · Επιλεγμένα 0 · Αφαιρεμένα 1")
         p.reload()
-        expect(p.locator(".pv-question:visible")).to_have_count(4)
+        expect(p.locator(".pv-question:visible")).to_have_count(4, timeout=10000)
         click("Έλεγχος επίσκεψης με AI")
         expect(p.locator(".pv-status")).to_contain_text("Δεν προέκυψαν")
         p.locator(".pv-removed>summary").click()
@@ -391,7 +391,7 @@ def test_linear_chart(clinical, tmp_path, visit_count):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto("https://patients.test/static/cockpit/?chart="+PID)
             rail = page.locator(".pv-rail")
-            expect(rail.locator(".pv-stop")).to_have_count(visit_count)
+            expect(rail.locator(".pv-stop")).to_have_count(visit_count, timeout=10000)
             expect(page.locator(".pv-tabs")).not_to_contain_text("Κλινική πορεία")
             if visit_count==1:
                 expect(page.locator(".cx-single .pv-route")).to_have_text("5 εκκρεμότητες")

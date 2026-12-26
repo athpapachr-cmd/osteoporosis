@@ -406,7 +406,7 @@
     const obligations=top.querySelector('.patient-chart-obligations');
     if(obligations && visits.length>1){
       const extra=el('details','cx-obligations',el('summary','pv-link','Υποχρεώσεις και ενέργειες ανά επίσκεψη'));
-      extra.open=!!obligations.querySelector('details[open]');
+      extra.open=ui.obligationsOpen||!!obligations.querySelector('details[open]');
       obligations.before(extra);
       extra.append(obligations);
     }
