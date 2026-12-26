@@ -1,4 +1,4 @@
-**B2 · Daily Briefing revision · R1 bounded presentation on 21a5967. PO approved Briefing-Review with existing Cal read, priority cards, optional details. Single writer, tests then independent fidelity and installation. No provider or write changes.**
+> **26 Dec 2026 · Daily Briefing closed** · #365 installed and verified. Today reads the existing hours automatically. [Evidence](cockpit/CURRENT.md)
 
 > **26 Dec 2026 · B2 closed** · #363 and Backend #283 installed and signed-in hours verified. [Evidence](cockpit/CURRENT.md).
 
