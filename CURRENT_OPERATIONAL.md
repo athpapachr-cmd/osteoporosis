@@ -1,3 +1,5 @@
+## Day v4.1 · 48cfa44 R1 navigation PASS · 390px sticky bar measured 0–390 and bottom 46 before main 96. Mobile assertion corrected and mobile rerun passed.
+
 ## Day v4.1 · CI correction · restore cases and capture in navigation menu, align shared style version and mobile checks. No clinical logic changed.
 
 ## Day v4.1 · PR #375 cfc304d · CI in progress · production unchanged.

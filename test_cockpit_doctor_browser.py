@@ -1205,7 +1205,7 @@ def browser_suite(width, screenshot_name):
         assert page.evaluate("""() => {
             const bar = document.getElementById('ceGlobalNav');
             const box = bar.getBoundingClientRect();
-            return getComputedStyle(bar).position === 'relative'
+            return getComputedStyle(bar).position === (innerWidth <= 570 ? 'sticky' : 'relative')
                 && box.bottom <= document.querySelector('main').getBoundingClientRect().top + 1
                 && box.left >= -1 && box.right <= innerWidth + 1
                 && bar.scrollWidth <= bar.clientWidth + 1;
