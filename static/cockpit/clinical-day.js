@@ -936,8 +936,8 @@
     dock.replaceChildren();
     if(!flags.length&&!partial)return;
     const urgent=flags.filter(x=>x.urgent).length;
-    dock.append(el("summary","",icon("flag"),flags.length+(flags.length===1?" επισήμανση":" επισημάνσεις"),
-      urgent?el("strong","",urgent+" με προτεραιότητα"):null,partial?"Ελλιπής ενημέρωση":null));
+    dock.append(el("summary","",icon("flag"),flags.length?el("span","",flags.length+(flags.length===1?" επισήμανση":" επισημάνσεις")):null,
+      urgent?el("strong","",urgent+" με προτεραιότητα"):null,partial?el("span","dock-coverage","Ελλιπής ενημέρωση"):null));
     const list=el("div","day-dock-list");
     for(const item of flags){
       const detail=el("span","",item.text,el("small","",item.name," · ",item.hint));

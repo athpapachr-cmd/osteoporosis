@@ -258,7 +258,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         p.fill('dialog.pv textarea','Έλεγχος σύγκρισης')
         p.locator("dialog.pv .pv-primary").click()
         expect(p.locator(".pv-pair").last).to_contain_text("Έλεγχος σύγκρισης")
-        click("Κλινική πορεία")
+        click("Επισκόπηση")
         expect(p.locator(".pv-stop")).to_have_count(1)
         click("Επόμενη επίσκεψη")
         p.locator(".pv-new").click()
@@ -305,7 +305,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         question.get_by_text("Αφαίρεση").click()
         expect(counts).to_contain_text("Προς κρίση 4 · Επιλεγμένα 0 · Αφαιρεμένα 1")
         p.reload()
-        expect(p.locator(".pv-question:visible")).to_have_count(4)
+        expect(p.locator(".pv-question:visible")).to_have_count(4, timeout=10000)
         click("Έλεγχος επίσκεψης με AI")
         expect(p.locator(".pv-status")).to_contain_text("Δεν προέκυψαν")
         p.locator(".pv-removed>summary").click()
@@ -334,19 +334,26 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         browser.close()
 
 
-def test_linear_chart(clinical, tmp_path):
-    """Use four saved visits through the ordinary non-demo chart and workspace."""
+@pytest.mark.parametrize("visit_count", [4, 1])
+def test_linear_chart(clinical, tmp_path, visit_count):
+    """Use saved visits through the ordinary non-demo chart and workspace."""
     from playwright.sync_api import sync_playwright, expect
     from test_cockpit_cp1 import draft
     c, _ = clinical
-    for i in range(1, 5):
+    for i in range(1, visit_count + 1):
         row = draft().model_dump(mode="json")
         row["encounter_date"] = f"2026-10-0{i}"
         row["reason_for_visit"]["text"] = f"Επανέλεγχος {i}" + (" · Δεξί γόνατο" if i%2==0 else " · Ώμος")
         row["findings"][0]["text"] = f"Εύρημα {i}" + (" Δοκιμή εκτενούς καταγραφής."*10 if i==4 else "")
         row["pending"] = row["pending"][:1]
+        if visit_count == 1:
+            row["reason_for_visit"]["text"] = "Επανέλεγχος μετά από θεραπεία · Δεξί γόνατο"
+            row["pending"] = [dict(row["pending"][0], description=task, source_excerpt=task)
+                              for task in ["Προσκόμιση απεικονιστικού ελέγχου", "Αποτελέσματα εξετάσεων",
+                                           "Επανεκτίμηση", "Ημερολόγιο ασκήσεων", "Ενημέρωση για την πορεία"]]
         item = row["pending"][0]
-        item["description"] = item["source_excerpt"] = f"Απεικόνιση {i}"
+        if visit_count > 1:
+            item["description"] = item["source_excerpt"] = f"Απεικόνιση {i}"
         c.post("/clinical/visit-capture/save", json={"context_id":ctx(c, PID), "candidate":row}).raise_for_status()
     before = c.get(ROOT+"/chart").json()
     errors = []
@@ -384,9 +391,23 @@ def test_linear_chart(clinical, tmp_path):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto("https://patients.test/static/cockpit/?chart="+PID)
             rail = page.locator(".pv-rail")
-            expect(rail.locator(".pv-stop")).to_have_count(4)
+            expect(rail.locator(".pv-stop")).to_have_count(visit_count, timeout=10000)
+            expect(page.locator(".pv-tabs")).not_to_contain_text("Κλινική πορεία")
+            if visit_count==1:
+                expect(page.locator(".cx-single .pv-route")).to_have_text("5 εκκρεμότητες")
+                expect(page.locator(".pv-step:visible")).to_have_count(2)
+                expect(page.locator(".cx-brief").first).to_contain_text("Βάδιση")
+                page.screenshot(path=tmp_path/f"single-{width}.png",full_page=True)
+                page.locator(".cx-more-steps summary").click()
+                expect(page.locator(".pv-step:visible")).to_have_count(5)
+                page.locator(".pv-step button").last.click()
+                expect(page.locator(".patient-pending-dialog")).to_contain_text("Ενημέρωση για την πορεία")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.close()
+                continue
             expect(page.locator(".patient-timeline")).to_have_count(0)
-            expect(rail.locator(".pv-route").first).to_have_text("1 εκκρεμότητα")
+            expect(rail.locator(".pv-route").first).to_have_text("Από ασθενή")
+            page.locator(".cx-obligations > summary").click()
             other = page.locator(".patient-chart-obligations > .patient-obligation-link:visible")
             expect(other).to_have_count(3)
             expect(other.filter(has_text="Απεικόνιση 4")).to_have_count(0)
@@ -398,6 +419,9 @@ def test_linear_chart(clinical, tmp_path):
             if width >= 634:
                 assert rail.evaluate("n=>n.scrollWidth<=n.clientWidth")
             expect(page.locator(".cx-brief").first).to_contain_text("Βάδιση")
+            page.locator(".cx-prep-shortcut").first.click()
+            expect(page.locator(".cx-brief .pv-link").first).to_be_focused()
+            page.locator(".pv-course").scroll_into_view_if_needed()
             page.locator(".cx-filters").get_by_text("Δεξί γόνατο 2").click()
             expect(rail.locator(".pv-stop")).to_have_count(2)
             page.get_by_role("button", name="Παλαιότερη επίσκεψη").click()
@@ -418,7 +442,7 @@ def test_linear_chart(clinical, tmp_path):
             expect(detail).to_contain_text("Απεικόνιση 1")
             expect(detail).not_to_contain_text("Απεικόνιση 4")
             expect(page.locator(".pv-note").first).to_contain_text("4 Οκτ")
-            detail.get_by_text("Πλήρης επίσκεψη →").click()
+            detail.get_by_text("Πλήρης καταγραφή →").click()
             expect(page.locator(".patient-visit:visible")).to_contain_text("Εύρημα 1")
             page.locator("#patientVisitBack").click()
             expect(rail.locator('[aria-pressed=true]')).to_contain_text("Επανέλεγχος 1")

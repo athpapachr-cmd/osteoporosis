@@ -1,3 +1,15 @@
+## Patient chart overview · PR #379 a5e724c. Two obligation flows exposed collapsed panel after same-patient refresh. Preserve open state across same-patient action; exercise disclosure in CP2. Two initial chart loads timed out in CI, allow 10 s for first render. Eight focused tests passed locally.
+
+## Patient chart overview · PR #379 one cockpit-home run saw 0 instead of 4 visible questions after reload. Independent duplicate and local passed. Retrying failed job unchanged.
+
+## Patient chart overview · PR #379 acd39c6 opened. CI running. Production unchanged.
+
+## Patient chart overview · Owner approved d676405 for installation and authenticated read-only verification. Active writer cockpit-chart-overview, base 43ad4c7, R1 PASS, scope overview and alert spacing. Next PR and CI. Prior hold superseded.
+
+## Patient chart overview · local review · 26 Dec 2026
+
+Local cockpit-chart-overview d676405bc067c9b730430d4d4aa6cceb810d5624 over 43ad4c7. R1 PASS. Unified overview, compact actions, verified booking preparation shortcuts and dock spacing. Six patient tests passed on final revision. Day suite passed before final patient-only scroll and ordering adjustments. Synthetic visual proof at 1586, 1268, 634 and 390 px in ../Chart-Review. No production installation or patient access. Local writer released for owner review before installation.
+
 ## 26 Dec 2026 · Call colour persistence LIVE · PR #377 runtime 4b75fa2e56cda2d576091790f9e8798f9944f303, Render dep-dcnvdcm1egvs73avdc30. R1 PASS, CI green, synthetic browser tests 3/3 including reload, both views, completion and undo, storage failure test PASS. Six production assets match. Browser-local identifier hash and colour only, until handled. Original secretary indicator remains. Writer closed.
 
 ## Call colour persistence · 26 Dec 2026 · Active writer cockpit-call-colour-persist, base 61cab0e. User authorized implementation, shared browser storage across Day and Patient Requests, tests and production installation. Synthetic browser checks 3/3 including reload, both pages, completion/undo; storage failure test PASS. Independent delta review closing. Next publish PR and verify release.
