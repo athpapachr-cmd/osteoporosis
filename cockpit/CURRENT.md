@@ -1,3 +1,5 @@
+## Patient chart overview · Owner approved d676405 for installation and authenticated read-only verification. Active writer cockpit-chart-overview, base 43ad4c7, R1 PASS, scope overview and alert spacing. Next PR and CI. Prior hold superseded.
+
 ## Patient chart overview · local review · 26 Dec 2026
 
 Local cockpit-chart-overview d676405bc067c9b730430d4d4aa6cceb810d5624 over 43ad4c7. R1 PASS. Unified overview, compact actions, verified booking preparation shortcuts and dock spacing. Six patient tests passed on final revision. Day suite passed before final patient-only scroll and ordering adjustments. Synthetic visual proof at 1586, 1268, 634 and 390 px in ../Chart-Review. No production installation or patient access. Local writer released for owner review before installation.
