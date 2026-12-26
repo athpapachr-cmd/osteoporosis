@@ -1,3 +1,7 @@
+## Cockpit B2 · Clinic hours and absence · local design for independent review
+
+Product Owner confirmed Cal.com alone for absence and first regular hours by clinic, with Google Calendar for information only. [B2 contract](cockpit/B2_CLINIC_HOURS.md). Cockpit writer for this bounded local design is the current Cockpit session on cockpit/b2-clinic-hours from 96733fa44bb4702a4779043f09c2aaef6c062106. B1 remains closed. R2 covers the new protected external read, scope and privacy. No runtime edits before independent design review. No Backend or Ops writer claimed, no release, no change to voice, OR-19A, bookings or clinical data. Next is cross-service scope and independent design review. Earlier entries are historical.
+
 ## 26 December 2026 · Cockpit B1 installed · writer closed
 
 [PR #361](https://github.com/athpapachr-cmd/osteoporosis/pull/361) installed at 4d62d8221bcd03ed7d769b7559c28cc70d8f9afd. Render dep-dcnkp095efls73drqfi0 live at 05:12:57 UTC. The merged tree matched independently reviewed R1 head c56f6782ec436e89725f68a8dfdc9f8cf2e74ced. CI 24/24 passed.
