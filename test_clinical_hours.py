@@ -86,6 +86,8 @@ def test_browser(daily,monkeypatch,tmp_path):
                 pending_id=f"test{i}",description="Έλεγχος εξέτασης",status="open",review_date=d,
                 item_type="test",source_date="2026-12-20") for i,d in enumerate(["2026-12-21"]*4+["2026-12-28"]*2)],next_after=None))
         if path=="/clinical/calendar/agenda":
+            if "end=2026-12-28" in url.query:
+                return route.fulfill(json=[])
             return route.fulfill(json=[dict(start_at="2026-12-29T08:00:00Z",end_at="2026-12-29T08:20:00Z",
                     patient_display_name="Δοκιμή",reason="Επανέλεγχος",clinic="limassol",category="other",id=3)])
         if path.endswith("/visit-brief/daily"):
@@ -105,6 +107,10 @@ def test_browser(daily,monkeypatch,tmp_path):
                 page.on("pageerror",lambda e: errors.append(str(e)))
                 page.goto(origin+"/static/cockpit/?view=day")
                 for name in ("day","brief","calendar"):
+                    if name=="day":
+                        label=page.locator(".db-ribbon span").first
+                        expect(label).to_be_visible()
+                        expect(label).to_have_text("Το ιατρείο είναι κλειστό για τις γιορτές.\nΧωρίς προγραμματισμένες επισκέψεις σήμερα.")
                     if name=="brief":
                         page.locator(".db-ribbon").click()
                     if name=="calendar":

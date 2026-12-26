@@ -1,3 +1,5 @@
+**26 Dec 2026 · Day Briefing summary · fix/day-brief-summary · R1 review pending.** PO authorized release. Six tests passed including 1268 and 634 px synthetic views. Earlier checkpoints historical.
+
 ## 26 December 2026 · Daily Briefing installed · writer closed
 
 PR #365 e76cae7e017d4c5eb2f3e695d653d03a5c9bd36f live on Render dep-dcnn3cu1egvs73alao9g at 07:51:50 UTC. Independent R1 PASS db79111952767829fbc1d119cf81d6ff44111b69 against 21a5967b39aa1842983937cdb2a0c2f3379b5617, matching merged tree. 44 focused checks passed, synthetic patient flow passed, GitHub 22/22 after patient flow rerun. Synthetic visual review at 1268×745 and 634×745 (split width only, no GeSY access). Health 200, anonymous hours 401, four served assets matched. Signed-in production confirmed holiday greeting, distinct clinic returns, decision and review sections and collapsed preparation and hours.
