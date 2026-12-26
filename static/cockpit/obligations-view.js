@@ -233,8 +233,13 @@
       const section=node("section","doctor-obligation-group wl-patient");
       const head=node("button","wl-head");head.type="button";
       const identity=node("span"),text=node("span","",item.description),when=node("span");
-      identity.append(node("strong","",heading),node("small","",subjects(item).join(" · ")+
-        (iso(item.source_date)?" · "+dateText(item.source_date):"")));
+      identity.className="cx-person";
+      const avatar=node("span","cx-initials",heading.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("el"));
+      avatar.setAttribute("aria-hidden","true");
+      identity.append(avatar,node("strong","",heading));
+      const subject=node("small","",subjects(item).join(" · ")+
+        (iso(item.source_date)?" · "+dateText(item.source_date):""));
+      text.append(subject);
       const extra=state.rows.filter(i=>i.patient_id===key).length-tasks.length;
       if(tasks.length>1)text.append(node("small","","+"+(tasks.length-1)+" ακόμη σε αυτή την προβολή"));
       if(extra)text.append(node("small","","Επιπλέον στον φάκελο · "+extra));
@@ -243,7 +248,7 @@
       const details=node("div","wl-detail"),arrow=node("span","wl-arrow");
       head.append(identity,text,when,arrow);
       function toggle(open){
-        head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"⌄":"›";
+        head.setAttribute("aria-expanded",String(open));arrow.textContent=open?"Σύμπτυξη ⌃":"Άνοιγμα ›";
         details.hidden=!open;details.replaceChildren();
         if(open){
           for(const task of tasks)details.append(rowFor(task));
@@ -303,9 +308,8 @@
       },"wl-link");
       rail.append(box);
     }
-    panel("Στις επόμενες επισκέψεις",state.agendaNote||(booked.size?
-      "Σήμερα και αύριο · επιβεβαιωμένες συνδέσεις με φάκελο.":
-      "Δεν βρέθηκε συνδεδεμένο ραντεβού με ανοικτά σημεία σήμερα ή αύριο."),booked,true);
+    if(booked.size||state.agendaNote)panel("Στις επόμενες επισκέψεις",
+      state.agendaNote||"Σήμερα και αύριο · επιβεβαιωμένες συνδέσεις με φάκελο.",booked,true);
     if(waiting.size)panel(state.agendaNote?"Υπενθυμίσεις επίσκεψης":"Χωρίς σύνδεση σήμερα ή αύριο",
       "Τα σημεία παραμένουν ανοικτά μέχρι τον έλεγχό σου.",waiting,false);
   }

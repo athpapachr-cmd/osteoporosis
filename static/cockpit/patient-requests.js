@@ -59,6 +59,7 @@ const notice = $("notice");
 const selected = {view: "open", category: "all"};
 const collapsed = new Set();
 const expanded = new WeakMap();
+const opened = new WeakSet();
 let rows = [];
 let calendar = null;
 let coverage = null;
@@ -415,6 +416,8 @@ function article(row) {
     decorated(checkContainer, "info", "");
   }
   const contact = el("div", "", "cell contact");
+  const avatar = el("span", (row.name || "").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("el"), "cx-initials");
+  avatar.setAttribute("aria-hidden", "true");
   contact.append(el("strong", row.name, "name"));
   const dial = dialFor(row);
   if (dial) contact.append(link(row.phone, dial, "phone", "phone"));
@@ -483,7 +486,26 @@ function article(row) {
     row.narrative ? "Σύνοψη κλήσης" : "Στοιχεία επικοινωνίας", "link summary-toggle", "down");
   if (buttons.childElementCount) next.append(buttons);
   grid.append(checkContainer, contact, topic, calendarCell(row), next);
-  entry.append(grid, pane);
+  const detail = el("div", "", "cx-request-detail");
+  detail.append(grid, pane);
+  const title = el("span", "", "cx-request-copy");
+  const stamp = dateFormat.format(new Date(row.logged_at));
+  title.append(el("strong", row.name), el("small", stamp + " · " +
+    (row.scheduleCheck ? "Έλεγχος ωρών" : lead || "Δεν καταγράφηκε αίτημα.")));
+  const arrow = el("span", "", "cx-request-arrow");
+  const summary = button("", () => {
+    if (opened.has(row)) opened.delete(row);
+    else opened.add(row);
+    sync();
+  }, "cx-request-head");
+  summary.append(avatar, title, el("span", issues.join(" · ") || row.types.map(t => categories.get(t)).filter(Boolean).join(" · "), "cx-tag"), arrow);
+  function sync() {
+    detail.hidden = !opened.has(row);
+    summary.setAttribute("aria-expanded", String(!detail.hidden));
+    arrow.textContent = detail.hidden ? "Άνοιγμα ›" : "Σύμπτυξη ⌃";
+  }
+  sync();
+  entry.append(summary, detail);
   return entry;
 }
 

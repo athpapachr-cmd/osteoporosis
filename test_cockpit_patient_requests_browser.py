@@ -17,17 +17,17 @@ def slot(key, time):
             "day": "2026-12-22", "clinic": "limassol", "reason": "Συνθετικό ραντεβού", "future": True}
 
 
-def test_standalone_patient_requests():
+def test_standalone_patient_requests(tmp_path):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         try:
-            for width in (1440, 390, 320):
-                exercise(browser, width)
+            for width in (1440, 634, 390, 320):
+                exercise(browser, width, tmp_path)
         finally:
             browser.close()
 
 
-def exercise(browser, width):
+def exercise(browser, width, tmp_path):
     page = browser.new_page(viewport={"width": width, "height": 900}, timezone_id="Asia/Nicosia")
     page.set_default_timeout(6000)
     errors, unexpected, mutations, chart_reads = [], [], [], []
@@ -86,18 +86,30 @@ def exercise(browser, width):
     page.goto(ORIGIN + PAGE)
     expect(page.locator("main h1")).to_have_text("Αιτήματα ασθενών")
     expect(page.locator(".section-head h2").first).to_contain_text("Χρειάζεται προσοχή")
-    expect(page.locator("dialog")).to_have_count(0)
-    expect(page.locator("a[href='/static/cockpit/?view=day']").first).to_be_visible()
+    expect(page.locator("dialog:not(.cx-picker)")).to_have_count(0)
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    page.locator("#cxTools").click()
+    expect(page.locator("dialog.cx-picker a")).to_have_count(6)
+    page.keyboard.press("Escape")
+    if width >= 1000:
+        expect(page.locator(".cx-rail a[href='/static/cockpit/?view=day']").first).to_be_visible()
+        expect(page.locator(".cx-rail [aria-current=page]")).to_contain_text("Αιτήματα")
+    else:
+        expect(page.locator("#ceGlobalShortcuts")).to_be_visible()
+    page.screenshot(path=tmp_path/f"requests-{width}.png")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator("#list img")).to_have_count(0)
     expect(page.locator("#list")).not_to_contain_text("request-a-test-id")
 
     schedule = page.locator("article").filter(has_text="Πολλαπλές κρατήσεις την ίδια ημέρα")
+    expect(schedule.locator(".grid-row")).to_be_hidden()
+    schedule.locator(".cx-request-head").click()
     schedule.get_by_role("button", name="Σύγκριση ωρών").click()
     expect(schedule.locator(".pane")).to_contain_text("11:20")
     expect(schedule.locator(".pane a").first).to_have_attribute("target", "_blank")
     message = page.locator("article").filter(has_text="Έλεγχος πορίσματος")
     expect(message.locator(".request > .topic")).to_have_text("Έλεγχος πορίσματος <img src=x onerror=alert(1)>.")
+    message.locator(".cx-request-head").click()
     message.get_by_role("button", name="Σύνοψη κλήσης").click()
     expect(message.locator(".pane")).to_contain_text("Αρχικό μήνυμα.")
     assert chart_reads == []

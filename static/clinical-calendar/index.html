@@ -3,23 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Clinical Calendar — Osteoporosis</title>
-  <link rel="stylesheet" href="./calendar.css?v=inline-summary-20261114" />
+  <title>Πρόγραμμα · Clinical Cockpit</title>
+  <link rel="stylesheet" href="./calendar.css?v=b1-20261226" />
   <link rel="stylesheet" href="/static/cockpit/shared-nav.css" />
   <script src="/static/cockpit/start-page.js?v=20261112"></script>
-  <link rel="stylesheet" href="/static/cockpit/workspace.css?v=desk-20261225" />
+  <link rel="stylesheet" href="/static/cockpit/workspace.css?v=b1-20261226" />
 </head>
 <body class="cx">
   <main class="calendar-shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">Module 01 · Osteoporosis</p>
-        <h1>Εβδομαδιαίο πρόγραμμα</h1>
-        <p class="subtitle">Ραντεβού από τη διαθέσιμη πηγή. Αν η εβδομάδα δεν καλύπτεται, επισημαίνεται ως μη διαθέσιμη.</p>
-      </div>
-      <a class="button ghost" href="../baseline-audit/">Baseline Audit</a>
-    </header>
-
     <section id="authCard" class="panel auth-panel" hidden>
       <h2>Clinical access</h2>
       <div class="auth-row">
@@ -30,23 +21,20 @@
     </section>
 
     <section id="calendarApp" hidden>
-      <div class="calendar-toolbar panel">
+      <header class="calendar-toolbar">
+        <div><h1>Πρόγραμμα</h1><div id="weekLabel" class="week-label"></div></div>
         <div class="week-controls">
-          <button id="prevWeek" class="button ghost" type="button">← Προηγούμενη</button>
+          <button id="prevWeek" class="button ghost" type="button" aria-label="Προηγούμενη εβδομάδα">‹</button>
           <button id="thisWeek" class="button ghost" type="button">Αυτή η εβδομάδα</button>
-          <button id="nextWeek" class="button ghost" type="button">Επόμενη →</button>
-          <button id="refreshWeek" class="button ghost" type="button">Ανανέωση</button>
+          <button id="nextWeek" class="button ghost" type="button" aria-label="Επόμενη εβδομάδα">›</button>
+          <button id="refreshWeek" class="button ghost" type="button" aria-label="Ανανέωση" title="Ανανέωση">↻</button>
         </div>
-        <div>
-          <div id="weekLabel" class="week-label"></div>
-          <div id="connectionStatus" class="status"></div>
-        </div>
-      </div>
-
+      </header>
+      <div class="cx-week">
       <div class="calendar-filters">
-        <label class="calendar-select">Κατηγορία
+        <label class="calendar-select"><span class="visually-hidden">Κατηγορία</span>
           <select id="calendarCategory">
-            <option value="all">Όλα</option>
+            <option value="all">Όλες οι κατηγορίες</option>
             <option value="osteoporosis">Οστεοπόρωση · Prolia · Aclasta</option>
             <option value="osteoporosis_first">Πρώτο οστεοπόρωσης</option>
             <option value="osteoporosis_review">Επανεκτίμηση οστεοπόρωσης</option>
@@ -56,9 +44,9 @@
             <option value="other">Λοιπά ραντεβού</option>
           </select>
         </label>
-        <label class="calendar-select">Ιατρείο
+        <label class="calendar-select"><span class="visually-hidden">Ιατρείο</span>
           <select id="calendarClinic">
-            <option value="all">Όλα</option>
+            <option value="all">Όλα τα ιατρεία</option>
             <option value="limassol">Λεμεσός</option>
             <option value="evrychou">Ευρύχου</option>
             <option value="unknown">Άγνωστο / άλλο</option>
@@ -71,8 +59,15 @@
         <label class="calendar-search"><span class="visually-hidden">Αναζήτηση στην επιλεγμένη εβδομάδα</span>
           <input id="calendarSearch" type="search" autocomplete="off" placeholder="Αναζήτηση στην εβδομάδα…" />
         </label>
+        <button type="button" id="compactWeek" class="button" aria-pressed="false">Πυκνή προβολή</button>
       </div>
-      <p id="weekendNotice" class="weekend-notice" hidden></p>
+      <div class="cx-week-meta">
+        <div id="connectionStatus" role="status" class="status"></div>
+        <p id="weekendNotice" class="weekend-notice" hidden></p>
+      </div>
+      <details class="cx-stats">
+        <summary>Σύνοψη οστεοπόρωσης και ταξινόμηση</summary>
+        <a class="button ghost" href="../baseline-audit/">Baseline Audit</a>
       <section class="summary-grid" aria-label="Σύνοψη εμφανιζόμενων ραντεβού">
         <article class="summary-card"><span>Οστεοπόρωση</span><strong id="countOsteoporosis">0</strong></article>
         <article class="summary-card"><span>Prolia</span><strong id="countProlia">0</strong></article>
@@ -86,18 +81,21 @@
         <span><i class="appt-indicator aclasta" aria-hidden="true"></i> Aclasta</span>
         <span><i class="appt-indicator osteoporosis_unspecified" aria-hidden="true"></i> Ταξινόμηση</span>
       </p>
-      <section id="weekGrid" class="week-grid" aria-live="polite"></section>
-      <dialog id="appointmentDialog" class="appointment-dialog" aria-labelledby="appointmentDialogTitle">
-        <div id="appointmentDialogContent"></div>
-      </dialog>
-
       <section class="panel integration-note">
         <strong>Τι χρησιμοποιούμε για την ταξινόμηση</strong>
         <p>Προτεραιότητα έχει ο λόγος επίσκεψης/σχόλιο του ραντεβού. Η διάρκεια χρησιμοποιείται μόνο όταν έχει ήδη αναγνωριστεί ότι πρόκειται για οστεοπόρωση: 60′ πρώτη επίσκεψη, 40′ επανέλεγχος, 60′ Aclasta και 10′ Prolia. Άνοιξε το ραντεβού για να δεις ή να αλλάξεις τη χειροκίνητη ταξινόμηση, η οποία διατηρείται στα επόμενα sync.</p>
       </section>
+      </details>
+      <section id="weekGrid" class="week-grid" aria-live="polite"></section>
+      </div>
+      <dialog id="appointmentDialog" class="appointment-dialog" aria-labelledby="appointmentDialogTitle">
+        <div id="appointmentDialogContent"></div>
+      </dialog>
+
+
     </section>
   </main>
-  <script src="./calendar.js?v=inline-summary-20261114"></script>
+  <script src="./calendar.js?v=b1-20261226"></script>
   <script src="/static/cockpit/shared-nav.js?v=desk-20261225" defer></script>
 </body>
 </html>

@@ -1,3 +1,7 @@
+## 26 December 2026 · B1 · cockpit/b1-workspace · writer active
+
+PO approved the B1 visual preview, implementation and installation after technical and full/split visual checks. R1 presentation only on existing protected data and action owners. Requests shared shell and expandable rows, calendar card week and dense option, obligations full list and conditional next visits, compact chart with exact active counts, source expansion and no repeated active rows. Preserve identity, provenance, all controls and history. No B2, OR-19A, secretary or availability changes. Base a1742ff. Implementation tested locally. 12 passed across patient requests, calendar home, clinic desk and patients v2 including real routers with isolated fixtures. Shared navigation JS passed. Visual inspection on synthetic records at 1268–1586 and 634 CSS px, one/multiple visits and empty/populated rail. Dense view automatic from 12 visible appointments on one day and manually switchable. Next independent R1 review, CI, install and read-only smoke.
+
 > **25 Dec 2026 · Visual Step A closed** · #359 live at a00924c. [Verification and limits](cockpit/CURRENT.md). Step B awaits separate PO coordination. Previous design and release notes below are historical.
 
 ## Step A visual completion · approved 25 Dec 2026
