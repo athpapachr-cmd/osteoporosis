@@ -290,7 +290,7 @@
     statusVersion++;
     statuses=statusSchedule=null;
     agendaPanel.querySelectorAll(".cx-state").forEach(b=>b.remove());
-    window.CockpitDailyBrief?.status?.("");
+
   }
   async function prepare(list,date){
     if(statusSchedule===list&&list)return;
@@ -452,6 +452,7 @@
   function tick(){const d=new Date();clock.textContent=full.format(d)+" · "+time.format(d)+" Κύπρου";}
   tick();window.setInterval(tick,15000);
   window.CockpitDay={update,badge,prepare,refreshStatus,mailChanged(){if(session&&!secretary)draw();},agenda(n,summary="",empty=false,list,date){
+    if(statusSchedule!==list||!list)window.CockpitDailyBrief?.agenda?.(date,n);
     prepare(list,date);
     count.hidden=n==null;count.textContent=n==null?"":String(n);
     if(n==null)agendaPanel.classList.remove("cd-unfold");

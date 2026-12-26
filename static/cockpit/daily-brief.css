@@ -5,7 +5,7 @@
 .cd .db-button{display:inline-flex;align-items:center;justify-content:center;text-align:left;background:transparent;border:0;box-shadow:none;padding:7px 10px;color:#045c56;font-family:inherit;font-size:14px;font-weight:500;line-height:1.4;white-space:normal;height:auto;width:auto;border-radius:9px;text-decoration:none}
 .cd .db-button.db-ribbon{background:linear-gradient(110deg,#e3f2f7,#def0f8);width:100%;margin:0 0 15px;padding:12px 19px;gap:18px}
 .cd .db-ribbon strong{font-size:18px}
-.cd .db-ribbon span:first-of-type{flex:1;text-align:left;color:#29404c;border-inline-start:1px solid #a6c8ce;padding-left:18px}
+.cd .db-ribbon span:first-of-type{white-space:pre-line;flex:1;text-align:left;color:#29404c;border-inline-start:1px solid #a6c8ce;padding-left:18px}
 .cd .db-button:hover,.cd .db-button[aria-pressed=true]{background:#daf0eb;color:#004e48}
 .cd .db-button:focus-visible,.cd .db-form textarea:focus{outline:2px solid #16776f;outline-offset:2px}
 .cd .db-button.db-outline{border:1px solid #a1beb8;background:#ffffffa8}
@@ -53,7 +53,7 @@
  .cd .db-sheet .db-intro h3{font-size:35px}
  .cd .db-form label{margin:4px 0}
  .cd .db-form>.db-line{margin:10px 0}
- .cd .db-ribbon span:first-of-type{display:none}
+ .cd .db-ribbon span:first-of-type{order:1;flex-basis:100%;border:0;padding:0}
  .cd .db-button.db-ribbon{justify-content:space-between}
 }
 @media(max-width:650px){

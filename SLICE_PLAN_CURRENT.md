@@ -1,3 +1,5 @@
+**26 Dec 2026 · Day Briefing summary · fix/day-brief-summary · R1 review pending.** PO authorized release. Six tests passed including 1268 and 634 px synthetic views. Earlier checkpoints historical.
+
 > **26 Dec 2026 · Daily Briefing closed** · #365 installed and verified. Today reads the existing hours automatically. [Evidence](cockpit/CURRENT.md)
 
 > **26 Dec 2026 · B2 closed** · #363 and Backend #283 installed and signed-in hours verified. [Evidence](cockpit/CURRENT.md).

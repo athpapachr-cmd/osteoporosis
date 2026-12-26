@@ -24,8 +24,40 @@
     let snapshot=null;
     const localDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Nicosia",year:"numeric",month:"2-digit",day:"2-digit"});
     const shortDate=new Intl.DateTimeFormat("el-GR",{timeZone:"Asia/Nicosia",weekday:"short",day:"numeric",month:"short"});
-    const holiday=()=>!offset&&snapshot?.absences?.some(([a,b])=>Date.parse(a)<=Date.now()&&Date.now()<Date.parse(b));
-    const festive=()=>holiday()&&(day.slice(5)>="12-24"||day.slice(5)<="01-06");
+    const away=data=>data?.absences?.some(([a,b])=>Date.parse(a)<=Date.now()&&Date.now()<Date.parse(b));
+    const holidays=date=>date.slice(5)>="12-24"||date.slice(5)<="01-06";
+    const holiday=()=>!offset&&away(snapshot);
+    const festive=()=>holiday()&&holidays(day);
+    const absenceText=(data,date)=>!away(data)?"":holidays(date)?
+      "Το ιατρείο είναι κλειστό για τις γιορτές.":"Το ιατρείο είναι κλειστό λόγω απουσίας.";
+    const noVisits="Χωρίς προγραμματισμένες επισκέψεις σήμερα.";
+    let agendaDate,summary,dayHours,checkedAt=0;
+    const validDay=()=>agendaDate===today()&&authorized()&&!home.hidden&&!main.hidden&&!document.hidden&&!session;
+    function updateRibbon(){
+      const message=validDay()?absenceText(dayHours,agendaDate):"";
+      const label=ribbon.querySelector("span");
+      const content=[message,summary||"Προετοιμασία επισκέψεων και νεότερα"].filter(Boolean).join("\n");
+      if(label.textContent!==content)label.textContent=content;
+    }
+    const preview=window.CockpitClinicHours?.create({
+      valid:validDay,
+      onChange:(_,data)=>{dayHours=data;updateRibbon();},
+      denied:()=>window.dispatchEvent(new Event("clinical:unauthenticated"))
+    });
+    if(preview){
+      preview.node.hidden=true;
+      ribbon.after(preview.node);
+    }
+    function refreshPreview(){
+      if(!validDay()&&checkedAt){
+        preview?.reset();
+        checkedAt=0;
+      }else if(validDay()&&!dayHours&&Date.now()-checkedAt>=60000){
+        checkedAt=Date.now();
+        preview?.open();
+      }
+      updateRibbon();
+    }
     function welcome(){
       const box=sheet.querySelector(".db-intro");
       if(!box||offset)return;
@@ -35,8 +67,7 @@
       slots.replaceChildren();
       const restart=sheet.querySelector(".db-restart");
       if(restart){restart.hidden=true;restart.replaceChildren();}
-      box.querySelector(".db-away").textContent=holiday()?
-        (festive()?"Το ιατρείο είναι κλειστό για τις γιορτές.":"Το ιατρείο είναι κλειστό λόγω απουσίας."):"";
+      box.querySelector(".db-away").textContent=absenceText(snapshot,day);
       if(!snapshot?.absences){
         slots.append(btn("Έλεγχος ωραρίου",()=>hours?.open()));
         slots.append(hint("Ωράριο και επιστροφή χωρίς επιβεβαίωση"));
@@ -76,6 +107,7 @@
     }
     const greeting=()=>festive()?"Καλές γιορτές, Θάνο.":closing?"Καλησπέρα.":offset?"Για αύριο":Number(dateTime(Date.now()).split(":")[0])<12?"Καλημέρα.":"Καλησπέρα.";
     function check(){
+      refreshPreview();
       if(session&&(day!==today()||!authorized()||home.hidden||main.hidden))reset();
       const hello=sheet.querySelector(".db-hello");
       if(hello&&hello.textContent!==greeting())hello.textContent=greeting();
@@ -131,6 +163,7 @@
       reset();
       if(!authorized()){window.dispatchEvent(new Event("clinical:request-login"));return;}
       const active=session=new AbortController();
+      refreshPreview();
       closing=end;day=today();offset=n;filter="all";updated=null;
       target=new Date(Date.parse(day+"T12:00Z")+n*86400000).toISOString().slice(0,10);
       sheet.hidden=false;home.classList.add("db-open");
@@ -167,7 +200,7 @@
         el("h3","db-hello",greeting()),el("div","db-away"),
         el("div","",closing?(rows.length?"Αύριο · "+rows.length+" ραντεβού. Για προετοιμασία · "+left.length:"Αύριο δεν εμφανίζονται ραντεβού στο διαθέσιμο πρόγραμμα."):
           rows.length?"Ραντεβού · "+rows.length+"   /   Απομένουν για έλεγχο · "+left.length+(news.length?"  (με αλλαγές · "+news.length+")":""):
-          offset?"Δεν βρέθηκαν ραντεβού στο διαθέσιμο πρόγραμμα.":"Χωρίς προγραμματισμένες επισκέψεις σήμερα."),
+          offset?"Δεν βρέθηκαν ραντεβού στο διαθέσιμο πρόγραμμα.":noVisits),
         !rows.length&&offset?link("Πλήρες ημερολόγιο →",week,"db-button db-outline",true):first?btn("Συνέχεια · "+hour(first)+" "+first.booking.patient_display_name+" →",()=>select(first),"db-outline"):null);
       const tabs=line(...Object.entries(filters).map(([id,[label,test]])=>tab(label+" "+rows.filter(test).length,id===filter,()=>{
         if(canLeave()){filter=id;selected=null;dirty=false;render();}
@@ -409,6 +442,11 @@
       for(const f of Object.values(fields))if(f.value)f.oninput();
     }
     Object.assign(window.CockpitDailyBrief,{open,reset,sync,active:()=>!!session,depart:()=>{if(!canLeave())return false;reset();return true;},
-      status:text=>{ribbon.querySelector("span").textContent=text||"Προετοιμασία επισκέψεων και νεότερα";},closeDay:()=>open(1,true)});
+      agenda:(date,count)=>{
+        agendaDate=date;
+        summary=count===0?noVisits:count?"Ραντεβού · "+count:"";
+        refreshPreview();
+      },
+      status:text=>{if(text){summary=text;updateRibbon();}},closeDay:()=>open(1,true)});
   }
 })();
