@@ -140,7 +140,7 @@
     try {
       await api("/clinical/login", { method: "POST", body: JSON.stringify({ key }) });
       $("#keyInput").value = "";
-      await checkAuth();
+      window.dispatchEvent(new Event("clinical:authenticated"));
     } catch (err) {
       const msg = $("#authMessage");
       msg.textContent = err.message;

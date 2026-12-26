@@ -517,13 +517,6 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
         const result=await response.json();
         if(loginRevision!==authRevision)return;
         window.CockpitStaffRole=result.staff_role||null;
-        layout.useActor(null);
-        if (result.staff_role && window.CockpitLayout) {
-          fetch("/clinical/staff-session",{credentials:"same-origin",cache:"no-store"})
-            .then(r=>r.ok?r.json():null)
-            .then(actor=>{if(loginRevision===authRevision)layout.useActor(actor);})
-            .catch(()=>{});
-        }
         status.dataset.kind = "success";
         status.textContent = result.staff_role==="secretary"?
           "Συνδέθηκες ως γραμματεία. Πρόσβαση μόνο σε επιτρεπόμενες προβολές.":
@@ -546,18 +539,25 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       layout.useActor(null);
     });
     // Role is only a presentation hint. Server validates every protected request.
-    const bootstrapRevision=authRevision;
-    fetch((window.CockpitClinicalBase||"/clinical")+"/staff-session",{credentials:"same-origin",cache:"no-store"})
-      .then(r=>r.ok?r.json():null)
-      .then(v=>{
-        if(bootstrapRevision===authRevision){
-          window.CockpitStaffRole=v?.staff_role||null;
-          layout.useActor(v);
-        }
-      })
-      .catch(()=>{
-        if(bootstrapRevision===authRevision)window.CockpitStaffRole=null;
-      });
+    function refreshActor() {
+      const revision=++authRevision;
+      fetch((window.CockpitClinicalBase||"/clinical")+"/staff-session",{credentials:"same-origin",cache:"no-store"})
+        .then(r=>r.ok?r.json():null)
+        .then(v=>{
+          if(revision===authRevision){
+            window.CockpitStaffRole=v?.staff_role||null;
+            layout.useActor(v);
+          }
+        })
+        .catch(()=>{
+          if(revision===authRevision)window.CockpitStaffRole=null;
+        });
+    }
+    if(window.CockpitLayout)window.addEventListener("clinical:authenticated",()=>{
+      layout.useActor(null);
+      refreshActor();
+    });
+    refreshActor();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
