@@ -1,3 +1,5 @@
+## Day v4.1 · Release writer active · owner approved corrected 91f157a and production verification. Base 44fd8db. Scope My Day only. R1 PASS. Next publish and check PR. Earlier holds superseded.
+
 ## Cockpit · Day v4.1 revised comparison · LOCAL HOLD for owner evaluation
 
 Branch cockpit-call-day-filter. Runtime and test changes at 91f157a over 93d55ed. No remote changes, installation, clinical access or Reception changes. Local writer released. Next action is visual evaluation by the owner. Prior candidate notes below are historical.
