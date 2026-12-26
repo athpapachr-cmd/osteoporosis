@@ -1,3 +1,9 @@
+**B2 · #363 release hold.** Independent P6B PASS on c7521327 and Backend #283 7f3bfe8b. Checks 51907216422 observed an extra synthetic SEARCH during iCloud rule selection at 1280 and 390 PostgreSQL and a separate intermittent CP1 timeout. CP1 passed locally and in next run. The same mail rows can appear from /recent before the mandatory initial live SEARCH. Test only now awaits that opening response before measuring. No assertion removed. Exact timing of runner not established. 4/4 targeted SQLite and PostgreSQL browser cases passed. Runtime unchanged. Check new CI and fidelity before release.
+
+## Cockpit B2 · Clinic hours and absence · approved implementation
+
+Product Owner confirmed Cal.com alone for absence and first regular hours by clinic, with Google Calendar for information only. [B2 contract](cockpit/B2_CLINIC_HOURS.md). Cockpit writer for this bounded local design is the current Cockpit session on cockpit/b2-clinic-hours from 96733fa44bb4702a4779043f09c2aaef6c062106. B1 remains closed. R2 covers the new protected external read, scope and privacy. PO approved the protected Backend extension, independent reviews and gated installation on both services. Independent R2 pre-code PASS at 1c200fb, complete scope. Next implement, test and review the exact candidate before release. No change to voice, OR-19A, bookings or clinical data. Earlier entries are historical.
+
 ## 26 December 2026 · Cockpit B1 installed · writer closed
 
 [PR #361](https://github.com/athpapachr-cmd/osteoporosis/pull/361) installed at 4d62d8221bcd03ed7d769b7559c28cc70d8f9afd. Render dep-dcnkp095efls73drqfi0 live at 05:12:57 UTC. The merged tree matched independently reviewed R1 head c56f6782ec436e89725f68a8dfdc9f8cf2e74ced. CI 24/24 passed.

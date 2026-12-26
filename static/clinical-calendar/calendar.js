@@ -84,7 +84,30 @@
     }
   }
 
+  let away = [];
+  const hours = window.CockpitClinicHours?.create({
+    valid: () => !$("#calendarApp").hidden && !!displayedMonday,
+    getAnchor: () => dateKey(displayedMonday),
+    onChange: ranges => {
+      away = ranges || [];
+      if (weekRows && weekState === "ready") renderWeek(weekRows, displayedMonday, calendarMode);
+    },
+    denied: clearProtectedCalendar
+  });
+  if (hours) {
+    $(".calendar-toolbar").after(hours.node);
+    const requested = new URLSearchParams(location.search).get("hours");
+    if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)) {
+      const offset = Math.floor((Date.parse(requested + "T12:00Z") - mondayForOffset(0)) / 604800000);
+      if (Number.isInteger(offset) && Math.abs(offset) <= 52) {
+        weekOffset = offset;
+        if ((new Date(requested + "T12:00Z").getUTCDay()+6)%7 >= 5) dayCount=7;
+      }
+    }
+  }
+
   function clearProtectedCalendar() {
+    hours?.reset();
     ++authGeneration;
     ++weekRequest;
     $("#calendarApp").hidden = true;
@@ -189,12 +212,14 @@
     const patient = row.patient_display_name || row.linked_patient_id || "Χωρίς αντιστοίχιση ασθενούς";
     const reason = typeof row.reason === "string" ? row.reason.replace(/\s+/g, " ").trim() : "";
     const time = start ? fmtTime.format(start) : "—";
-    const accessible = time + " · " + patient + " · " + label + (reason ? " · " + reason : "");
+    const end = parseServerDate(row.end_at);
+    const conflict = start && end && end > start && away.some(([lo,hi]) => start < Date.parse(hi) && end > Date.parse(lo));
+    const accessible = (conflict ? "Έλεγχος · Ραντεβού εντός απουσίας · " : "") + time + " · " + patient + " · " + label + (reason ? " · " + reason : "");
     const marker = category === "other" ? "" : `<span class="appt-indicator ${esc(category)}" aria-hidden="true"></span>`;
     const place = {limassol:"Λεμεσός",evrychou:"Ευρύχου",other:"Άλλο"}[row.clinic_override || clinicKey(row.clinic)] || row.clinic || "";
     return `<div class="appt-entry" data-category="${esc(category)}"><button type="button" class="appt-row" data-appointment-key="${esc(key)}" data-base-label="${esc(accessible)}" aria-label="${esc(accessible)}">
       <time>${esc(time)}</time><span class="appt-copy"><span class="appt-name">${esc(patient)}</span>${reason ? `<span class="appt-reason">${esc(reason)}</span>` : ""}${place ? `<span class="cx-place">${esc(place)}${row.clinic_override ? " · Cockpit" : ""}</span>` : ""}</span>${marker}<span class="appt-now" hidden aria-hidden="true">Τώρα</span>
-    </button>${ambiguous ? "" : `<button type="button" class="appt-options" data-appointment-key="${esc(key)}" aria-label="Επιλογές ραντεβού · ${esc(patient)}" title="Επιλογές ραντεβού">⋯</button>`}</div>`;
+    </button>${ambiguous ? "" : `<button type="button" class="appt-options" data-appointment-key="${esc(key)}" aria-label="Επιλογές ραντεβού · ${esc(patient)}" title="Επιλογές ραντεβού">⋯</button>`}${conflict ? '<span class="ch-issue">Έλεγχος · Εντός απουσίας</span>' : ""}</div>`;
   }
 
   function cancelPreview() {
@@ -508,6 +533,7 @@
 
   async function loadWeek() {
     closeAppointment();
+    hours?.reset();
     const ticket = ++weekRequest;
     const monday = mondayForOffset(weekOffset);
     displayedMonday = monday;

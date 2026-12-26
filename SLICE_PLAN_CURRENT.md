@@ -1,3 +1,7 @@
+## Cockpit B2 · Clinic hours and absence · approved implementation
+
+Product Owner confirmed Cal.com alone for absence and first regular hours by clinic, with Google Calendar for information only. [B2 contract](cockpit/B2_CLINIC_HOURS.md). Cockpit writer for this bounded local design is the current Cockpit session on cockpit/b2-clinic-hours from 96733fa44bb4702a4779043f09c2aaef6c062106. B1 remains closed. R2 covers the new protected external read, scope and privacy. PO approved the protected Backend extension, independent reviews and gated installation on both services. Independent R2 pre-code PASS at 1c200fb, complete scope. Next implement, test and review the exact candidate before release. No change to voice, OR-19A, bookings or clinical data. Earlier entries are historical.
+
 > **26 Dec 2026 · B1 closed** · #361 installed at 4d62d82. [Evidence and limits](cockpit/CURRENT.md). Availability B2 remains separate. Earlier releases below are historical.
 
 > **25 Dec 2026 · Visual Step A closed** · #359 live at a00924c. [Verification and limits](cockpit/CURRENT.md). Previous design and release notes below are historical.

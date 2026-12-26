@@ -721,6 +721,8 @@ def attach_chart_booking_routes(router,engine,protected):
     prep_secured=protected+[Depends(preparation_no_cache)]
     from clinical_daily_brief import attach as attach_daily_brief
     attach_daily_brief(router, engine, prep_secured, clinician)
+    from clinical_hours import attach as attach_clinic_hours
+    attach_clinic_hours(router, prep_secured, clinician)
     def ready():
         inspector=inspect(engine)
         if not all(inspector.has_table(t.__tablename__) for t in [BookingPatientLinkORM,BookingPatientLinkAuditORM,VisitBriefStaffAuditORM]):

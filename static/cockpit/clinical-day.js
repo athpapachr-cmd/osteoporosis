@@ -69,7 +69,19 @@
       el("div","cd-actions",link("Ιστορικό κλήσεων","?view=calls"),link("Ημέρα μου","?view=day")));
     tools.hidden=true;hero.append(tools);
   }
+  const hours=secretary?null:window.CockpitClinicHours?.create({
+    valid:()=>!!session&&!home.hidden&&!$("doctorMainView").hidden&&!home.classList.contains("db-open"),
+    denied:()=>window.dispatchEvent(new Event("clinical:unauthenticated"))
+  });
   home.prepend(hero,feedback,calendarNotice);
+  if(hours){
+    hero.after(hours.node);
+    new MutationObserver(()=>{
+      if(home.hidden||$("doctorMainView").hidden||home.classList.contains("db-open"))hours.reset();
+    }).observe(home,{attributes:true,attributeFilter:["hidden","class"]});
+    new MutationObserver(()=>{if($("doctorMainView").hidden)hours.reset();})
+      .observe($("doctorMainView"),{attributes:true,attributeFilter:["hidden"]});
+  }
   home.classList.add("cd");
   const footer=el("div","cd-between cd-foot",last);
   home.append(footer);
@@ -301,6 +313,7 @@
     }catch{if(version===statusVersion&&statusSchedule===list)window.CockpitDailyBrief.status("Δεν επιβεβαιώθηκε η κατάσταση προετοιμασίας");}
   }
   function reset(){
+    hours?.reset();
     clearStatus();
     window.CockpitDailyBrief?.reset?.();
     handoffs=null;directoryTicket++;section="out";
