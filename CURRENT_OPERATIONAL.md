@@ -1,4 +1,4 @@
-**26 Dec 2026 · Day Briefing summary · fix/day-brief-summary · R1 review pending.** PO authorized release. Six tests passed including 1268 and 634 px synthetic views. Earlier checkpoints historical.
+**26 Dec 2026 · Day Briefing summary installed · writer closed. PR #367 479e65b8847bf85c5bdee05f93ed69e8bda2986d live on Render dep-dcnnehu1egvs73alkvn0 at 08:15:47 UTC. Independent R1 PASS dd7ebf0604b092205d1d6462a447845aa950482a, matching tree. Six focused tests including synthetic 1268 and 634 px views, GitHub 22/22. Signed-in production confirmed both holiday and no-visits lines in My Day and full Briefing. Day reads existing protected hours independently and retains preparation counts for scheduled visits.**
 
 ## 26 December 2026 · Daily Briefing installed · writer closed
 
