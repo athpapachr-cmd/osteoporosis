@@ -1,3 +1,7 @@
+## Day v4.1 · CI correction · restore cases and capture in navigation menu, align shared style version and mobile checks. No clinical logic changed.
+
+## Day v4.1 · PR #375 cfc304d · CI in progress · production unchanged.
+
 ## Day v4.1 · Release writer active · owner approved corrected 91f157a and production verification. Base 44fd8db. Scope My Day only. R1 PASS. Next publish and check PR. Earlier holds superseded.
 
 ## Cockpit · Day v4.1 revised comparison · LOCAL HOLD for owner evaluation

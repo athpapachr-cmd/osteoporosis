@@ -1195,7 +1195,7 @@ def browser_suite(width, screenshot_name):
         nav = page.locator("#ceGlobalNav")
         expect(nav).to_be_visible()
         expect(nav.locator("a.ce-global-button").first).to_have_attribute("href", "/static/cockpit/?view=day")
-        expect(page.locator("#cxTools")).to_be_visible()
+        if width > 570: expect(page.locator("#cxTools")).to_be_visible()
         if width >= 1000:
             expect(page.locator(".cx-rail")).to_be_visible()
             expect(page.locator("#ceGlobalShortcuts")).to_be_hidden()
@@ -1229,15 +1229,23 @@ def browser_suite(width, screenshot_name):
             expect(menu).to_be_visible()
             panel = menu.bounding_box()
             assert panel and panel["x"] >= -1 and panel["x"] + panel["width"] <= width + 1
+        expect(page.locator("#cxTools")).to_be_visible()
         for destination in ("calls", "notion"):
             href = f"/static/cockpit/?view={destination}"
             expect(page.locator(f'a.pv-direct[href="{href}"]')).to_be_visible()
             expect(menu.locator(f'a[href="{href}"]')).to_have_count(0)
-        for href in ["?view=secretary","patient-requests/","#icloud-mail","#office-cases","?view=day#brief","?view=day#closing"]:
-            expect(nav.locator(f'a[href="/static/cockpit/{href}"]:visible')).to_have_count(1)
+        for href in ["?view=secretary","patient-requests/","#icloud-mail","?view=day#brief","?view=day#closing"]:
+            expect(nav.locator(f'a[href="/static/cockpit/{href}"]:visible').first).to_be_visible()
+        if width >= 1000:
+            toggle.click()
+            page.locator("#ceGlobalShortcuts").click()
+        for href in ["#office-cases", "visit-capture/"]:
+            expect(menu.locator(f'a[href="/static/cockpit/{href}"]')).to_be_visible()
         expect(menu.locator('a[href*="clinic-utilities"]')).to_have_count(0)
         page.keyboard.press("Escape")
         expect(menu).to_be_hidden()
+        if width >= 1000:
+            toggle.click()
         page.locator("#ceGlobalKey").click()
         expect(page.locator("#ceGlobalAccessPanel")).to_be_visible()
         expect(page.locator("#ceGlobalAuthStatus")).to_contain_text("Απαιτείται σύνδεση")

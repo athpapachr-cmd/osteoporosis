@@ -142,9 +142,9 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     chart.hidden=true;
     sections[2].after(chart);
     const cases=launch("Χειρουργεία","blade",ROOT+"#office-cases");
-    cases.hidden=true;
+
     const capture=launch("Καταγραφή επίσκεψης","plus",shortcuts[5][1]);
-    capture.hidden=true;
+
     const evening=launch("Κλείσιμο ημέρας","exit",ROOT+"?view=day#closing");
     links.append(evening);
     const rail=element("div","cx-rail");
@@ -195,6 +195,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     document.getElementById("ceGlobalAccessPanel").append(setHome);
     menu.replaceChildren(icon("menu"));
     panel.replaceChildren();
+    for(const link of [cases,capture]){link.className="ce-global-shortcut";panel.append(link);}
     function collapse(){panel.hidden=true;menu.setAttribute("aria-expanded","false");}
     for(const a of links.children){
       if(a===chart)continue;
