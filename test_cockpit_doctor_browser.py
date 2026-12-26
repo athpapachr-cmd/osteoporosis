@@ -1217,6 +1217,13 @@ def browser_suite(width, screenshot_name):
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded",initial)
         menu = page.locator("#ceGlobalShortcutsPanel")
+        if initial == "false":
+            page.locator("#ceGlobalShortcuts").click()
+            expect(menu).to_be_visible()
+            toggle.click()
+            expect(menu).to_be_hidden()
+            expect(page.locator("#ceGlobalShortcuts")).to_have_attribute("aria-expanded","false")
+            toggle.click()
         if width < 1000:
             page.locator("#ceGlobalShortcuts").click()
             expect(menu).to_be_visible()

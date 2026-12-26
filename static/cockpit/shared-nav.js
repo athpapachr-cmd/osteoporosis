@@ -219,6 +219,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
     }
     function updateBar() {
       const mini = layout.choice("nav") ?? narrow.matches;
+      if (!mini) collapse();
       nav.classList.toggle("ce-mini",mini);
       toggle.showState(mini);
       if (mini && menu.parentNode !== rail) {
