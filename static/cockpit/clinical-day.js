@@ -875,7 +875,7 @@
         }
       }
       const summary=x.originalHint??x.hint;
-      if(x.caller?.urgent&&cardColor(x.caller))body.append(el("small","","Ένδειξη γραμματείας · προτεραιότητα"));
+      if(x.caller?.urgent&&cardColor(x.caller))body.append(el("div","cd-source-note","Ένδειξη γραμματείας · προτεραιότητα"));
       const hint=el("p","",el("strong","",x.name||"Άγνωστος καλών")," · "+summary);
       if(x.phone&&summary.length>100){
         const detail=el("details","cd-call",el("summary","",el("strong","",x.name||"Άγνωστος καλών")," · ",summary.slice(0,95)+"…"),hint);

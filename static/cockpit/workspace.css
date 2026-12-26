@@ -334,6 +334,7 @@ body.cx:has(.ce-bar){--ink:#172629;--teal:#00645e;--edge:#d8e3e3;
 .cx .cd #cd-jobs .cd-work .cd-main svg{color:inherit;width:20px;height:20px}
 .cx .cd .cd-attention .cd-flag .cd-summary h3{font-weight:650}
 .cx .cd .cd-attention .cd-flag .cd-summary strong{font-weight:700}
+.cx .cd .cd-source-note{font-size:13px;color:#516b70;margin-top:3px}
 .cx .cd .cd-attention .desk-calm .day-elapsed{color:#245e85}
 .cx .cd .cd-attention .cd-flag:not(.desk-calm) .cd-summary:not(.cd-urgent) .day-elapsed{color:#895000}
 @media(max-width:650px){
