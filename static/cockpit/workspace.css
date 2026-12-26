@@ -545,3 +545,66 @@ html:has(#ceGlobalNav.ce-mini){scroll-padding-top:110px}
   .cx #ceGlobalNav.ce-mini .ce-links{flex:none}
   .cx #ceGlobalNav.ce-mini .ce-links a{padding-inline:6px}
 }
+
+/* Patient overview */
+.cx .day-dock .dock-coverage{color:#805009;font-weight:500}
+.cx .clinical-active-visit:has(.pv-ready) #visitSelectedSource{display:none}
+.cx .clinical-active-visit:has(.pv-ready) .clinical-visit-identity{margin:8px 0;gap:12px}
+.cx .pv-ready .patient-chart-heading{gap:10px;align-items:center;flex-wrap:wrap}
+.cx .pv-ready .cx-prep-links:empty{display:none}
+.cx .pv-ready .cx-prep-shortcut{
+  border:0;background:#deeff5;color:#005963;border-radius:10px;
+  padding:10px 14px;cursor:pointer;font:550 14px/1.35 var(--face)
+}
+.cx .pv-ready .cx-prep-shortcut:hover{background:#c9e6ef}
+.cx .pv-ready .cx-overview,.cx .pv-ready .pv-history{gap:14px;min-width:0}
+.cx .pv-ready .pv-history .pv-card{padding:14px 20px}
+.cx .pv-ready .pv-history .pv-card h3{font-size:18px}
+.cx .pv-ready .pv-course>.pv-between{padding:0}
+.cx .pv-ready .pv-course .pv-stop:not([aria-pressed=true]) i:before{background:#57968f}
+.cx .pv-ready .pv-course .pv-stop .pv-action{color:#233b43;font-size:14px}
+.cx .pv-ready .pv-course .pv-stop .pv-route:not(.pv-open){background:transparent;color:#006c5f;font-weight:600}
+.cx .pv-ready .pv-course .pv-stop .pv-route{font-size:13px}
+.cx .pv-ready .pv-course .pv-stop:not(:only-child) .pv-route{max-width:95%;overflow-wrap:anywhere}
+.cx .pv-ready .cx-summary .cx-follow .pv-pair{display:block;border:0;margin:6px 0;line-height:1.45}
+.cx .pv-ready .cx-follow .pv-pair>strong{font-size:13px;color:#51656d;font-weight:500}
+.cx .pv-ready .cx-summary .pv-step{gap:0;align-items:flex-start;display:block;padding:5px 0}
+.cx .pv-ready .cx-summary .pv-step .pv-link{padding:0;font-size:15px;line-height:1.4}
+.cx .pv-ready .cx-summary .pv-step .pv-hint{margin:1px 0;font-size:13px}
+.cx .pv-ready .cx-more-steps summary{font-size:14px;cursor:pointer}
+.cx .pv-ready .cx-brief{scroll-margin-top:85px;margin-bottom:0}
+.cx .pv-ready .cx-brief+.cx-brief{margin-top:12px}
+.cx .pv-ready .cx-next{margin:0;padding:12px 16px}
+.cx .pv-ready .pv-tabs{margin-bottom:10px;gap:0 18px}
+.cx .pv-ready .pv-tabs .pv-tab{font-size:14px}
+@media(min-width:900px){
+  .cx .clinical-active-visit:has(.pv-ready) .clinical-visit-identity{padding-right:48%}
+  .cx .pv-ready .patient-chart-heading{margin-top:-53px;min-height:40px;margin-bottom:12px}
+  .cx .pv-ready .patient-chart-heading:has(.cx-prep-shortcut:nth-child(2)){margin-top:0}
+  .cx .clinical-active-visit:has(.cx-prep-shortcut:nth-child(2)) .clinical-visit-identity{padding-right:0}
+}
+@media(max-width:899px){
+  .cx .pv-ready .patient-chart-heading{margin:8px 0;justify-content:flex-start}
+  .cx .pv-ready .pv-history .pv-card{padding:12px}
+  .cx .pv-ready .cx-summary{grid-template-columns:1fr}
+  .cx .pv-ready .cx-summary>*+*,.cx .pv-ready .cx-summary>.pv-pair+.pv-pair{
+    padding:12px 0 0;border-left:0;border-top:1px solid var(--edge)
+  }
+  .cx .pv-ready .pv-tabs{display:flex;gap:0 12px}
+  .cx .pv-ready .cx-brief{padding:14px}
+}
+
+.cx .pv-ready .cx-obligations{
+  padding:12px 16px;border:1px solid var(--edge);background:white;border-radius:14px
+}
+.cx .pv-ready .cx-obligations>summary{cursor:pointer;color:var(--teal);font-weight:550}
+.cx .pv-ready .cx-obligations .patient-chart-obligations{margin:8px 0 0;padding:0;border:0}
+.cx .pv-ready .cx-obligations .patient-chart-obligations>h3{display:none}
+.cx .pv-ready .cx-obligations .patient-obligation-link:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.cx .pv-ready .cx-obligations .patient-obligation-link button{text-align:left}
+@media(max-width:570px){
+  .cx .pv-ready .pv-detail>.pv-between:first-child{display:grid;grid-template-columns:1fr;gap:2px}
+  .cx .pv-ready .pv-detail>.pv-between:first-child .pv-link{justify-self:start}
+}
