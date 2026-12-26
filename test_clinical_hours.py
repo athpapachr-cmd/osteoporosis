@@ -77,6 +77,14 @@ def test_browser(daily,monkeypatch,tmp_path):
         if path=="/clinical/calendar/clinic-hours":
             reply=c.get(path+"?"+url.query)
             return route.fulfill(status=reply.status_code,json=reply.json())
+        if path=="/clinical/reception-calls/requests":
+            return route.fulfill(json=dict(source="reception_requests",requests=[dict(
+                todo_id="demo",name="Δείγμα",summary="Επανάκληση για παραπεμπτικό",types=["callback"],
+                logged_at="2026-12-28T06:00:00Z",phone="+357 00 000000",handled=False,urgent=True,repeat=0)]))
+        if path.endswith("/clinical-updates"):
+            return route.fulfill(json=dict(items=[dict(patient_id="sample",patient_name="Δείγμα",
+                pending_id=f"test{i}",description="Έλεγχος εξέτασης",status="open",review_date=d,
+                item_type="test",source_date="2026-12-20") for i,d in enumerate(["2026-12-21"]*4+["2026-12-28"]*2)],next_after=None))
         if path=="/clinical/calendar/agenda":
             return route.fulfill(json=[dict(start_at="2026-12-29T08:00:00Z",end_at="2026-12-29T08:20:00Z",
                     patient_display_name="Δοκιμή",reason="Επανέλεγχος",clinic="limassol",category="other",id=3)])
@@ -101,7 +109,19 @@ def test_browser(daily,monkeypatch,tmp_path):
                         page.locator(".db-ribbon").click()
                     if name=="calendar":
                         page.goto(origin+"/static/clinical-calendar/")
-                    page.locator(".ch-toggle:visible").click()
+                    if name=="brief":
+                        expect(page.locator(".db-return a")).to_have_count(2)
+                        expect(page.locator(".db-hello")).to_contain_text("Καλές γιορτές")
+                        expect(page.locator(".db-return a").first).to_have_attribute("href","/static/clinical-calendar/?hours=2027-01-07")
+                        expect(page.locator(".db-sources .ch-content")).to_be_hidden()
+                        expect(page.locator(".db-urgent")).to_be_visible()
+                        expect(page.locator(".db-sage")).to_contain_text("Εκπρόθεσμες προς έλεγχο · 4")
+                        expect(page.locator(".db-sage")).to_contain_text("Σήμερα · 2")
+                        assert page.locator(".db-sage").evaluate("e => e.getBoundingClientRect().bottom <= innerHeight")
+                        page.screenshot(path=tmp_path/f"welcome-{width}.png")
+                        page.locator(".db-sources > summary").click()
+                    else:
+                        page.locator(".ch-toggle:visible").click()
                     expect(page.locator(".ch-content:visible")).to_contain_text("09:00")
                     expect(page.locator(".ch-content:visible a").last).to_have_attribute("href","/static/clinical-calendar/?hours=2027-01-07")
                     if name=="calendar":

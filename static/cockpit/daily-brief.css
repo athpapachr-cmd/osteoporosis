@@ -99,3 +99,50 @@
 .cd .db-sage summary small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd .db-sage details[open] summary small{display:none}
 .cd .db-sage .db-more{flex:none}
+
+/* The briefing owns the available workspace. Detailed hours stay below clinical work. */
+.cx .shell:has(.cd.db-open){max-width:none}
+.cd .db-sheet .db-intro:not(.db-dusk){gap:4px;padding:18px 34% 18px 25px;min-height:165px}
+.cd .db-intro .db-away:empty,.cd .db-return:empty{display:none}
+.cd .db-sheet .db-intro:not(.db-dusk) h3{font-size:clamp(31px,3.2vw,52px);font-weight:600}
+.cd .db-return{display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;padding-top:10px;border-top:1px solid #dedacc}
+.cd .db-return>*{font-size:17px;font-weight:600;text-decoration:none;color:#00665f}
+.cd .db-return>*+*{border-left:1px solid #dad7cb;padding-left:16px}
+.cd .db-return span{display:block;color:#435659;font:500 14px/1.5 -apple-system,sans-serif}
+.cd .db-extras{grid-template-columns:1fr 1.15fr;align-items:stretch}
+.cd .db-count{background:#dff1eb;color:#00665f;border-radius:20px;padding:3px 9px;margin-left:8px;font-size:15px}
+.cd .db-peach .db-count{background:#ffe3c3;color:#994106}
+.cd .db-sheet .db-extras h3{font-size:18px}
+.cd .db-peach .db-task>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cd .db-extras>details,.cd .db-restart,.cd .db-sources{grid-column:1/-1;background:white;border:1px solid #dae4e3;border-radius:13px;padding:0 15px}
+.cd .db-sheet>details>summary{padding:11px 0}
+.cd .db-sheet details[hidden]{display:none}
+@media(max-width:940px){
+ .cd .db-extras{grid-template-columns:1fr}
+ .cd .db-sheet{gap:9px}
+ .cd .db-sheet .db-intro:not(.db-dusk){padding:14px 12px 14px 16px;background-size:105% 100%,52% 100%}
+ .cd .db-sheet .db-intro:not(.db-dusk)>div:not(.db-return){max-width:62%;font-size:14px}
+ .cd .db-return{font-size:14px;background:#fcf7edee;padding:6px;border:0;border-radius:8px;gap:10px}
+ .cd .db-return>*{font-size:15px}
+ .cd .db-return>*+*{padding-left:10px}
+ .cd .db-extras .db-panel{padding:9px 13px}
+ .cd .db-extras summary,.cd .db-extras .db-task{padding-block:6px}
+ .cd .db-sheet>.db-line:first-child small{order:-1}
+}
+.cd .db-sheet>.db-line:first-child h2{order:-2}
+.cd .db-sheet>.db-line:first-child:has(small) small{order:-1}
+.cd .db-sheet>.db-line:first-child:has(small) h2{margin-right:8px}
+.cd .db-sheet>.db-line:first-child small{margin-right:auto}
+.cd .db-extras .db-peach{background:linear-gradient(#fff5e9 52px,white 52px)}
+.cd .db-extras .db-peach .db-line{margin-bottom:4px}
+.cd .db-extras .db-peach .db-task{flex-wrap:nowrap}
+.cd .db-extras .db-peach .db-task small{display:block}
+@media(max-width:940px){
+ .cd .db-sheet>.db-line:first-child:has(small) h2{margin-right:auto}
+ .cd .db-sheet>.db-line:first-child small{margin-right:0}
+ .cd .db-sheet>.db-line:first-child:has(small){justify-content:space-between}
+ .cd .db-sheet>.db-line:first-child:has(small) h2{flex-basis:calc(100% - 230px)}
+ .cd .db-extras .db-peach{background:linear-gradient(#fff5e9 48px,white 48px)}
+}
+.cd .db-sheet.db-on-leave>.db-panel{order:1}
+.cd .db-sheet.db-on-leave>details{order:2}

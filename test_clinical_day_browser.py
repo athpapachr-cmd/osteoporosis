@@ -252,7 +252,7 @@ def test_step_a_open_tasks_and_tools():
             expect(brief.locator(".db-urgent:visible")).to_have_count(5)
             expect(brief).to_contain_text("Η ανάγνωση ή η αποθήκευση δεν επιβεβαιώθηκε")
             expect(brief).not_to_contain_text("Δεν βρέθηκαν ραντεβού")
-            expect(brief.locator(".db-sage")).to_contain_text("Για έλεγχο σήμερα · 1")
+            expect(brief.locator(".db-sage")).to_contain_text("Εκκρεμότητες προς έλεγχο 1")
             for key in ["today","tomorrow","later","none"]:
                 expect(brief.locator(f'[data-group="{key}"] summary')).to_contain_text("· 1")
             brief.get_by_text("Κλείσιμο ημέρας",exact=True).click()
