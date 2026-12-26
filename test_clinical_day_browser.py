@@ -204,7 +204,7 @@ def exercise(browser, width):
     page.close()
 
 
-def test_step_a_open_tasks_and_tools():
+def test_step_a_open_tasks_and_tools(tmp_path):
     """Urgent overflow, upcoming and undated records survive a failed schedule read."""
     rows = [dict(todo_id=f"req-{i}", name=f"Δείγμα {i}", summary="Επικοινωνία", types=["callback"],
                  logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=i==6,
@@ -280,6 +280,8 @@ def test_step_a_open_tasks_and_tools():
             for path in ["physio-referral","medical-report","sick-leave","rf","baseline-audit/","clinical-learning/"]:
                 expect(menu.locator(f'a[href$="/{path}"]')).to_be_visible()
             # A second staff principal on the same origin must see independent choices.
+            layout_items = """Object.entries(localStorage).filter(([k])=>k.startsWith('clinical-excellence.layout.')).sort()"""
+            browser_choices = page.evaluate(layout_items)
             actor = {"staff_role":"clinician","principal_id":"clinic-clinician"}
             page.route("**/clinical/staff-session",lambda route:route.fulfill(json=actor))
             page.set_viewport_size({"width":1268,"height":820})
@@ -294,7 +296,7 @@ def test_step_a_open_tasks_and_tools():
             nav.click()
             page.locator(".cd-attention .ce-fold").click()
             expect(page.locator(".cd-attention .ce-fold-note")).to_be_visible()
-            assert page.evaluate("""Object.entries(localStorage).filter(([k])=>k.startsWith('clinical-excellence.layout.')).sort()""") == [
+            assert page.evaluate(layout_items) == browser_choices + [
                 ["clinical-excellence.layout.v1.clinic-clinician.dayDecisions","1"],
                 ["clinical-excellence.layout.v1.clinic-clinician.nav","1"]]
             actor.update(staff_role="secretary",principal_id="clinic-secretary")
@@ -309,3 +311,39 @@ def test_step_a_open_tasks_and_tools():
             assert not errors and not unexpected
         finally:
             browser.close()
+
+        # Close the entire browser, keeping only the synthetic profile on disk.
+        def open_profile():
+            context = pw.chromium.launch_persistent_context(
+                str(tmp_path / "profile"), executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+                viewport={"width":1268,"height":820}, timezone_id="Asia/Nicosia")
+            page = context.pages[0]
+            page.clock.set_fixed_time(datetime(2026,12,11,8,15,tzinfo=timezone.utc))
+            page.route("**/*",handle)
+            page.route("**/clinical/staff-session",lambda route:route.fulfill(
+                status=503,json={"detail":"Staff access is not enabled"}))
+            page.goto(url)
+            expect(page.locator(".cd-urgent")).to_have_count(5)
+            return context, page
+
+        context, page = open_profile()
+        try:
+            for selector in ("#ceGlobalNav",".cd-attention","#cd-jobs"):
+                page.locator(selector+" .ce-fold").click()
+            page.locator(".db-ribbon").click()
+            for selector in (".db-peach",".db-sage"):
+                page.locator(selector+" .ce-fold").click()
+            assert page.evaluate(layout_items) == [
+                ["clinical-excellence.layout.v1.browser."+key,"1"]
+                for key in ("briefDecisions","briefWork","dayDecisions","dayWork","nav")]
+        finally:
+            context.close()
+        context, page = open_profile()
+        try:
+            for selector in ("#ceGlobalNav",".cd-attention","#cd-jobs"):
+                expect(page.locator(selector+" .ce-fold")).to_have_attribute("aria-expanded","false")
+            page.locator(".db-ribbon").click()
+            for selector in (".db-peach",".db-sage"):
+                expect(page.locator(selector+" .ce-fold")).to_have_attribute("aria-expanded","false")
+        finally:
+            context.close()

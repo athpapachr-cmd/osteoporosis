@@ -236,6 +236,7 @@ Object.assign(paths,{plus:"M12 4v16M4 12h16",menu:"M3 6h18M3 12h18M3 18h18",left
       for (const section of document.querySelectorAll("[data-layout-key]")) section.updateLayout();
     });
     window.CockpitLayout = Object.freeze({panel:layout.panel,set:layout.set});
+    layout.useActor(null);
     updateBar();
 
     nav.addEventListener("click",event=>{
