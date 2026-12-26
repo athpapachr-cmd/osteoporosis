@@ -1,3 +1,9 @@
+## Cockpit · Day v4.1 revised comparison · LOCAL HOLD for owner evaluation
+
+Branch cockpit-call-day-filter. Runtime and test changes at 91f157a over 93d55ed. No remote changes, installation, clinical access or Reception changes. Local writer released. Next action is visual evaluation by the owner. Prior candidate notes below are historical.
+
+R1 independent review closed the appointment rollover and freshness findings. Header actions bind to the displayed booking and revalidate before opening. Agenda failure shows last successful time and count only, with no stale patient link. Six targeted tests passed including Day, Desk, Briefing, agenda and binding protections. Local synthetic comparison at ../Day-Review/v41-revision/index.html, verification.txt and verify.py. Four widths 1440/1268/634/390. Checked 0/1/4/5/8/10 cards, menu, sticky navigation, draft and dock refresh, all four worklist filters, three utility pages, receipt/undo/failure and schedule loss. No inferred deadlines or inferred urgency. Retain the source flag alongside any page-local colour choice. Visual evaluation remains separate from technical checks. To withdraw this local correction, use the prior candidate 93d55ed on a separate branch or revert 91f157a. Production is unchanged.
+
 ## Cockpit · Day v4.1 · local candidate / HOLD for visual evaluation
 
 Branch cockpit-call-day-filter, runtime 9e04b7f over 44fd8db. Includes 8ec2aaf call-date correction and clinician-selected request colours in page memory. R1 findings at 519f582 closed independently at 462f6f5. Final presentation-only spacing at 9e04b7f. Three synthetic browser tests passed, local screenshots at 1268, 634 and 390 px. No clinical or source writes, no production changes. Previous call-date writer entry historical. Local writer paused for owner evaluation. Next verify remaining release evidence and authorization before merge and installation.
