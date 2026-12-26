@@ -1,3 +1,5 @@
+**B2 · Implementation tested locally, release held for independent fidelity. 40 Backend tests, 43 Cockpit tests and a paired in-process HTTP check with synthetic providers passed. Chromium inspected at 1268 and 634 px. No live Cal or patient access. Backend candidate 7f3bfe8.**
+
 ## Cockpit B2 · Clinic hours and absence · approved implementation
 
 Product Owner confirmed Cal.com alone for absence and first regular hours by clinic, with Google Calendar for information only. [B2 contract](B2_CLINIC_HOURS.md). Cockpit writer for this bounded local design is the current Cockpit session on cockpit/b2-clinic-hours from 96733fa44bb4702a4779043f09c2aaef6c062106. B1 remains closed. R2 covers the new protected external read, scope and privacy. PO approved the protected Backend extension, independent reviews and gated installation on both services. Independent R2 pre-code PASS at 1c200fb, complete scope. Next implement, test and review the exact candidate before release. No change to voice, OR-19A, bookings or clinical data. Earlier entries are historical.

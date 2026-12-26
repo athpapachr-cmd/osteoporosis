@@ -21,7 +21,12 @@
     let closing=false;
     let session,day,target,rows=[],offset,filter,selected,dirty=false,busy=false,updated,extra,linking=false;
     const canLeave=()=>!busy&&(!dirty||confirm("Να φύγεις χωρίς να αποθηκεύσεις τις αλλαγές της προετοιμασίας;"));
+    const hours=window.CockpitClinicHours?.create({
+      valid:()=>!!session&&authorized()&&day===today()&&!sheet.hidden&&!home.hidden&&!main.hidden,
+      denied:()=>window.dispatchEvent(new Event("clinical:unauthenticated"))
+    });
     function reset(){
+      hours?.reset();
       session?.abort();session=null;dirty=busy=linking=false;rows=[];selected=extra=null;
       sheet.replaceChildren();sheet.hidden=true;home.classList.remove("db-open");
     }
@@ -84,7 +89,7 @@
       sheet.hidden=false;home.classList.add("db-open");
       const status=el("div","db-panel","Έλεγχος προγράμματος και προετοιμασίας…");
       extra=el("div","db-extras");
-      sheet.replaceChildren(header(),status,extra,link("Πλήρες ημερολόγιο →",week,"db-button",true));
+      sheet.replaceChildren(header(),...(hours?[hours.node]:[]),status,extra,link("Πλήρες ημερολόγιο →",week,"db-button",true));
       sync();
       sheet.scrollIntoView({block:"start"});
       try{
@@ -135,7 +140,7 @@
       }
       list.append(hint("Τα νεότερα συγκρίνουν το ραντεβού, την τελευταία υπογεγραμμένη καταγραφή και τις ανοιχτές υποχρεώσεις με τον προηγούμενο έλεγχο. Έλεγξε χωριστά τα μηνύματα και το ΓεΣΥ."));
       extra=el("div","db-extras");
-      sheet.replaceChildren(header(),intro,...(!rows.length?[extra]:closing?[extra,list]:[list,extra]));
+      sheet.replaceChildren(header(),...(hours?[hours.node]:[]),intro,...(!rows.length?[extra]:closing?[extra,list]:[list,extra]));
       sync();
     }
     function sync(){
