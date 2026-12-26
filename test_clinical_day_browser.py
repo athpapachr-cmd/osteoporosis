@@ -28,7 +28,8 @@ def test_day():
 
 
 def exercise(browser, width):
-    page = browser.new_page(viewport={"width": width, "height": 1024}, timezone_id="Asia/Nicosia")
+    context = browser.new_context(viewport={"width": width, "height": 1024}, timezone_id="Asia/Nicosia")
+    page = context.new_page()
     page.set_default_timeout(4500)
     page.clock.install(time=datetime(2026, 12, 11, 8, 15, tzinfo=timezone.utc))
     errors, writes = [], []
@@ -152,6 +153,36 @@ def exercise(browser, width):
         expect(referral.locator(".cd-urgent")).to_have_count(0)
         expect(pain.locator(".cd-urgent")).to_have_count(1)
         page.screenshot(path=out / f"choice-{width}.png")
+        page.reload()
+        referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
+        expect(referral).to_contain_text("δική σου επιλογή")
+        other=page.context.new_page()
+        other.route("**/*",handle)
+        other.goto(BASE+"/static/cockpit/patient-requests/")
+        coloured=other.locator("article[data-call-colour=amber]").filter(has_text="Δείγμα Β")
+        expect(coloured).to_be_visible()
+        expect(coloured).to_contain_text("δική σου επιλογή",ignore_case=True)
+        if width == 1268:
+            coloured.locator(".cx-request-head").click()
+            coloured.locator("input[type=checkbox]").click()
+            expect(other.get_by_text("Το αίτημα διεκπεραιώθηκε.")).to_be_visible()
+            assert other.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('cockpit.call-colour.v1.')).length") == 0
+            other.get_by_role("button",name="Αναίρεση",exact=True).click()
+            expect(other.locator("article[data-call-colour=amber]")).to_have_count(0)
+            writes.clear()
+            other.close()
+            page.reload()
+            referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
+            expect(referral.locator(".cd-urgent")).to_have_count(1)
+            referral.locator(".day-options").click()
+            choice=dialog.get_by_label("Χρώμα καρτέλας")
+            choice.select_option("amber")
+            page.keyboard.press("Escape")
+        else:
+            other.close()
+        referral.locator(".day-options").click()
+        choice=dialog.get_by_label("Χρώμα καρτέλας")
+        expect(choice).to_have_value("amber")
         page.keyboard.press("Escape")
         expect(dialog).not_to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

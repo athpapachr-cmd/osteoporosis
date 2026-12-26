@@ -1,3 +1,5 @@
+## Call colour persistence · 26 Dec 2026 · Active writer cockpit-call-colour-persist, base 61cab0e. User authorized implementation, shared browser storage across Day and Patient Requests, tests and production installation. Synthetic browser checks 3/3 including reload, both pages, completion/undo; storage failure test PASS. Independent delta review closing. Next publish PR and verify release.
+
 ## Day v4.1 · 2026-12-26 · My Day v4.1 LIVE · PR #375 f0aef18dbdc329905c257027920af122ff806987 · Render dep-dcnulrp5efls73e6uof0. R1 passed, 17 checks green, health 200, 8/8 deployed files matched. Dia authenticated read-only verification confirmed schedule, calls, bookings, work filters, grouped actions and email summary after refresh. Synthetic three-width checks separate. Source report retained, optional display colour in page memory only. No Reception or Cal.com changes. Day release closed, writer released. Earlier holds and checkpoints are historical.
 
 ## Day v4.1 · Live dep-dcnulrp5efls73e6uof0 f0aef18 · 8/8 assets identical, health 200, anonymous staff-session 503. Checking Day.

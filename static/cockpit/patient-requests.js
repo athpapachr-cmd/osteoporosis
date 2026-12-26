@@ -116,6 +116,11 @@ function bookingsFor(row) {
   return context(row)?.bookings || [];
 }
 
+window.addEventListener("storage",async e=>{
+  if(session && e.key?.startsWith(window.CockpitCallColour?.prefix)){
+    await window.CockpitCallColour.hydrate(rows); if(session)draw();
+  }
+});
 function clinicLabel(clinic) {
   return {limassol: "Λεμεσός", evrychou: "Ευρύχου"}[clinic] || clinic;
 }
@@ -198,6 +203,8 @@ async function load({keepSearch = false} = {}) {
         !["ambiguous_identity", "known_reception_requests"].includes(data.coverage) ||
         !Array.isArray(data.requests)) throw new Error("Invalid Reception requests");
     rows = data.requests;
+    await window.CockpitCallColour?.hydrate(rows);
+    if (active !== session) return;
     coverage = data.coverage;
     status.replaceChildren();
     draw();
@@ -244,6 +251,7 @@ async function setHandled(row, handled, checkbox) {
     if (active !== session) return;
     if (receipt?.todo_id !== row.todo_id || receipt.handled !== handled) throw new Error("Invalid receipt");
     row.handled = handled;
+    if (!row.scheduleCheck && handled) await window.CockpitCallColour?.clear(row);
     saved = true;
   } catch (_) {
     if (active !== session) return;
@@ -399,6 +407,8 @@ async function loadPlan(row, pane, active, signal) {
 
 function article(row) {
   const entry = el("article", "", "entry");
+  const colour=window.CockpitCallColour?.get(row);
+  if(colour) { entry.classList.add("request-colour-"+colour); entry.setAttribute("data-call-colour",colour); }
   const grid = el("div", "", "grid-row");
   const done = row.handled === true;
   const checkContainer = el(row.todo_id ? "label" : "div", "", "check");
@@ -431,6 +441,7 @@ function article(row) {
   const firstSentence = row.narrative?.match(/^.{1,240}?[.!;;](?=\s|$)/su)?.[0];
   const lead = row.legacy_notice ? "Πιθανή ειδοποίηση αναπάντητης σύνδεσης με τον γιατρό" :
     genericSummaries.has(row.summary) && firstSentence ? firstSentence : row.summary;
+  if (colour) topic.append(el("p", "Δική σου επιλογή · "+({red:"Προσοχή",amber:"Ενέργεια",blue:"Ενημέρωση"})[colour], "colour-label"));
   if (issues.length) topic.append(el("strong", issues.join(" · "), "topic"));
   if (!row.scheduleCheck) topic.append(el(issues.length ? "p" : "strong", lead || "Δεν καταγράφηκε αίτημα.", issues.length ? "" : "topic"));
   if (row.legacy_notice || row.transfer_notice) {
@@ -584,7 +595,8 @@ function draw() {
   const filtered = byView[selected.view].filter(row =>
     (selected.category === "all" || row.types.includes(selected.category)) && matchesQuery(row)).sort(compare);
   const flagged = selected.view === "done" ? [] : filtered.filter(row => findings(row).length);
-  flagged.sort((a, b) => Number(b.urgent || false) - Number(a.urgent || false) ||
+  const priority=row=>{const c=window.CockpitCallColour?.get(row);return c ? c==="red" : !!row.urgent;};
+  flagged.sort((a, b) => Number(priority(b)) - Number(priority(a)) ||
     Number(b.scheduleCheck || false) - Number(a.scheduleCheck || false));
   section("attention", views.get("attention"), flagged, article, true);
   const rest = filtered.filter(row => !flagged.includes(row));
