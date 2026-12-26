@@ -6,13 +6,14 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Αιτήματα ασθενών · Clinical Cockpit</title>
-  <link rel="stylesheet" href="/static/cockpit/patient-requests.css?v=standalone-20261212">
+  <link rel="stylesheet" href="/static/cockpit/patient-requests.css?v=b1-20261226">
   <link rel="stylesheet" href="/static/cockpit/shared-nav.css">
+  <link rel="stylesheet" href="/static/cockpit/workspace.css?v=b1-20261226">
   <script src="/static/cockpit/start-page.js?v=20261112" defer></script>
-  <script src="/static/cockpit/shared-nav.js?v=standalone-requests-20261212" defer></script>
-  <script src="/static/cockpit/patient-requests.js?v=standalone-20261212" defer></script>
+  <script src="/static/cockpit/shared-nav.js?v=desk-20261225" defer></script>
+  <script src="/static/cockpit/patient-requests.js?v=b1-20261226" defer></script>
 </head>
-<body>
+<body class="cx">
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/static/cockpit/?view=day" aria-label="Clinical Cockpit · Ημέρα μου">
@@ -37,6 +38,7 @@
         <label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Ταξινόμηση μέσα σε κάθε προτεραιότητα"><option value="groups">Ανά κατηγορία</option><option value="recent">Νεότερα πρώτα</option><option value="oldest">Παλαιότερα πρώτα</option><option value="name">Αλφαβητικά</option></select><span data-icon="down"></span></label>
       </div>
     </div>
+    <div class="cx-requests">
     <div class="tools-sticky" id="toolbar">
     <div class="subbar">
       <div id="views" class="switch" role="group" aria-label="Κατάσταση"></div>
@@ -48,6 +50,7 @@
     </div>
     <div id="source-status" class="pr-source-status" role="status"></div>
     <div id="list"></div>
+    </div>
     <div class="footer"><span id="results" role="status"></span></div>
   </div>
 </main>

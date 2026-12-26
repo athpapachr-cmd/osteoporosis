@@ -92,7 +92,7 @@ body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#0064
 .cx .calendar-shell .eyebrow{display:none}
 .cx .calendar-shell .button{border-radius:9px;font-weight:500;color:var(--teal);border-color:#bdd4d2}
 .cx .calendar-shell :is(.button.primary,.button[aria-pressed=true]){background:var(--teal);color:white}
-.cx .calendar-shell .calendar-toolbar{background:#e2f1f8;padding:8px 14px}
+
 .cx .calendar-shell .week-label{color:#103b42}
 .cx .calendar-shell .week-grid>*{border-radius:14px;border-color:#d6e5e3;min-width:0;overflow-wrap:anywhere}
 @media(min-width:1000px){
@@ -151,4 +151,113 @@ body.cx:has(.ce-bar){--rail:clamp(192px,15.2vw,240px);--ink:#172629;--teal:#0064
 @media(max-width:560px){
   .cx .cd .cd-hero .cd-tools{flex-wrap:wrap}
   .cx .clinical-active-visit:has(.pv-ready) .clinical-visit-identity{padding-right:0}
+}
+
+/* B1 · protected lists and chart */
+.cx .cx-initials{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;
+  font:550 13px var(--face);color:#05625d;background:#dcf4f1}
+.cx :is(.wl-patient,.entry):nth-child(3n+2) .cx-initials{background:#e3eafd;color:#355ca1}
+.cx :is(.wl-patient,.entry):nth-child(3n) .cx-initials{background:#ebe7fc;color:#564e9f}
+.cx .is-alert .cx-initials{background:#ffe5da;color:#a3482e}
+.cx .cx-excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.cx .pr-page,.cx .shell:has(#doctorObligationsView:not([hidden])){width:calc(100% - 32px);max-width:1600px;padding-top:4px}
+.cx .pr-page h1,.cx #doctorObligationsView .doctor-library-header h2{
+  margin:0;font:550 clamp(25px,2.52vw,38px)/1.16 var(--face);letter-spacing:-.035em;color:var(--ink)}
+.cx .pr-page .titlebar,.cx #doctorObligationsView .doctor-library-header{margin:0 0 14px;flex-wrap:wrap}
+.cx #doctorObligationsView .eyebrow,.cx #wlRail:empty{display:none}
+.cx .wl-layout:has(#wlRail:empty){grid-template-columns:minmax(0,1fr)}
+.cx #wlBuckets{display:flex;flex-wrap:wrap;gap:4px;padding:12px;margin:0;border-bottom:1px solid var(--edge)}
+.cx #wlBuckets button,.cx .pr-page .tab{font:550 14px/1.25 var(--face);padding:8px 11px;min-height:34px;
+  color:#465b62;background:transparent;border:0;box-shadow:none;border-radius:18px;gap:6px}
+.cx #wlBuckets button strong{font-size:13px}
+.cx #wlBuckets button:is(:hover,[aria-pressed=true]),.cx .pr-page .tab[aria-pressed=true]{background:#e0f2ed;color:#005650}
+.cx .wl-toolbar{padding:10px 14px 3px}
+.cx .wl-toolbar :is(select,input){min-height:35px}
+.cx .wl-list #doctorObligationsShown{padding:7px 16px;font-size:13px;font-weight:500}
+.cx .wl-list .doctor-obligation-actions{margin:0 14px 5px}
+.cx .wl-head .cx-person{display:flex;gap:10px;align-items:center}
+.cx .wl-head .cx-person strong{font-weight:550;min-width:0}
+.cx .wl-head b{border-radius:16px;font-size:13px;padding:4px 9px}
+.cx .wl-patient .wl-head{min-height:68px;padding:11px 16px}
+.cx .wl-arrow{font:500 14px var(--face);text-align:right}
+@media(min-width:721px){
+  .cx .wl-patient .wl-head{grid-template-columns:1.2fr 1.8fr .88fr 93px}
+}
+.cx .cx-requests{border-radius:16px;border:1px solid var(--edge);background:white}
+.cx .pr-page .tools-sticky{background:white;border-radius:16px 16px 0 0;padding:8px 14px 0}
+.cx .pr-page .switch,.cx .pr-page .subbar,.cx .pr-page .filters{gap:5px;flex-wrap:wrap}
+.cx .pr-page .subbar{padding-bottom:7px}
+.cx .pr-page .tab:after,.cx .pr-page .cols{display:none}
+.cx .pr-page .filters{padding:8px 0}
+.cx .pr-page .filters button{font:500 13px var(--face);border-radius:8px;padding:6px 9px}
+.cx .pr-page .section{margin:0 12px 8px}
+.cx .pr-page .section-head{padding:5px 4px;margin:0}
+.cx .pr-page .section-head h2{font-size:16px}
+.cx .pr-page .stack{border-radius:10px}
+.cx .pr-page .grid-row{padding-block:11px;font-size:14px;line-height:1.35}
+.cx .pr-page .name{font:550 15px/1.3 var(--face)}
+.cx .pr-page .topic{font-size:14px;font-weight:550}
+.cx .pr-page .contact .hint{font-size:12px;margin-top:3px}
+.cx .pr-page .phone{font-size:13px}
+.cx .pr-page .link{font-size:13px;padding-block:4px}
+@media(min-width:831px){
+  .cx .pr-page .contact{padding-left:9px}
+}
+.cx .pv-ready #captureOpen{width:auto;min-height:38px;padding:9px 15px;border-radius:10px;white-space:nowrap;font:550 14px var(--face)}
+.cx .clinical-active-visit:has(.pv-ready) #visitSelectedSource:not([hidden]){font-size:11px;margin:0}
+.cx .pv-ready .pv-tabs{margin:0 0 6px}
+.cx .pv-ready .pv-tabs .pv-tab{font-size:13px;padding:6px 0}
+.cx .pv-ready .pv-card{padding:12px 16px}
+.cx .pv-ready .pv-card h3{font:550 17px/1.32 var(--face);margin:0;overflow-wrap:anywhere}
+.cx .pv-ready .pv-rail.cx-single{margin:7px 0 0;padding:0}
+.cx .pv-ready .cx-single .pv-stop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;
+  text-align:left;padding:9px 13px;min-width:0;flex:1 1 100%;cursor:default}
+.cx .pv-ready .cx-single .pv-stop strong{flex:1 1 160px;display:block;overflow-wrap:anywhere;color:var(--teal)}
+.cx .cx-single .pv-route{margin:0;align-self:center;border-radius:14px;padding:5px 10px}
+.cx-point{width:12px;height:12px;background:var(--teal);box-shadow:0 0 0 4px #bde3db;border-radius:50%}
+.cx .pv-ready .cx-summary{border:0;margin:0;padding-top:11px}
+.cx .cx-summary>.pv-pair{display:block;margin:0;font-size:15px;line-height:1.45}
+.cx .pv-ready .cx-summary .pv-step{display:flex;justify-content:space-between;align-items:center;margin:0;gap:5px}
+.cx .cx-summary .pv-step .pv-link{text-align:left;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.cx .pv-ready .patient-obligation-link[hidden]{display:none}
+.cx .pv-ready .patient-chart-obligations:not(:has(>.patient-obligation-link:not([hidden])))>h3{display:none}
+.cx .pv-ready .patient-chart-obligations{padding:10px 16px}
+.cx .pv-ready .cx-detail summary,.cx .pv-ready .cx-summary .pv-pair button{font-size:13px}
+@media(max-width:720px){
+  .cx .pr-page{width:calc(100% - 18px)}
+  .cx .pr-page .tools-sticky{padding:8px}
+  .cx .pr-page .section{margin-inline:6px}
+  .cx .pr-page .grid-row>.contact{display:flex;flex-wrap:wrap;gap:6px}
+  .cx #wlBuckets button,.cx .pr-page .tab{font-size:13px;padding:7px 8px}
+  .cx .wl-toolbar{grid-template-columns:1fr 1fr}
+  .cx .wl-toolbar input{grid-column:1/-1}
+  .cx .wl-head span.cx-person{grid-column:1;grid-row:1}
+  .cx .pv-ready .pv-card{padding:10px 12px}
+  .cx .pv-ready .pv-tabs{gap:0 10px}
+}
+
+.cx .cx-request-head{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(16%,30%) 90px;
+  align-items:center;gap:14px;padding:13px 15px;width:100%;text-align:left;color:var(--ink);font:500 15px/1.35 var(--face)}
+.cx .cx-request-head:hover,.cx .cx-request-head[aria-expanded=true]{background:#e8f6f166}
+.cx .cx-request-head[aria-expanded=true]{border-bottom:1px solid var(--edge)}
+.cx .cx-request-copy strong{font-weight:550}
+.cx .cx-request-copy small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#47606a;font-size:13px;margin-top:3px}
+.cx .cx-request-head .cx-tag{background:#e2f4ee;padding:5px 10px;color:#075e57;border-radius:12px;justify-self:start;font-size:13px}
+.cx .is-alert .cx-request-head .cx-tag{background:#ffe5da;color:#923727}
+.cx .cx-request-arrow{text-align:right;font-size:14px;color:var(--teal)}
+.cx .cx-request-detail[hidden]{display:none}
+@media(max-width:720px){
+  .cx .cx-request-head{grid-template-columns:34px minmax(0,1fr) auto;gap:6px 10px;padding:11px}
+  .cx .cx-request-head .cx-request-copy{grid-column:2/-1;min-width:0}
+  .cx .cx-request-head .cx-tag{grid-column:2}
+  .cx .cx-request-arrow{font-size:13px}
+}
+
+.cx .cx-count{vertical-align:middle;border-radius:20px;background:#dff3ed;color:#006458;font:600 13px var(--face);padding:3px 8px}
+.cx .pv-ready .cx-filters:empty,.cx .pv-ready .pv-inline:empty{display:none}
+.cx .pv-ready .pv-course .pv-stop:last-child:not(:first-child) i{margin-right:50%}
+.cx .pv-ready .pv-course .pv-stop:last-child:not(:first-child) i:before{left:100%}
+.cx .pv-ready .pv-course .pv-stop:last-child i:after{display:none}
+@media(min-width:561px) and (max-width:720px){
+  .cx .pv-ready .pv-tabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;column-gap:16px}
 }

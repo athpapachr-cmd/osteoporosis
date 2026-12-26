@@ -507,7 +507,9 @@
         filters.append(hint('Αναφορές σε λόγο επίσκεψης ή κλινική εκτίμηση'));
       }
       const controls=div('pv-inline');
-      for(const [delta,text,name] of [[1,'←','Παλαιότερη επίσκεψη'],[-1,'→','Νεότερη επίσκεψη']]){
+      const single=indices.length===1;
+      rail.classList.toggle('cx-single',single);
+      if(!single)for(const [delta,text,name] of [[1,'←','Παλαιότερη επίσκεψη'],[-1,'→','Νεότερη επίσκεψη']]){
         const b=button(text,()=>choose(indices[pos+delta]));
         b.setAttribute('aria-label',name);
         b.disabled=indices[pos+delta]==null;
@@ -519,10 +521,13 @@
         const tasks=origin(x),open=tasks.filter(active);
         const first=open[0]||tasks[0];
         const action=first?.description||facts(x.clinical,'completed_actions')||plan(x.clinical)||facts(x.clinical,'clinical_impression','findings');
-        const stateText=first?label(first)+(tasks.length>1?' · +'+(tasks.length-1):''):'';
+        const stateText=open.length?(open.length===1?'1 εκκρεμότητα':open.length+' εκκρεμότητες'):
+          first?label(first):'';
         const b=button(hint(fmt(x.date)),()=>choose(i),'pv-stop');
-        b.append(strong(title(x)),el('i',''),el('span','pv-action',action||''),
-          el('span','pv-route'+(open.length?' pv-open':''),stateText));
+        if(single)b.prepend(el('span','cx-point'));
+        b.append(strong(title(x)));
+        if(!single)b.append(el('i',''),el('span','pv-action',action||''));
+        b.append(el('span','pv-route'+(open.length?' pv-open':''),stateText));
         b.title=[title(x),action,stateText].filter(Boolean).join(' · ');
         b.dataset.encounterId=x.encounter_id;
         b.setAttribute('aria-pressed',String(i===selected));rail.prepend(b);
@@ -531,20 +536,33 @@
         });
       });
       const steps=origin(visit);
+      function excerpt(name,value){
+        if(!value||value.length<=175&&value.split('\n').length<=3)return pair(name,value);
+        const box=pair(name,value),copy=box.lastElementChild;
+        copy.classList.add('cx-excerpt');
+        const more=button('Περισσότερα',()=>{
+          const folded=copy.classList.toggle('cx-excerpt');
+          more.textContent=folded?'Περισσότερα':'Λιγότερα';
+          more.setAttribute('aria-expanded',String(!folded));
+        },'pv-link');
+        more.setAttribute('aria-expanded','false');
+        box.append(more);
+        return box;
+      }
       const content=div('pv-encounter');
       if(c)ui.summary(content,c);
       else content.append(hint('Δεν υπάρχει δομημένη σύνοψη για αυτή την επίσκεψη.'));
       const notes=[...events('review').filter(e=>current(e,visit)).map(x=>pair('Δική μου κρίση',x.text)),
         ...events('call').filter(e=>current(e,visit)).map(e=>pair('Επικοινωνία · '+fmt(e.at),e.text))];
       return div('pv-stack pv-history',
-        div('pv-card pv-course',div('pv-between',el('h3','','Πορεία ασθενούς · '+visits.length),controls),filters,rail),
+        div('pv-card pv-course',div('pv-between',el('h3','','Πορεία ασθενούς ',el('span','cx-count',String(visits.length))),controls),filters,rail),
         div('pv-card pv-detail',
-          div('pv-between',el('h3','',fmt(visit.date)+' · '+title(visit)),button('Πλήρης επίσκεψη →',()=>ui.visit(visit),'pv-link')),
+          div('pv-between',el('h3','',fmt(visit.date)+(single&&title(visit).length>45?' · Σύνοψη επίσκεψης':' · '+title(visit))),button('Πλήρης επίσκεψη →',()=>ui.visit(visit),'pv-link')),
           div('cx-fields cx-summary',
-            pair('Κλινική εικόνα',facts(c,'clinical_impression','findings')||c?.reason_for_visit?.text),
-            pair('Τι αποφασίστηκε',plan(c)),
+            excerpt('Κλινική εικόνα',facts(c,'clinical_impression','findings')||c?.reason_for_visit?.text),
+            excerpt('Τι αποφασίστηκε',plan(c)),
             div('',strong('Τι ακολούθησε'),
-              facts(c,'completed_actions')?pair('Καταγράφηκαν ως ολοκληρωμένα',facts(c,'completed_actions')):null,
+              facts(c,'completed_actions')?excerpt('Καταγράφηκαν ως ολοκληρωμένα',facts(c,'completed_actions')):null,
               ...steps.map(t=>div('pv-between pv-step',button(t.description,()=>ui.pending(t),'pv-link'),hint(label(t)))),
               !steps.length&&!facts(c,'completed_actions')?hint('Χωρίς συνδεδεμένες ενέργειες'):null)),
           el('details','cx-detail',el('summary','pv-link','Αναλυτικά στοιχεία επίσκεψης'),content),
@@ -654,6 +672,7 @@
         const b=button(name,()=>show(k),'pv-tab');b.setAttribute('aria-pressed',String(tab===k));return b;
       }));
       for(const section of old)section.hidden=tab!=='overview';
+      ui.showRemaining(new Set(tab==='overview'&&visits[selected]?origin(visits[selected]):[]));
       const rows=state&&tab==='overview'?questions():[];
       ui.planning.hidden=!rows.length;
       ui.planning.parentElement.classList.toggle('has-stored-focus',!!rows.length);
@@ -661,7 +680,7 @@
       const views={
         overview:()=>div('pv-stack',journey(),prep,div('pv-note pv-between',
           div('',strong('Επόμενη επίσκεψη'+(latest?' · τελευταία καταγραφή '+fmt(latest.date):'')),
-            state?hint(counts(rows)+' · '+outstanding().length+' προσωπικές εργασίες'):hint('Δεν έχουν επιβεβαιωθεί τα συμπληρωματικά στοιχεία.')),
+            state?hint(outstanding().length+' προσωπικές εργασίες'):hint('Δεν έχουν επιβεβαιωθεί τα συμπληρωματικά στοιχεία.')),
           button('Προετοιμασία',()=>show('review')))),
         vis:()=>card('Ιστορικό επισκέψεων',...visits.map(x=>div('pv-line',button(fmt(x.date)+' · '+title(x),()=>ui.visit(x),'pv-link'),plan(x.clinical))),visits.length?null:hint('Δεν έχει καταγραφεί επίσκεψη.')),
         timeline:journey,files:results,review,com:communication,todo:()=>div('pv-stack',tasks(),card('Ιστορικό εργασιών',

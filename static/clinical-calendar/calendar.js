@@ -191,8 +191,9 @@
     const time = start ? fmtTime.format(start) : "—";
     const accessible = time + " · " + patient + " · " + label + (reason ? " · " + reason : "");
     const marker = category === "other" ? "" : `<span class="appt-indicator ${esc(category)}" aria-hidden="true"></span>`;
-    return `<div class="appt-entry"><button type="button" class="appt-row" data-appointment-key="${esc(key)}" data-base-label="${esc(accessible)}" aria-label="${esc(accessible)}" title="${esc(patient + " · " + label + (reason ? " · " + reason : ""))}">
-      <time>${esc(time)}</time><span class="appt-copy"><span class="appt-name">${esc(patient)}</span>${reason ? `<span class="appt-reason">${esc(reason)}</span>` : ""}</span>${marker}<span class="appt-now" hidden aria-hidden="true">Τώρα</span>
+    const place = {limassol:"Λεμεσός",evrychou:"Ευρύχου",other:"Άλλο"}[row.clinic_override || clinicKey(row.clinic)] || row.clinic || "";
+    return `<div class="appt-entry" data-category="${esc(category)}"><button type="button" class="appt-row" data-appointment-key="${esc(key)}" data-base-label="${esc(accessible)}" aria-label="${esc(accessible)}">
+      <time>${esc(time)}</time><span class="appt-copy"><span class="appt-name">${esc(patient)}</span>${reason ? `<span class="appt-reason">${esc(reason)}</span>` : ""}${place ? `<span class="cx-place">${esc(place)}${row.clinic_override ? " · Cockpit" : ""}</span>` : ""}</span>${marker}<span class="appt-now" hidden aria-hidden="true">Τώρα</span>
     </button>${ambiguous ? "" : `<button type="button" class="appt-options" data-appointment-key="${esc(key)}" aria-label="Επιλογές ραντεβού · ${esc(patient)}" title="Επιλογές ραντεβού">⋯</button>`}</div>`;
   }
 
@@ -405,6 +406,16 @@
     });
   }
 
+  let denseChoice = null;
+  function setDensity(dense) {
+    $("#weekGrid").classList.toggle("cx-dense", dense);
+    $("#compactWeek").setAttribute("aria-pressed", String(dense));
+  }
+  $("#compactWeek").addEventListener("click", () => {
+    denseChoice = !$("#weekGrid").classList.contains("cx-dense");
+    setDensity(denseChoice);
+  });
+
   function renderWeek(rows, monday, mode) {
     const counts = new Map();
     (rows || []).forEach(row => counts.set(String(row.appointment_id), (counts.get(String(row.appointment_id)) || 0) + 1));
@@ -441,6 +452,7 @@
     const grid = $("#weekGrid");
     grid.innerHTML = "";
     grid.dataset.days = String(dayCount);
+    setDensity(denseChoice ?? Array.from(grouped.values()).some(items => items.length >= 12));
     for (let i = 0; i < dayCount; i += 1) {
       const day = addDays(monday, i);
       const key = dateKey(day);
@@ -449,14 +461,14 @@
       const col = document.createElement("section");
       col.className = "day-column";
       col.dataset.date = key;
-      col.innerHTML = `<div class="day-head"><strong>${esc(fmtDay.format(day))} <span class="today-label" hidden>· Σήμερα</span></strong><span>${esc(fmtDate.format(day))} · ${items.length}</span></div><div class="day-body">${items.length ? items.map(item => appointmentHtml(item.row, item.key, appointmentRows.get(item.key).ambiguous)).join("") : '<div class="empty-day">Δεν υπάρχουν ραντεβού σε αυτή την προβολή.</div>'}</div>`;
+      col.innerHTML = `<div class="day-head"><strong>${esc(fmtDay.format(day))} <span class="today-label" hidden>· Σήμερα</span></strong><span>${esc(fmtDate.format(day))}</span><b>${items.length}</b></div><div class="day-body">${items.length ? items.map(item => appointmentHtml(item.row, item.key, appointmentRows.get(item.key).ambiguous)).join("") : '<div class="empty-day">Χωρίς ραντεβού στην προβολή</div>'}</div>`;
       grid.appendChild(col);
     }
     const notice = $("#weekendNotice");
     notice.replaceChildren();
     notice.hidden = dayCount !== 5;
     if (dayCount === 5) {
-      notice.append(document.createTextNode("Σαββατοκύριακο: " + weekendCount + " ραντεβού συνολικά, ανεξάρτητα από φίλτρα · "));
+      notice.append(document.createTextNode("Σαββατοκύριακο · " + weekendCount + " ραντεβού πριν τα φίλτρα · "));
       const show = document.createElement("button");
       show.type = "button";
       show.textContent = "Προβολή 7 ημερών";
@@ -465,7 +477,7 @@
     }
     refreshTimeIndicators();
     const modeLabel = mode === "all" ? "όλες οι κατηγορίες" : mode === "osteoporosis" ? "οστεοπόρωση" : (CATEGORY_LABELS[mode] || "επιλεγμένη κατηγορία");
-    setStatus(`${visibleCount} ραντεβού · ${modeLabel}${query ? " · αναζήτηση" : ""}${weekReadAt ? " · ανάγνωση " + fmtTime.format(weekReadAt) : ""}`, "ok");
+    setStatus(`${visibleCount} ραντεβού από ${appointmentRows.size} · ${modeLabel}${query ? " · αναζήτηση" : ""}${weekReadAt ? " · ανάγνωση " + fmtTime.format(weekReadAt) : ""}`, "ok");
 
     const osteoporosis = visibleRows.filter(x => ["osteoporosis_first", "osteoporosis_review", "osteoporosis_unspecified"].includes(x.category)).length;
     $("#countOsteoporosis").textContent = osteoporosis;

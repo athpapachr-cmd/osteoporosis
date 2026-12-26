@@ -34,6 +34,7 @@ def exercise(browser, width, tmp_path):
                     review_date="2026-12-12", checkpoints={"next_checkpoint": {"question": "Παραλήφθηκε το έγγραφο;"}})
                for i, s in enumerate(["Μαγνητική γόνατος", "Μέτρηση DXA", "Αναλύσεις αίματος"])]
     pending[0].update(lifecycle={"revision":0},checkpoint_write_allowed=True,source_encounter_id="visit")
+    appointments_available = False
     decisions=[]
     more=[dict(pending[1], patient_id=f"example{i}",patient_name=f"Δείγμα {i}",
                source_date=f"2026-10-{i+1:02d}", pending_id=f"other{i}", status="open",
@@ -104,7 +105,7 @@ def exercise(browser, width, tmp_path):
         if path.endswith("/agenda"):
             day="2026-12-12" if "tomorrow" in req.url else DAY
             return reply(dict(day=day,slots=[dict(patient="sample",date=day,time="11:00",ambiguous=False),
-                  dict(patient=None,name="Δείγμα 0",date=day,time="13:00",ambiguous=True)] if day!=DAY else []))
+                  dict(patient=None,name="Δείγμα 0",date=day,time="13:00",ambiguous=True)] if appointments_available and day!=DAY else []))
         return reply(dict(authenticated=True, staff_role="clinician", applications=[], cases=[], counts={},
                           has_more=False, items=[], appointments=[], total=0, upcoming=[]))
 
@@ -139,6 +140,12 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".desk-notice")).to_be_visible()
     capture("mail")
     goto("?view=obligations")
+    expect(page.locator(".wl-head")).to_have_count(5)
+    expect(page.locator("#wlRail")).to_be_hidden()
+    assert page.locator(".wl-list").bounding_box()["width"] >= page.locator(".wl-layout").bounding_box()["width"]-2
+    capture("obligations-wide")
+    appointments_available = True
+    page.locator("#doctorObligationsReload").click()
     expect(page.locator(".wl-head")).to_have_count(5)
     expect(page.locator(".wl-head").first).to_contain_text("Εκπρόθεσμη")
     expect(page.locator("#wlRail")).to_contain_text("Αύριο")

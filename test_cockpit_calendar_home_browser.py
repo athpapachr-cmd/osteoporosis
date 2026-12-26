@@ -159,6 +159,12 @@ def test_busy_week_compact_rows_details_and_keyboard():
             expect(page.locator("#connectionStatus")).to_contain_text("77 ραντεβού")
             rows = page.locator(".appt-row")
             expect(rows).to_have_count(77)
+            density = page.locator("#compactWeek")
+            expect(density).to_have_attribute("aria-pressed", "true")
+            density.click()
+            expect(rows.first.locator(".cx-place")).to_be_visible()
+            assert rows.first.bounding_box()["height"] > 40
+            density.click()
             assert rows.first.bounding_box()["height"] <= 40
             expect(rows.first.locator(".appt-reason")).to_have_text("<img src=x> Πλήρης συνθετικός λόγος για την επίσκεψη με αρκετές επιπλέον λέξεις για δοκιμή συντόμευσης")
             assert rows.first.locator("img").count() == 0

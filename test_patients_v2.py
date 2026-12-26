@@ -214,6 +214,12 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         screen("registry")
         click("Αύριο 1")
         p.locator(".pv-name").click()
+        expect(p.locator(".cx-single .pv-stop")).to_have_count(1)
+        expect(p.get_by_role("button", name="Παλαιότερη επίσκεψη")).to_have_count(0)
+        for width in (1440, 634):
+            p.set_viewport_size({"width":width,"height":810})
+            screen(f"single-{width}")
+        p.set_viewport_size({"width":1440,"height":960})
         click("Εκκρεμότητες")
         click("Κλήση για ραντεβού")
         expect(p.locator('dialog.pv [name="waiting"]')).to_have_value("Γραμματεία")
@@ -337,7 +343,7 @@ def test_linear_chart(clinical, tmp_path):
         row = draft().model_dump(mode="json")
         row["encounter_date"] = f"2026-10-0{i}"
         row["reason_for_visit"]["text"] = f"Επανέλεγχος {i}" + (" · Δεξί γόνατο" if i%2==0 else " · Ώμος")
-        row["findings"][0]["text"] = f"Εύρημα {i}"
+        row["findings"][0]["text"] = f"Εύρημα {i}" + (" Δοκιμή εκτενούς καταγραφής."*10 if i==4 else "")
         row["pending"] = row["pending"][:1]
         item = row["pending"][0]
         item["description"] = item["source_excerpt"] = f"Απεικόνιση {i}"
@@ -380,6 +386,13 @@ def test_linear_chart(clinical, tmp_path):
             rail = page.locator(".pv-rail")
             expect(rail.locator(".pv-stop")).to_have_count(4)
             expect(page.locator(".patient-timeline")).to_have_count(0)
+            expect(rail.locator(".pv-route").first).to_have_text("1 εκκρεμότητα")
+            other = page.locator(".patient-chart-obligations > .patient-obligation-link:visible")
+            expect(other).to_have_count(3)
+            expect(other.filter(has_text="Απεικόνιση 4")).to_have_count(0)
+            more = page.locator(".cx-summary").get_by_role("button", name="Περισσότερα").first
+            more.click()
+            page.locator(".cx-summary").get_by_role("button", name="Λιγότερα").first.click()
             expect(rail.locator('[aria-pressed=true]')).to_contain_text("Επανέλεγχος 4")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if width >= 634:
@@ -389,6 +402,8 @@ def test_linear_chart(clinical, tmp_path):
             expect(rail.locator(".pv-stop")).to_have_count(2)
             page.get_by_role("button", name="Παλαιότερη επίσκεψη").click()
             expect(page.locator(".pv-step")).to_contain_text("Απεικόνιση 2")
+            expect(other.filter(has_text="Απεικόνιση 2")).to_have_count(0)
+            expect(other.filter(has_text="Απεικόνιση 4")).to_have_count(1)
             page.locator(".cx-filters").get_by_text("Όλα 4").click()
             rail.locator(".pv-stop").last.click()
             page.screenshot(path=tmp_path/f"journey-{width}.png")

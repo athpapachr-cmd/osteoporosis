@@ -927,6 +927,7 @@
       const grid=el(chartOverview,'div','','patient-chart-grid patient-chart-snapshot');
       const latest=data.visits[0];const c=latest?.clinical;
       const unified=window.CockpitPatients&&!data.demographics.synthetic_scenario&&id!=='cockpit-cp1-test';
+      if(unified)$('captureOpen').textContent='＋ Νέα επίσκεψη';
       if(!unified){
         const overview=el(grid,'section','','patient-chart-card');el(overview,'h3','Κλινική εικόνα');
         if(c){
@@ -944,6 +945,7 @@
       const activePending=data.pending.filter(p=>['open','awaiting_patient','awaiting_result'].includes(p.status));
       const finished=data.pending.filter(p=>p.status==='resolved');
       const deleted=data.pending.filter(p=>p.status==='cancelled');
+      const activeLinks=new Map();
       function obligationLink(parent,item){const row=el(parent,'div','','patient-obligation-link');
         const b=button(row,item.description,()=>showPending(id,item));b.classList.add('pending-open');b.setAttribute('aria-haspopup','dialog');
         const route=unified&&item.status!=='resolved'&&item.status!=='cancelled'&&window.CockpitWorklist?.routeLabel(item.lifecycle?.worklist);
@@ -952,7 +954,10 @@
       if(activePending.length||finished.length||deleted.length){
         const pending=el(grid,'section','','patient-chart-card patient-chart-obligations');
         el(pending,'h3','Υποχρεώσεις');
-        for(const item of activePending)obligationLink(pending,item);
+        for(const item of activePending){
+          obligationLink(pending,item);
+          activeLinks.set(item,pending.lastElementChild);
+        }
         if(finished.length){const done=el(pending,'details','','completed-obligations');done.open=openedTaskHistory;el(done,'summary','Ολοκληρωμένες υποχρεώσεις · '+finished.length);for(const item of finished)obligationLink(done,item);}
         if(deleted.length){const history=el(pending,'details','','patient-deleted-obligations');el(history,'summary','Διαγραμμένες υποχρεώσεις · '+deleted.length);for(const item of deleted)obligationLink(history,item);}
       }
@@ -1050,7 +1055,11 @@
         if(historical.length){const history=el(body,'details','','completed-obligations');el(history,'summary','Ιστορικό υποχρεώσεων · '+historical.length);renderPending(el(history,'div'),id,historical);}
       }
       if(unified){
-        window.CockpitPatients.mount(data,{overview:chartOverview,planning,summary:(parent,v)=>clinicalSummary(parent,v,null,{showFocus:false}),visit:x=>showVisit(id,x.encounter_id),
+        window.CockpitPatients.mount(data,{overview:chartOverview,planning,
+          showRemaining(shown){
+            for(const [item,row] of activeLinks)row.hidden=shown.has(item);
+          },
+          summary:(parent,v)=>clinicalSummary(parent,v,null,{showFocus:false}),visit:x=>showVisit(id,x.encounter_id),
           pending:item=>showPending(id,item),heidi:isHeidiVisit,grounded:heidiAdviceGrounded,
           available:()=>ticket===generation&&patientId===id&&composer.hidden&&!pendingBusy});
       }
