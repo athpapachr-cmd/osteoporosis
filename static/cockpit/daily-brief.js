@@ -264,7 +264,7 @@
       const later=section("rest","Υπόλοιπος προγραμματισμός · "+rest.length,[]);
       if(rest.length&&rest.length===active.length)tasks.append(hint("Δεν εμφανίζονται σημερινές ή εκπρόθεσμες εργασίες."));
 
-      for(const [id,title] of [["late","Εκπρόθεσμες προς έλεγχο"],["today","Σήμερα"],["tomorrow","Αύριο"],
+      for(const [id,title] of [["late","Εκπρόθεσμες προς έλεγχο"],["today","Σήμερα"],["previous","Παλαιότερες κλήσεις"],["tomorrow","Αύριο"],
           ["later","Μετά το αύριο"],["wait","Σε αναμονή"],["visit","Στην επίσκεψη"],["none","Χωρίς προθεσμία"]]){
         const rows=active.filter(r=>r.status===id);
         if(!rows.length)continue;
@@ -273,15 +273,15 @@
         const sample=rows[0];
         group.firstChild.append(hint([sample.date,sample.name,sample.text].filter(Boolean).join(" · ")));
         if(id==="late")group.className="db-late";
-        if(id==="today"||id==="tomorrow"||id==="late"){
+        if(id==="today"||id==="tomorrow"||id==="late"||id==="previous"){
           const jump=fullList("Λίστα ημέρας",()=>showJobs(id));
           jump.setAttribute("aria-label","Εμφάνιση εργασιών · "+label);
-          (id==="tomorrow"?later:tasks).append(el("div","db-bucket",group,jump));
+          (["tomorrow","previous"].includes(id)?later:tasks).append(el("div","db-bucket",group,jump));
         }else later.append(group);
       }
       if(rest.length)tasks.append(later);
       if(!active.length)tasks.append(hint("Δεν εμφανίζονται ανοιχτές δεσμεύσεις στις διαθέσιμες πηγές."));
-      const note=hint("Μετράμε θέματα, όχι ασθενείς. Οι εκκρεμείς κλήσεις εμφανίζονται σήμερα με την ώρα λήψης ή επανάκλησης. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή.");
+      const note=hint("Μετράμε θέματα, όχι ασθενείς. Το «Σήμερα» περιλαμβάνει τις σημερινές κλήσεις και τις επανακλήσεις που έχουν οριστεί για σήμερα. Οι παλιότερες ανοιχτές κλήσεις εμφανίζονται χωριστά. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή.");
       if(undated)tasks.append(fullList("Χειρουργεία προς προγραμματισμό · "+undated,unscheduled));
       const pieces=[];
       if(!ready())pieces.push(warning("Μερική ενημέρωση. Οι αριθμοί αφορούν μόνο τα διαθέσιμα στοιχεία. Έλεγξε τις πηγές."));

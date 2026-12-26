@@ -1,3 +1,7 @@
+## Cockpit · call dates · local writer active
+
+Owner approved the Today filter correction. Branch cockpit-call-day-filter from 44fd8db6065da52a9e47ce3770fa8c9a3ffc861b. R1 presentation only. Separate past open calls from today's entries using Cyprus dates and existing callback reminders, keep visible in Day and Briefing. Preserve explicit flags, decisions, identity, completion and source data. Two-call investigation limited to the two requested records. Synthetic Day, Briefing and Desk checks passed. Next independent R1 review, then hold for owner release decision. No installation requested for this step.
+
 ## 26 December 2026 · Cockpit browser preferences installed · writer closed
 
 PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93db91dbeaa761fca1f2eccf3cfa. GitHub 24/24. Synthetic Chromium profile restart restored all five layout values. Staff-specific choices remain separate. Render dep-dcnpo3tckfvc7396bkl0 live at 10:52:25 UTC. Nine production assets matched, health 200, staff-session 503 Staff access is not enabled. Shared key uses local browser profile layout bits only. Prior runtime 33a24ba55fd9b6db9ef29b661516d7e59aa69c79. Earlier entries historical.

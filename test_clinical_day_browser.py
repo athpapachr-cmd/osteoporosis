@@ -209,6 +209,11 @@ def test_step_a_open_tasks_and_tools(tmp_path):
     rows = [dict(todo_id=f"req-{i}", name=f"Δείγμα {i}", summary="Επικοινωνία", types=["callback"],
                  logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=i==6,
                  urgent=i<5, repeat=0) for i in range(7)]
+    for label, logged in (("Παλιά κλήση", "2026-12-09T08:00:00Z"),
+                          ("Χθεσινή κλήση", "2026-12-10T21:59:00Z"),
+                          ("Σημερινή επανάκληση", "2026-12-08T08:00:00Z")):
+        rows.append(dict(rows[5], todo_id="call-"+label, name=label, logged_at=logged))
+    rows[5]["logged_at"] = "2026-12-10T22:01:00Z"  # 00:01 in Cyprus
     pending = [dict(patient_id="sample", patient_name="Συνθετικό", pending_id=f"test{i}",
                     description=f"Έλεγχος {i}", status="open", review_date=d, item_type="test",
                     source_date=DAY) for i,d in enumerate(["2026-12-12","2026-12-19",None])]
@@ -245,8 +250,22 @@ def test_step_a_open_tasks_and_tools(tmp_path):
             page.clock.install(time=datetime(2026,12,11,8,15,tzinfo=timezone.utc))
             page.on("pageerror",lambda e: errors.append(str(e)))
             page.route("**/*",handle)
+            import hashlib
+            retry_key = "ce.retry.v1."+hashlib.sha256("call-Σημερινή επανάκληση".encode()).hexdigest()
+            retry_time = int(datetime(2026,12,11,10,tzinfo=timezone.utc).timestamp()*1000)
+            page.add_init_script(f"localStorage.setItem('{retry_key}', '{retry_time}')")
             page.goto(BASE+"/static/cockpit/?view=day")
             expect(page.locator(".cd-urgent")).to_have_count(5)
+            jobs = page.locator("#cd-jobs")
+            expect(jobs).to_contain_text("Δείγμα 5")
+            expect(jobs).to_contain_text("Σημερινή επανάκληση")
+            expect(jobs).not_to_contain_text("Παλιά κλήση")
+            expect(jobs).not_to_contain_text("Χθεσινή κλήση")
+            jobs.get_by_role("button",name="Παλαιότερες κλήσεις 2").click()
+            expect(jobs).to_contain_text("Παλιά κλήση")
+            expect(jobs).to_contain_text("Χθεσινή κλήση")
+            expect(jobs).not_to_contain_text("Σημερινή επανάκληση")
+            jobs.get_by_role("button",name="Σήμερα 2").click()
             page.locator("#cd-jobs select").select_option(label="Υποχρεώσεις")
             for selector in (".cd-attention","#cd-jobs"):
                 page.locator(selector+" .ce-fold").click()
@@ -261,13 +280,15 @@ def test_step_a_open_tasks_and_tools(tmp_path):
             expect(brief.locator(".db-urgent:visible")).to_have_count(5)
             expect(brief).to_contain_text("Η ανάγνωση ή η αποθήκευση δεν επιβεβαιώθηκε")
             expect(brief).not_to_contain_text("Δεν βρέθηκαν ραντεβού")
-            expect(brief.locator(".db-sage")).to_contain_text("Εκκρεμότητες προς έλεγχο 1")
-            for key in ["today","tomorrow","later","none"]:
+            expect(brief.locator(".db-sage")).to_contain_text("Εκκρεμότητες προς έλεγχο 2")
+            expect(brief.locator('[data-group="previous"] summary')).to_contain_text("Παλαιότερες κλήσεις · 2")
+            expect(brief.locator('[data-group="today"] summary')).to_contain_text("· 2")
+            for key in ["tomorrow","later","none"]:
                 expect(brief.locator(f'[data-group="{key}"] summary')).to_contain_text("· 1")
             brief.get_by_text("Κλείσιμο ημέρας",exact=True).click()
             expect(brief.locator(".db-finished")).to_contain_text("σε αυτή τη σελίδα · 0")
             expect(brief.locator(".db-finished")).to_contain_text("χωρίς ώρα ολοκλήρωσης · 1")
-            expect(brief.locator('[data-group="rest"] > summary')).to_contain_text("· 3")
+            expect(brief.locator('[data-group="rest"] > summary')).to_contain_text("· 5")
             expect(brief.get_by_text("Εργαλεία",exact=True)).to_have_count(0)
             page.locator(".pv-new").click()
             expect(page.locator("#doctorPopoverContent")).to_contain_text("Νέος ασθενής")

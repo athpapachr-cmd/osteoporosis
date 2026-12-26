@@ -535,7 +535,7 @@
         if(!valid(row,false)||busy){note.textContent="Έλεγξε ξανά το ανοιχτό αίτημα.";return;}
         localStorage.setItem(key,String(+date));
         retries.set(row.todo_id,{key,date:+date});
-        tab="wait";topic="";all=false;dialog.close();draw();
+        tab="today";topic="";all=false;dialog.close();draw();
         feedback.textContent="Επανάκληση σήμερα στις "+input.value+" · Μόνο σε αυτό το πρόγραμμα περιήγησης.";
       }catch{note.textContent="Δεν αποθηκεύτηκε υπενθύμιση σε αυτό το πρόγραμμα περιήγησης.";}
     },"cd-btn cd-main");
@@ -639,6 +639,8 @@
       const r=group[0], kind=title[r.types[0]],open=()=>manage(group);
       const issues=group.map(x=>calendar?.matches?.[x.todo_id]?.reference_issue).filter(Boolean);
       const retryAt=retries.get(r.todo_id)?.date,waiting=retryAt>Date.now();
+      const callDay=iso.format(new Date(retryAt||r.logged_at));
+      const callStatus=callDay===today()?"today":callDay<today()?"previous":"wait";
       const reason=issues[0];
       const urgent=group.some(x=>x.urgent);
       const issue=urgent?"Κλήση · ένδειξη επείγοντος":group.some(x=>x.delivery_issue)?"Έλεγχος παράδοσης μηνύματος":
@@ -646,7 +648,7 @@
         waiting?"":retryAt?"Ώρα επανάκλησης":r.repeat>1?"Επαναλαμβανόμενο αίτημα · "+kind:
         pendingReplies.has(r.todo_id)?"Αναμένεται ακόμη απάντηση":"";
       if(!r.handled && issue)flag(r.name,issue,(retryAt?"Επανάκληση "+stamp(retryAt)+" · ":"")+lead(r),open,{phone:true,urgent,label:"Διαχείριση κλήσεων",times:group.map(x=>stamp(x.logged_at)).join("  /  ")});
-      else job(r.name,lead(r),kind,open,retryAt?stamp(retryAt):stamp(r.logged_at),r.handled?"done":waiting?"wait":"today",
+      else job(r.name,lead(r),kind,open,retryAt?"Επανάκληση · "+stamp(retryAt):stamp(r.logged_at),r.handled?"done":callStatus,
         {call:r,confirmedAt:confirmation(false,r),types:r.types.map(t=>title[t]),priority:r.handled?4:0});
     }
     const headers=window.CockpitDayMail?.();
@@ -708,7 +710,7 @@
     jobs.sort((a,b)=>(a.priority??3)-(b.priority??3)||(a.due||"").localeCompare(b.due||""));
     return {flags,jobs,buckets,deferred,undated:surgery?.undated};
   }
-  const labels={today:"Σήμερα",tomorrow:"Αύριο",late:"Εκπρόθεσμες προς έλεγχο",wait:"Λοιπές αναμονές",done:"Ολοκληρωμένα"};
+  const labels={today:"Σήμερα",previous:"Παλαιότερες κλήσεις",tomorrow:"Αύριο",late:"Εκπρόθεσμες προς έλεγχο",wait:"Λοιπές αναμονές",done:"Ολοκληρωμένα"};
   function showJobs(id){
     window.CockpitLayout?.set("dayWork",false);
     dialog.close();topic="";all=true;tab=id;draw();$("cd-jobs").scrollIntoView();
@@ -768,7 +770,7 @@
     const filters=el("div","cd-filters");
     const selected=jobs.filter(j=>!topic||(j.types||[j.kind]).includes(topic));
     for(const [id,label] of Object.entries(labels)){
-      if(id==="late"||(id==="wait"&&tab!=="wait"&&!selected.some(j=>j.status==="wait")))continue;
+      if(id==="late"||(["wait","previous"].includes(id)&&tab!==id&&!selected.some(j=>j.status===id)))continue;
       const toggle=button(label+" "+selected.filter(j=>j.status===id).length,()=>{tab=id;all=false;draw();},"cd-tab");
       toggle.setAttribute("aria-pressed",String(tab===id));filters.append(toggle);
     }
