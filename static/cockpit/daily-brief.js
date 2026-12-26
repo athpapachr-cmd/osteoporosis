@@ -21,20 +21,65 @@
     let closing=false;
     let session,day,target,rows=[],offset,filter,selected,dirty=false,busy=false,updated,extra,linking=false;
     const canLeave=()=>!busy&&(!dirty||confirm("Να φύγεις χωρίς να αποθηκεύσεις τις αλλαγές της προετοιμασίας;"));
+    let snapshot=null;
+    const localDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Nicosia",year:"numeric",month:"2-digit",day:"2-digit"});
+    const shortDate=new Intl.DateTimeFormat("el-GR",{timeZone:"Asia/Nicosia",weekday:"short",day:"numeric",month:"short"});
+    const holiday=()=>!offset&&snapshot?.absences?.some(([a,b])=>Date.parse(a)<=Date.now()&&Date.now()<Date.parse(b));
+    const festive=()=>holiday()&&(day.slice(5)>="12-24"||day.slice(5)<="01-06");
+    function welcome(){
+      const box=sheet.querySelector(".db-intro");
+      if(!box||offset)return;
+      box.querySelector(".db-hello").textContent=greeting();
+      const slots=box.querySelector(".db-return");
+      sheet.classList.toggle("db-on-leave",!!holiday());
+      slots.replaceChildren();
+      const restart=sheet.querySelector(".db-restart");
+      if(restart){restart.hidden=true;restart.replaceChildren();}
+      box.querySelector(".db-away").textContent=holiday()?
+        (festive()?"Το ιατρείο είναι κλειστό για τις γιορτές.":"Το ιατρείο είναι κλειστό λόγω απουσίας."):"";
+      if(!snapshot?.absences){
+        slots.append(btn("Έλεγχος ωραρίου",()=>hours?.open()));
+        slots.append(hint("Ωράριο και επιστροφή χωρίς επιβεβαίωση"));
+        return;
+      }
+      if(!holiday() && rows.length)return;
+      const starts=Object.entries({evrychou:"Ευρύχου",limassol:"Λεμεσός"}).map(([key,name])=>{
+        const next=snapshot.clinics[key].ordinary?.find(([,b])=>Date.parse(b)>Date.now());
+        return {name,start:next?Date.parse(next[0]):Infinity};
+      });
+      for(const {name,start} of starts.sort((a,b)=>a.start-b.start)){
+        const label=el("span","",name+(holiday()?" · Επιστροφή":" · Τακτικό ωράριο"));
+        if(!Number.isFinite(start)){
+          slots.append(el("div","",label,hint("Χωρίς επιβεβαίωση")));
+          continue;
+        }
+        const date=new Date(start);
+        const a=link("",week.split("?")[0]+"?hours="+localDate.format(date),"",true);
+        a.append(label,shortDate.format(date)+" · "+dateTime(start));
+        slots.append(a);
+        if(restart&&holiday()){
+          if(restart.hidden)restart.append(el("summary","","Προετοιμασία επαναλειτουργίας"));
+          restart.hidden=false;
+          restart.append(link(name+" · Πρόγραμμα "+shortDate.format(date)+" →",a.href,"db-button",true));
+        }
+      }
+    }
     const hours=window.CockpitClinicHours?.create({
       valid:()=>!!session&&authorized()&&day===today()&&!sheet.hidden&&!home.hidden&&!main.hidden,
+      onChange:(_,data)=>{snapshot=data||null;welcome();},
       denied:()=>window.dispatchEvent(new Event("clinical:unauthenticated"))
     });
     function reset(){
       hours?.reset();
       session?.abort();session=null;dirty=busy=linking=false;rows=[];selected=extra=null;
-      sheet.replaceChildren();sheet.hidden=true;home.classList.remove("db-open");
+      sheet.replaceChildren();sheet.hidden=true;sheet.classList.remove("db-on-leave");home.classList.remove("db-open");
     }
-    const greeting=()=>closing?"Καλησπέρα.":offset?"Για αύριο":Number(dateTime(Date.now()).split(":")[0])<12?"Καλημέρα.":"Καλησπέρα.";
+    const greeting=()=>festive()?"Καλές γιορτές, Θάνο.":closing?"Καλησπέρα.":offset?"Για αύριο":Number(dateTime(Date.now()).split(":")[0])<12?"Καλημέρα.":"Καλησπέρα.";
     function check(){
       if(session&&(day!==today()||!authorized()||home.hidden||main.hidden))reset();
       const hello=sheet.querySelector(".db-hello");
       if(hello&&hello.textContent!==greeting())hello.textContent=greeting();
+      if(hello&&!offset&&sheet.classList.contains("db-on-leave")!==!!holiday())welcome();
       return !!session;
     }
     const observer=new MutationObserver(check);
@@ -42,7 +87,9 @@
     window.addEventListener("clinical:unauthenticated",reset);
     window.addEventListener("pagehide",reset);
     window.addEventListener("focus",check);
-    document.addEventListener("visibilitychange",check);
+    document.addEventListener("visibilitychange",()=>{
+      if(check()&&!document.hidden&&!offset&&!snapshot)hours?.open();
+    });
     window.setInterval(check,10000);
     window.addEventListener("beforeunload",e=>{if(dirty||busy){e.preventDefault();e.returnValue="";}});
     const overlay=document.getElementById("visitBriefOverlay");
@@ -89,7 +136,8 @@
       sheet.hidden=false;home.classList.add("db-open");
       const status=el("div","db-panel","Έλεγχος προγράμματος και προετοιμασίας…");
       extra=el("div","db-extras");
-      sheet.replaceChildren(header(),...(hours?[hours.node]:[]),status,extra,link("Πλήρες ημερολόγιο →",week,"db-button",true));
+      sheet.replaceChildren(header(),status,extra,link("Πλήρες ημερολόγιο →",week,"db-button",true),...(hours?[hours.node]:[]));
+      if(!offset&&!document.hidden)hours?.open();
       sync();
       sheet.scrollIntoView({block:"start"});
       try{
@@ -115,12 +163,12 @@
     function render(){
       const left=rows.filter(filters.left[1]),news=rows.filter(filters.changed[1]);
       const first=news[0]||left[0];
-      const intro=el("div",closing?"db-intro db-dusk":"db-intro",el("span","",full.format(new Date((closing?day:target)+"T12:00Z"))),
-        el("h3","db-hello",greeting()),
+      const intro=el("div",closing?"db-intro db-dusk":"db-intro",offset?el("span","",full.format(new Date((closing?day:target)+"T12:00Z"))):null,
+        el("h3","db-hello",greeting()),el("div","db-away"),
         el("div","",closing?(rows.length?"Αύριο · "+rows.length+" ραντεβού. Για προετοιμασία · "+left.length:"Αύριο δεν εμφανίζονται ραντεβού στο διαθέσιμο πρόγραμμα."):
           rows.length?"Ραντεβού · "+rows.length+"   /   Απομένουν για έλεγχο · "+left.length+(news.length?"  (με αλλαγές · "+news.length+")":""):
-          "Δεν βρέθηκαν ραντεβού στο διαθέσιμο πρόγραμμα."),
-        !rows.length?link("Πλήρες ημερολόγιο →",week,"db-button db-outline",true):first?btn("Συνέχεια · "+hour(first)+" "+first.booking.patient_display_name+" →",()=>select(first),"db-outline"):null);
+          offset?"Δεν βρέθηκαν ραντεβού στο διαθέσιμο πρόγραμμα.":"Χωρίς προγραμματισμένες επισκέψεις σήμερα."),
+        !rows.length&&offset?link("Πλήρες ημερολόγιο →",week,"db-button db-outline",true):first?btn("Συνέχεια · "+hour(first)+" "+first.booking.patient_display_name+" →",()=>select(first),"db-outline"):null);
       const tabs=line(...Object.entries(filters).map(([id,[label,test]])=>tab(label+" "+rows.filter(test).length,id===filter,()=>{
         if(canLeave()){filter=id;selected=null;dirty=false;render();}
       })));
@@ -140,7 +188,15 @@
       }
       list.append(hint("Τα νεότερα συγκρίνουν το ραντεβού, την τελευταία υπογεγραμμένη καταγραφή και τις ανοιχτές υποχρεώσεις με τον προηγούμενο έλεγχο. Έλεγξε χωριστά τα μηνύματα και το ΓεΣΥ."));
       extra=el("div","db-extras");
-      sheet.replaceChildren(header(),...(hours?[hours.node]:[]),intro,...(!rows.length?[extra]:closing?[extra,list]:[list,extra]));
+      const top=header();
+      if(!offset){
+        top.append(hint(full.format(new Date(day+"T12:00Z"))));
+        intro.append(el("div","db-return"));
+      }
+      const sources=el("details","db-sources",el("summary","","Πηγές και αναλυτικό ωράριο"),hours?.node);
+      sheet.replaceChildren(top,intro,...(!rows.length?[extra]:closing?[extra,list]:[list,extra]),el("details","db-restart"),sources);
+      if(offset)sheet.querySelector(".db-restart").hidden=true;
+      welcome();
       sync();
     }
     function sync(){
@@ -158,19 +214,19 @@
         const b=btn(body,()=>leave(r.action),"db-task"+(r.urgent?" db-urgent":""));
         b.append(" →");return b;
       };
-      const heading=(name,items)=>el("h3","",name+" · "+items.length);
+      const heading=(name,items)=>el("h3","",name,el("span","db-count"," "+items.length));
       const fullList=(label,fn)=>btn(label+" →",()=>leave(fn),"db-more");
-      const decisions=el("section","db-panel db-peach",line(heading("Προς απόφαση",flags),
+      const decisions=el("section","db-panel db-peach",line(heading("Χρειάζεται την απόφασή σου",flags),
         fullList("Όλες",showFlags)));
       // Day puts urgent and non-quiet flags first. Only quiet overflow may fold.
       const limit=Math.max(3,flags.filter(x=>x.urgent||!x.calm).length);
       decisions.append(...flags.slice(0,limit).map(entry));
       if(!flags.length)decisions.append(hint("Δεν εμφανίζονται επισημάνσεις στις διαθέσιμες πηγές."));
       if(flags.length>limit)decisions.append(section("flags","Υπόλοιπες επισημάνσεις · "+(flags.length-limit),flags.slice(limit).map(entry)));
-      decisions.append(hint("Οι επαναλαμβανόμενες κλήσεις ομαδοποιούνται. Η σύνοψη email καλύπτει έως 4 μηνύματα."),
-        fullList("Όλα τα email",()=>window.CockpitOpenIcloudMail()));
+      const requestInfo=section("notes","Στοιχεία αιτημάτων",[hint("Οι επαναλαμβανόμενες κλήσεις ομαδοποιούνται. Η σύνοψη email καλύπτει έως 4 μηνύματα."),
+        fullList("Όλα τα email",()=>window.CockpitOpenIcloudMail())]);
       const active=jobs.filter(j=>j.status!=="done").concat(deferred);
-      const tasks=el("section","db-panel db-sage",heading("Για έλεγχο σήμερα",active.filter(r=>["late","today"].includes(r.status))));
+      const tasks=el("section","db-panel db-sage",heading("Εκκρεμότητες προς έλεγχο",active.filter(r=>["late","today"].includes(r.status))));
       const rest=active.filter(r=>!["late","today"].includes(r.status));
       const later=section("rest","Υπόλοιπος προγραμματισμός · "+rest.length,[]);
       if(rest.length&&rest.length===active.length)tasks.append(hint("Δεν εμφανίζονται σημερινές ή εκπρόθεσμες εργασίες."));
@@ -192,7 +248,7 @@
       }
       if(rest.length)tasks.append(later);
       if(!active.length)tasks.append(hint("Δεν εμφανίζονται ανοιχτές δεσμεύσεις στις διαθέσιμες πηγές."));
-      tasks.append(hint("Μετράμε θέματα, όχι ασθενείς. Οι εκκρεμείς κλήσεις εμφανίζονται σήμερα με την ώρα λήψης ή επανάκλησης. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή."));
+      const note=hint("Μετράμε θέματα, όχι ασθενείς. Οι εκκρεμείς κλήσεις εμφανίζονται σήμερα με την ώρα λήψης ή επανάκλησης. Οι ημερομηνίες RF και εκθέσεων αφορούν την πηγή.");
       if(undated)tasks.append(fullList("Χειρουργεία προς προγραμματισμό · "+undated,unscheduled));
       const pieces=[];
       if(!ready())pieces.push(warning("Μερική ενημέρωση. Οι αριθμοί αφορούν μόνο τα διαθέσιμα στοιχεία. Έλεγξε τις πηγές."));
@@ -208,9 +264,10 @@
             [hint("Οι ώρες αφορούν την κλήση ή το ραντεβού."),...history.map(entry)]),
           fullList("Όλα τα ολοκληρωμένα",()=>showJobs("done"))));
       }
+
       pieces.push(el("div","db-line db-links",fullList("Υποχρεώσεις ασθενών",obligations),
         fullList("Χειρουργεία",cases),link("Πρόγραμμα →",week,"db-button",true)),
-        section("coverage","Πηγές και κάλυψη",coverage().map(hint)));
+        section("coverage","Πηγές και κάλυψη",[requestInfo,note,...coverage().map(hint)]));
       extra.replaceChildren(...pieces);
     }
 

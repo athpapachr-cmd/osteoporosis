@@ -1,3 +1,7 @@
+**B2 · Daily Briefing revision · 44 focused tests passed. 1268 and 634 px synthetic holiday review. Existing read opened automatically on Today. Provider, data contracts, staff, bookings and clinical actions unchanged. Await R1 fidelity and CI before merge.**
+
+**B2 · Daily Briefing revision · R1 bounded presentation on 21a5967. PO approved Briefing-Review with existing Cal read, priority cards, optional details. Single writer, tests then independent fidelity and installation. No provider or write changes.**
+
 ## 26 December 2026 · B2 installed · writer closed
 
 [Cockpit #363](https://github.com/athpapachr-cmd/osteoporosis/pull/363) 90a6555934d7144f850b39836ed9db7b30a3506b live dep-dcnm1h0m7kps738er2lg at 06:39:23 UTC after [Backend #283](https://github.com/athpapachr-cmd/ortho-reception-backend-v2/pull/283) 6fe7865ed639b7661eeaa28eb74091fb28c7a51e live dep-dcnm07uc6qcc73dqpcgg at 06:37:10 UTC. Merged trees matched P6B reviewed heads 510997c8e04262259922ef463a272223f10416c8 and 7f3bfe8b7f3af21218b3a638ae7ad2776a6c37b2. P6A 1c200fb and P6B PASS, 40 + 43 local tests, paired synthetic HTTP and 1268/634 px synthetic browser checks without access to GeSY. Final checks 17/17 and 2/2. Earlier iCloud synthetic SEARCH discrepancy and CP1 timeout resolved for release. The test waits for live list completion before measuring, retaining exact counts. 4/4 targeted local mail cases passed. Earlier runner timing not proven.

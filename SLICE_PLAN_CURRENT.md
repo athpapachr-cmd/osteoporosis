@@ -1,3 +1,5 @@
+**B2 · Daily Briefing revision · R1 bounded presentation on 21a5967. PO approved Briefing-Review with existing Cal read, priority cards, optional details. Single writer, tests then independent fidelity and installation. No provider or write changes.**
+
 > **26 Dec 2026 · B2 closed** · #363 and Backend #283 installed and signed-in hours verified. [Evidence](cockpit/CURRENT.md).
 
 [B2 scope and Cal-only policy](cockpit/B2_CLINIC_HOURS.md) · Earlier entries below are historical.

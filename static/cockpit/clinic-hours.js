@@ -102,7 +102,7 @@
         if(!active())return;
         if(data.anchor!==anchor)throw Error();
         body.replaceChildren();show(body,data,anchor);
-        onChange(data.absences);
+        onChange(data.absences,data);
         const now=new Date();
         const localClock=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Nicosia",hourCycle:"h23",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(now);
         const [h,m,s]=localClock.split(":").map(Number);
