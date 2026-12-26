@@ -285,6 +285,10 @@
       if(undated)tasks.append(fullList("Χειρουργεία προς προγραμματισμό · "+undated,unscheduled));
       const pieces=[];
       if(!ready())pieces.push(warning("Μερική ενημέρωση. Οι αριθμοί αφορούν μόνο τα διαθέσιμα στοιχεία. Έλεγξε τις πηγές."));
+      window.CockpitLayout?.panel(decisions,"briefDecisions","αποφάσεων",
+        flags.some(x=>x.urgent)?"Ένδειξη επείγοντος":"");
+      const late=active.filter(r=>r.status==="late").length;
+      window.CockpitLayout?.panel(tasks,"briefWork","εκκρεμοτήτων",late?"Εκπρόθεσμες προς έλεγχο · "+late:"");
       pieces.push(decisions,tasks);
       if(closing){
         const done=jobs.filter(j=>j.status==="done");

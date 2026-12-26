@@ -462,7 +462,7 @@
   }};
   if(!secretary)window.CockpitDailyBrief?.mount({home,hero,el,button,link,today,time,full,stamp,week,base,
     authorized:()=>!!session, work, coverage, showJobs, unscheduled,
-    showFlags:()=>{expanded=true;draw();root.querySelector(".cd-attention").scrollIntoView();},
+    showFlags:()=>{window.CockpitLayout?.set("dayDecisions",false);expanded=true;draw();root.querySelector(".cd-attention").scrollIntoView();},
     obligations:()=>nav.obligations(), cases:()=>nav.cases("surgery"),
     ready:()=>loaded&&!failed.length&&window.CockpitDayMail?.()&&clinical.tasks?.actionsAvailable&&
       ["surgeries","tasks","rf","reports"].every(k=>clinical[k]&&!clinical[k].partial)});
@@ -710,6 +710,7 @@
   }
   const labels={today:"Σήμερα",tomorrow:"Αύριο",late:"Εκπρόθεσμες προς έλεγχο",wait:"Λοιπές αναμονές",done:"Ολοκληρωμένα"};
   function showJobs(id){
+    window.CockpitLayout?.set("dayWork",false);
     dialog.close();topic="";all=true;tab=id;draw();$("cd-jobs").scrollIntoView();
   }
   function unscheduled(){
@@ -733,7 +734,7 @@
     const partial=clinical.rf?.partial || clinical.reports?.partial;
     if(clinical.tasks && !clinical.tasks.actionsAvailable)failedKeys.push("Ταυτοποίηση υποχρεώσεων");
     const total=calls?.filter(r=>!r.handled).length;
-    attention.append(el("div","cd-between cd-head",heading("flag","Προς απόφαση",pill(flags.length)),
+    attention.append(el("div","cd-between cd-head",heading("flag","Χρειάζεται την απόφασή σου",pill(flags.length)),
       link("Αιτήματα"+(total!=null?" · "+total:"")+" →",requests)));
     if(failedKeys.length)attention.append(el("p","cd-warning","Δεν επιβεβαιώθηκαν · "+failedKeys.join(", ")+". Τυχόν παλιότερα στοιχεία παραμένουν προς έλεγχο."));
     if(calls?.some(r=>r.handled===null))attention.append(el("p","cd-hint","Οι εγγραφές περιλαμβάνουν αιτήματα για ταυτοποίηση."));
@@ -757,7 +758,7 @@
       "Email · έως 4 μη αναγνωσμένα κλινικά ή αταξινόμητα προς έλεγχο.":"Η σύνοψη email δεν επιβεβαιώθηκε.",
       button("Όλα τα email →",()=>window.CockpitOpenIcloudMail(),"cd-link")));
     const panel=el("section","cd-panel");panel.id="cd-jobs";
-    panel.append(el("div","cd-between cd-head",heading("tasks","Εργασίες"),button(all?"Σύνοψη":"Προβολή όλων →",()=>{all=!all;draw();},"cd-link")));
+    panel.append(el("div","cd-between cd-head",heading("tasks","Οι εργασίες σου"),button(all?"Σύνοψη":"Προβολή όλων →",()=>{all=!all;draw();},"cd-link")));
     const select=el("select");select.setAttribute("aria-label","Θέμα εργασιών");
     select.append(new Option("Όλα τα θέματα",""));
     const options=new Set(jobs.flatMap(x=>x.types||[x.kind]));
@@ -811,9 +812,14 @@
       }
       panel.append(links);
     }
-    if(partial)panel.append(el("p","cd-hint","Μερική κάλυψη · Δες τις πηγές για λεπτομέρειες."));
+    if(partial)panel.append(el("p","cd-hint cd-warning","Μερική κάλυψη · Δες τις πηγές για λεπτομέρειες."));
     if(tab==="done")panel.append(el("p","cd-hint","Διεκπεραιωμένα αιτήματα και έλεγχοι κρατήσεων της διαθέσιμης περιόδου."));
     const old=document.activeElement,focus=root.contains(old)?old.getAttribute("aria-label")||old.textContent:null;
+    const layout=window.CockpitLayout;
+    layout?.panel(attention,"dayDecisions","αποφάσεων",flags.some(x=>x.urgent)?"Ένδειξη επείγοντος":"");
+    const counts=[labels.late+" · "+selected.filter(j=>j.status==="late").length,
+      "Ανοιχτές προς ενέργεια · "+selected.filter(j=>j.status==="today").length];
+    layout?.panel(panel,"dayWork","εργασιών",counts.join("  /  "));
     root.replaceChildren(attention,panel);
     if(focus)Array.from(root.querySelectorAll("button,input,select")).find(x=>(x.getAttribute("aria-label")||x.textContent)===focus)?.focus({preventScroll:true});
     last.replaceChildren(loading?"Επανέλεγχος…":loaded?"Έλεγχος αιτημάτων · "+time.format(loaded):"",
