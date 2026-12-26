@@ -1,3 +1,11 @@
+## Patient chart overview · 26 Dec 2026 · LIVE PR #379 4d863dc8916e176b224123e5626924792b3ed985, Render dep-dco0pb5ckfvc739fpkf0. R1 and delta PASS, CI 22/22, eight focused tests, health 200, five assets identical. Signed-in Dia read-only check confirmed one visit with five obligations, 2+3 expansion, dates and status, full record and return, next-visit review. No booked visits today/tomorrow, multi-visit and linked appointment preparation checked synthetically only. Writer closed. Earlier entries historical.
+
+## Patient chart overview · Render dep-dco0pb5ckfvc739fpkf0 live at 4d863dc. Production verification underway.
+
+## Patient chart overview · PR #379 merged 4d863dc8916e176b224123e5626924792b3ed985, identical tree. Render dep-dco0pb5ckfvc739fpkf0 building.
+
+## Patient chart overview · PR #379 42b90d9, 22/22 CI passed. R1 delta PASS a5e724c. Owner-approved merge.
+
 ## Patient chart overview · PR #379 a5e724c. Two obligation flows exposed collapsed panel after same-patient refresh. Preserve open state across same-patient action; exercise disclosure in CP2. Two initial chart loads timed out in CI, allow 10 s for first render. Eight focused tests passed locally.
 
 ## Patient chart overview · PR #379 one cockpit-home run saw 0 instead of 4 visible questions after reload. Independent duplicate and local passed. Retrying failed job unchanged.
