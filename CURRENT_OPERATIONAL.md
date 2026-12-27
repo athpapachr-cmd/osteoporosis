@@ -1,3 +1,17 @@
+## Patient Studio v1 · 27 Dec 2026 · LIVE PR #381 26f9991faa9e68cdda92b2a4ba0d89b86cc12c89. R2 PASS 4b96c9c and CI 15/15. Clean Render dep-dcoc2lt6e07s73ab551g verified, 4/4 assets identical, health 200, chart/workspace 401 without auth. Signed-in production read-check confirmed single visit, five pending, two open tests and one awaiting results, problem controls, clinical columns and no-booking focus. No production clinical writes. Multiple links, stage changes and per-booking independence tested on isolated records. Existing daily editor owns preparation notes, today/tomorrow only. No automatic diagnosis, module-specific panels or inferred stage history. Rollback prior 3cbbed4 dep-dco0sl5ckfvc739fusf0. Writer released. Next: clinician feedback on real use.
+
+## Patient Studio v1 · Clean build dep-dcoc2lt6e07s73ab551g LIVE at 26f9991. Health 200, 4/4 public files byte-identical, unauthenticated chart and workspace 401. Signed-in readback pending.
+
+## Patient Studio v1 · Render clean build dep-dcoc2lt6e07s73ab551g for 26f9991 started. Await live and compare all four assets.
+
+## Patient Studio v1 · Production verification failed: 4/4 public assets match previous 3cbbed4 despite Render live 26f9991. Health 200, protected chart/workspace 401. Retry the same main with cleared build cache, no settings or data changes.
+
+## Patient Studio v1 · Render dep-dcobveh42hec73d4v2b0 live at 26f9991. Production verification underway.
+
+## Patient Studio v1 · Render dep-dcobveh42hec73d4v2b0 building 26f9991, prior live dep-dco0sl5ckfvc739fusf0 at 3cbbed4. Verify live status, assets and signed-in chart.
+
+## Patient Studio v1 · PR #381 merged 26f9991faa9e68cdda92b2a4ba0d89b86cc12c89 with identical tree d43548beee77edacb09747704ebe96ca9f2d1673 and 15/15 checks. Await automatic Render deployment and production verification.
+
 ## Patient Studio v1 · PR #381 opened. R2 PASS 4b96c9c, 8/8 final patient tests. Resolved duplicate historical #380 checkpoint by retaining identical canonical content on top of 3cbbed4. CI and merge pending.
 
 ## Patient Studio v1 · R2 correction tested: received examination stays visible after assessment with separate receipt confirmation timestamp, status and direct link. Eight patient tests passed including both preparation states. R2 delta review pending.
