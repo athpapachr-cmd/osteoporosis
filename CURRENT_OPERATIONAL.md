@@ -1,3 +1,5 @@
+## Patient Studio v1 · Render dep-dcobveh42hec73d4v2b0 live at 26f9991. Production verification underway.
+
 ## Patient Studio v1 · Render dep-dcobveh42hec73d4v2b0 building 26f9991, prior live dep-dco0sl5ckfvc739fusf0 at 3cbbed4. Verify live status, assets and signed-in chart.
 
 ## Patient Studio v1 · PR #381 merged 26f9991faa9e68cdda92b2a4ba0d89b86cc12c89 with identical tree d43548beee77edacb09747704ebe96ca9f2d1673 and 15/15 checks. Await automatic Render deployment and production verification.
