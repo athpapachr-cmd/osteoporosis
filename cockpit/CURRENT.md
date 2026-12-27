@@ -1,3 +1,5 @@
+## Patient Studio v1 · PR #381 merged 26f9991faa9e68cdda92b2a4ba0d89b86cc12c89 with identical tree d43548beee77edacb09747704ebe96ca9f2d1673 and 15/15 checks. Await automatic Render deployment and production verification.
+
 ## Patient Studio v1 · PR #381 opened. R2 PASS 4b96c9c, 8/8 final patient tests. Resolved duplicate historical #380 checkpoint by retaining identical canonical content on top of 3cbbed4. CI and merge pending.
 
 ## Patient Studio v1 · R2 correction tested: received examination stays visible after assessment with separate receipt confirmation timestamp, status and direct link. Eight patient tests passed including both preparation states. R2 delta review pending.
