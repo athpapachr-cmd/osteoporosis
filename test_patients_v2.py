@@ -514,6 +514,9 @@ def test_confirmed_problem_links(clinical, heidi_provider):
 
 
 def test_examination_stages(clinical):
+    from playwright.sync_api import sync_playwright, expect
+    from urllib.parse import urlsplit
+    from pathlib import Path
     from test_cockpit_cp1 import draft
     client, _ = clinical
     candidate = draft().model_dump(mode="json")
@@ -532,6 +535,35 @@ def test_examination_stages(clinical):
     client.post("/clinical/visit-capture/save", json={"context_id":ctx(client, PID), "candidate":later}).raise_for_status()
     chart = client.get(ROOT+"/chart").json()
     visit_id = chart["visits"][0]["encounter_id"]
+    def check_preparation(status):
+        def serve(route):
+            req = route.request
+            url = urlsplit(req.url)
+            if url.netloc != "patients.test":
+                return route.abort()
+            if url.path.startswith("/static/"):
+                file = Path(url.path[1:])
+                return route.fulfill(path=file/"index.html" if file.is_dir() else file)
+            if url.path.endswith(("/daily-chart","/daily-read")):
+                day=req.post_data_json["target_date"]
+                booking=dict(booking_uid="cal.com:test", start_at=day+"T10:00:00+02:00", reason="Κλινική επίσκεψη")
+                row=dict(context="b"*64, booking=booking, state="ready")
+                if url.path.endswith("/daily-chart"):
+                    return route.fulfill(json=dict(day=day, rows=[row]))
+                return route.fulfill(json=dict(**row,patient_id=PID,previous=dict(source_encounter_id=visit_id)))
+            if url.path.startswith(ROOT+"/"):
+                return route.fulfill(json=client.get(url.path).json())
+            return route.fulfill(json=dict(authenticated=True,staff_role="clinician",applications=[],
+                                       cases=[],has_more=False,items=[],appointments=[],total=0,upcoming=[]))
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+            page=browser.new_page(viewport={"width":1268,"height":920})
+            page.route("**/*",serve)
+            page.goto("https://patients.test/static/cockpit/?chart="+PID)
+            section=page.locator(".cx-brief").first
+            expect(section.locator(".cx-arrival")).to_contain_text(status)
+            expect(section.get_by_role("button",name=task["description"],exact=True)).to_have_count(1)
+            browser.close()
     for key in ("ordered","received","performed","reviewed"):
         payload = {"checkpoint_key":key,"expected_revision":current["revision"],
                    "observation":"yes_confirmed","idempotency_key":uuid4().hex}
@@ -544,6 +576,8 @@ def test_examination_stages(clinical):
         assert current["completed"] == (key=="reviewed")
         if key=="received":
             assert current["confirmed_keys"] == ["ordered","received"]
+            check_preparation("Προς αξιολόγηση")
+    check_preparation("Αξιολογήθηκε")
     after = client.get(ROOT+"/chart").json()
     assert after["visits"] == chart["visits"]
     assert after["pending"][0]["checkpoints"] == current

@@ -473,7 +473,12 @@
         const since=baseline?.date;
         const results=state?series(state).flatMap(r=>r.values.filter(x=>since&&x.date>since&&x.date<=day()).map(x=>r.label+' · '+x.raw+' '+r.unit+' · '+fmt(x.date))):[];
         const calls=events('call').filter(x=>since&&iso(new Date(x.at))>since).map(x=>fmt(x.at)+' · '+x.text);
-        const obligations=data.pending.filter(x=>active(x)&&(!problem||problem.visits.includes(x.source_encounter_id)));
+        const relevantToBooking=t=>!problem||problem.visits.includes(t.source_encounter_id);
+        const arrivals=exams().filter(t=>{
+          const received=t.checkpoints?.steps.find(x=>x.key==='received'&&x.state==='confirmed');
+          return received&&relevantToBooking(t)&&(!since||iso(new Date(received.recorded_at))>=since);
+        });
+        const obligations=data.pending.filter(t=>active(t)&&relevantToBooking(t)&&!arrivals.includes(t));
         const focus=baseline?.clinical?.next_contact?.assess||[];
         const measurements=results.length?div('',hint('Νεότερες μετρήσεις · φάκελος'),...results.map(x=>div('',x))):null;
         const news=calls.length?div('',hint('Επικοινωνία · φάκελος'),...calls.map(x=>div('',x))):null;
@@ -485,7 +490,15 @@
           div('',strong('Να προσέξω'),...focus.map(x=>div('',x)),saved?.focus||null,
             ...picked.map(x=>div('',x.text,x.advice||x.proposal?hint('Επιλεγμένη πρόταση AI'):hint('Δικό μου σημείο'))),
             baseline===latest&&state?button('Διαχείριση σημείων',()=>show('review'),'pv-link'):null),
-          div('',strong('Να αξιολογήσω'),measurements,saved?.material||null,
+          div('',strong('Αποτελέσματα και εκκρεμότητες'),measurements,saved?.material||null,
+            ...arrivals.map(t=>{
+              const steps=t.checkpoints.steps;
+              const received=steps.find(x=>x.key==='received');
+              const reviewed=steps.find(x=>x.key==='reviewed'||x.key==='images_reviewed');
+              const status=reviewed?.state==='confirmed'?'Αξιολογήθηκε':reviewed?'Προς αξιολόγηση':'Χωρίς επιβεβαιωμένη αξιολόγηση';
+              return div('cx-arrival',button(t.description,()=>ui.pending(t),'pv-link'),
+                hint('Επιβεβαίωση παραλαβής · '+fmt(received.recorded_at)+' · '+status));
+            }),
             ...obligations.map(x=>button(x.description,()=>ui.pending(x),'pv-link'))),
           div('',strong('Να ρωτήσω'),saved?.ask||null,news),
           div('',strong('Πλάνο επίσκεψης'),saved?.plan||null,personal));

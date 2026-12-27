@@ -1,3 +1,5 @@
+## Patient Studio v1 · R2 correction tested: received examination stays visible after assessment with separate receipt confirmation timestamp, status and direct link. Eight patient tests passed including both preparation states. R2 delta review pending.
+
 ## Patient Studio v1 · R2 implementation review c121bd65: correct omission of newly received examination results after closure in preparation. Preserve active evidence and verified assessment state. Previous live Render dep-dco0sl5ckfvc739fusf0 at 3cbbed4, rollback target. No production change.
 
 ## Patient Studio v1 · Implementation tested. 40 targeted chart, appointment, entry and Pending tests passed, accessible obligations label corrected and failing test passed separately. Visual comparison at 1586,1268,634,390 with the approved prototype and synthetic signed records. Stable problem links, typed Pending stages and booking-specific preparation. R2 implementation review pending. Production remains 4d863dc.
