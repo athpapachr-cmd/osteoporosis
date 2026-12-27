@@ -1,3 +1,5 @@
+## Patient Studio v1 · Production verification failed: 4/4 public assets match previous 3cbbed4 despite Render live 26f9991. Health 200, protected chart/workspace 401. Retry the same main with cleared build cache, no settings or data changes.
+
 ## Patient Studio v1 · Render dep-dcobveh42hec73d4v2b0 live at 26f9991. Production verification underway.
 
 ## Patient Studio v1 · Render dep-dcobveh42hec73d4v2b0 building 26f9991, prior live dep-dco0sl5ckfvc739fusf0 at 3cbbed4. Verify live status, assets and signed-in chart.
