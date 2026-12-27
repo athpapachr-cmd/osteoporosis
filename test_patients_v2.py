@@ -317,6 +317,8 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         question.get_by_text("Κράτησέ το").click()
         expect(counts).to_contain_text("Προς κρίση 4 · Επιλεγμένα 1")
         p.reload()
+        focus = p.locator(".pv-card").filter(has=p.get_by_role("heading", name="Να προσέξω στην επόμενη επίσκεψη"))
+        expect(focus).to_contain_text(edited)
         click("Επόμενη επίσκεψη")
         expect(question).to_contain_text(edited)
         expect(question.locator("blockquote")).to_have_count(1)
@@ -370,12 +372,15 @@ def test_linear_chart(clinical, tmp_path, visit_count):
         if path.endswith(("/daily-chart","/daily-read")):
             post=req.post_data_json
             day=post["target_date"]
-            row=dict(context="b"*64, booking=dict(booking_uid="cal.com:test", start_at=day+"T10:00:00+02:00", reason="Επανέλεγχος"), state="ready")
+            row=dict(context=day.replace("-","").ljust(64,"b"), booking=dict(booking_uid="cal.com:test", start_at=day+"T10:00:00+02:00", reason="Επανέλεγχος"), state="ready")
             if path.endswith("/daily-chart"):
                 assert post["patient_id"] == PID
                 return r.fulfill(json=dict(day=day, rows=[row]))
             assert post["context"] == row["context"]
             return r.fulfill(json=dict(**row,patient_id=PID,review=dict(focus="Βάδιση",material="Ημερολόγιο",ask="Πώς πηγαίνουν οι ασκήσεις;",plan="Επανεκτίμηση")))
+        if path==WORK and req.method=="POST":
+            result=c.post(path,json=req.post_data_json)
+            return r.fulfill(json=result.json(),status=result.status_code)
         if path.startswith(ROOT+"/"):
             assert req.method == "GET"
             return r.fulfill(json=c.get(path).json())
@@ -397,6 +402,7 @@ def test_linear_chart(clinical, tmp_path, visit_count):
                 expect(page.locator(".cx-single .pv-route")).to_have_text("5 εκκρεμότητες")
                 expect(page.locator(".pv-step:visible")).to_have_count(2)
                 expect(page.locator(".cx-brief").first).to_contain_text("Βάδιση")
+                expect(page.locator(".cx-brief").first).not_to_contain_text("null")
                 page.screenshot(path=tmp_path/f"single-{width}.png",full_page=True)
                 page.locator(".cx-more-steps summary").click()
                 expect(page.locator(".pv-step:visible")).to_have_count(5)
@@ -419,6 +425,7 @@ def test_linear_chart(clinical, tmp_path, visit_count):
             if width >= 634:
                 assert rail.evaluate("n=>n.scrollWidth<=n.clientWidth")
             expect(page.locator(".cx-brief").first).to_contain_text("Βάδιση")
+            expect(page.locator(".cx-brief").first).not_to_contain_text("null")
             page.locator(".cx-prep-shortcut").first.click()
             expect(page.locator(".cx-brief .pv-link").first).to_be_focused()
             page.locator(".pv-course").scroll_into_view_if_needed()
@@ -446,6 +453,23 @@ def test_linear_chart(clinical, tmp_path, visit_count):
             expect(page.locator(".patient-visit:visible")).to_contain_text("Εύρημα 1")
             page.locator("#patientVisitBack").click()
             expect(rail.locator('[aria-pressed=true]')).to_contain_text("Επανέλεγχος 1")
+            if width==390:
+                for stop in (rail.locator(".pv-stop").last,rail.locator(".pv-stop").first):
+                    stop.click()
+                    page.get_by_role("button",name="Σύνδεση με πρόβλημα").click()
+                    page.get_by_label("Πρόβλημα",exact=True).fill("Καταγεγραμμένο θέμα")
+                    page.get_by_role("button",name="Αποθήκευση",exact=True).click()
+                    expect(page.get_by_text("Αποσύνδεση · Καταγεγραμμένο θέμα")).to_be_visible()
+                page.reload()
+                page.get_by_role("button",name="Καταγεγραμμένο θέμα 2",exact=True).click()
+                expect(rail.locator(".pv-stop")).to_have_count(2)
+                section=page.locator(".cx-brief").first
+                selector=section.get_by_label("Πρόβλημα ραντεβού")
+                selector.select_option(label="Καταγεγραμμένο θέμα")
+                section.get_by_role("button",name="Σύνδεση με ραντεβού").click()
+                expect(section).to_contain_text("Τελευταία σχετική επίσκεψη · 4 Οκτ")
+                rail.locator(".pv-stop").first.click()
+                expect(section).to_contain_text("Τελευταία σχετική επίσκεψη · 4 Οκτ")
             page.locator(".pv-step button").click()
             expect(page.locator(".patient-pending-dialog")).to_contain_text("Απεικόνιση 1")
             page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
@@ -455,3 +479,113 @@ def test_linear_chart(clinical, tmp_path, visit_count):
         browser.close()
     assert not errors, errors
     assert c.get(ROOT+"/chart").json() == before
+
+
+def test_confirmed_problem_links(clinical, heidi_provider):
+    c, _ = clinical
+    saved_visit(c, heidi_provider)
+    original=c.get(ROOT+"/chart").json()
+    def change(kind, text, source):
+        now=c.get(WORK).json()
+        return dict(version=now["version"], visit=now["visit"], revision=now["revision"],
+                    request_id=str(uuid4()), kind=kind, source=source, text=text)
+    encounter=original["visits"][0]["encounter_id"]
+    assert c.post(WORK,json=change("problem_link","Ώμος","foreign")).status_code==409
+    create=change("problem_link","Δεξιός ώμος",encounter)
+    first=c.post(WORK,json=create)
+    first.raise_for_status()
+    assert c.post(WORK,json=create).json()==first.json()
+    assert c.post(WORK,json=change("problem_link","ΔΕΞΙΌΣ   ΏΜΟΣ",encounter)).status_code==409
+    problem_id=first.json()["problems"][0]["id"]
+    other=change("problem_link","Οστεοπόρωση",encounter)
+    c.post(WORK,json={**other,"module_id":"osteoporosis"}).raise_for_status()
+    rename=change("problem_rename","Δεξιός ώμος · πορεία","")
+    response=c.post(WORK,json={**rename,"problem_id":problem_id})
+    response.raise_for_status()
+    assert response.json()["problems"][0]["visits"]==[encounter]
+    assert response.json()["problems"][1]["module_id"]=="osteoporosis"
+    assert c.post(WORK,json=create).status_code==200
+    clear=change("problem_unlink","Δεξιός ώμος · πορεία",encounter)
+    clear["problem_id"]=problem_id
+    c.post(WORK,json=clear).raise_for_status()
+    assert c.post(WORK,json=change("problem_unlink","Δεξιός ώμος",encounter)).status_code==409
+    assert c.get(WORK).json()["problems"][1]["visits"]==[encounter]
+    assert c.get(ROOT+"/chart").json()==original
+
+
+def test_examination_stages(clinical):
+    from playwright.sync_api import sync_playwright, expect
+    from urllib.parse import urlsplit
+    from pathlib import Path
+    from test_cockpit_cp1 import draft
+    client, _ = clinical
+    candidate = draft().model_dump(mode="json")
+    candidate["pending"] = candidate["pending"][:1]
+    client.post("/clinical/visit-capture/save", json={"context_id":ctx(client, PID), "candidate":candidate}).raise_for_status()
+    chart = client.get(ROOT+"/chart").json()
+    task = chart["pending"][0]
+    path = ROOT+"/pending/"+task["pending_id"]
+    plan = client.post(path+"/checkpoint-plan", json={"template":"examination", "idempotency_key":uuid4().hex})
+    plan.raise_for_status()
+    current = plan.json()["current"]
+    assert [s["key"] for s in current["steps"]] == ["ordered", "performed", "received", "reviewed"]
+    later = draft().model_dump(mode="json")
+    later["encounter_date"] = "2026-10-19"
+    later["pending"] = []
+    client.post("/clinical/visit-capture/save", json={"context_id":ctx(client, PID), "candidate":later}).raise_for_status()
+    chart = client.get(ROOT+"/chart").json()
+    visit_id = chart["visits"][0]["encounter_id"]
+    def check_preparation(status):
+        def serve(route):
+            req = route.request
+            url = urlsplit(req.url)
+            if url.netloc != "patients.test":
+                return route.abort()
+            if url.path.startswith("/static/"):
+                file = Path(url.path[1:])
+                return route.fulfill(path=file/"index.html" if file.is_dir() else file)
+            if url.path.endswith(("/daily-chart","/daily-read")):
+                day=req.post_data_json["target_date"]
+                booking=dict(booking_uid="cal.com:test", start_at=day+"T10:00:00+02:00", reason="Κλινική επίσκεψη")
+                row=dict(context="b"*64, booking=booking, state="ready")
+                if url.path.endswith("/daily-chart"):
+                    return route.fulfill(json=dict(day=day, rows=[row]))
+                return route.fulfill(json=dict(**row,patient_id=PID,previous=dict(source_encounter_id=visit_id)))
+            if url.path.startswith(ROOT+"/"):
+                return route.fulfill(json=client.get(url.path).json())
+            return route.fulfill(json=dict(authenticated=True,staff_role="clinician",applications=[],
+                                       cases=[],has_more=False,items=[],appointments=[],total=0,upcoming=[]))
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+            page=browser.new_page(viewport={"width":1268,"height":920})
+            page.route("**/*",serve)
+            page.goto("https://patients.test/static/cockpit/?chart="+PID)
+            section=page.locator(".cx-brief").first
+            expect(section.locator(".cx-arrival")).to_contain_text(status)
+            expect(section.get_by_role("button",name=task["description"],exact=True)).to_have_count(1)
+            browser.close()
+    for key in ("ordered","received","performed","reviewed"):
+        payload = {"checkpoint_key":key,"expected_revision":current["revision"],
+                   "observation":"yes_confirmed","idempotency_key":uuid4().hex}
+        if key=="reviewed":
+            assert client.post(path+"/checkpoint",json={**payload,"encounter_id":"foreign"}).status_code==409
+            payload["encounter_id"]=visit_id
+        result = client.post(path+"/checkpoint", json=payload)
+        result.raise_for_status()
+        current = result.json()["current"]
+        assert current["completed"] == (key=="reviewed")
+        if key=="received":
+            assert current["confirmed_keys"] == ["ordered","received"]
+            check_preparation("Προς αξιολόγηση")
+    check_preparation("Αξιολογήθηκε")
+    after = client.get(ROOT+"/chart").json()
+    assert after["visits"] == chart["visits"]
+    assert after["pending"][0]["checkpoints"] == current
+    assert current["steps"][-1]["encounter_id"]==visit_id
+    assert client.post(path+"/checkpoint",json=payload).json()["replayed"]
+    assert client.post(path+"/checkpoint",json={**payload,"encounter_id":None}).status_code==409
+    undo = client.post(path+"/checkpoint",json={"checkpoint_key":"reviewed","observation":"retracted",
+                       "expected_revision":current["revision"],"idempotency_key":uuid4().hex,
+                       "retracts_event_id":current["steps"][-1]["event_id"]})
+    undo.raise_for_status()
+    assert undo.json()["current"]["steps"][-1]["encounter_id"] is None

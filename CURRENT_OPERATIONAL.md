@@ -1,3 +1,17 @@
+## Patient Studio v1 · PR #381 opened. R2 PASS 4b96c9c, 8/8 final patient tests. Resolved duplicate historical #380 checkpoint by retaining identical canonical content on top of 3cbbed4. CI and merge pending.
+
+## Patient Studio v1 · R2 correction tested: received examination stays visible after assessment with separate receipt confirmation timestamp, status and direct link. Eight patient tests passed including both preparation states. R2 delta review pending.
+
+## Patient Studio v1 · R2 implementation review c121bd65: correct omission of newly received examination results after closure in preparation. Preserve active evidence and verified assessment state. Previous live Render dep-dco0sl5ckfvc739fusf0 at 3cbbed4, rollback target. No production change.
+
+## Patient Studio v1 · Implementation tested. 40 targeted chart, appointment, entry and Pending tests passed, accessible obligations label corrected and failing test passed separately. Visual comparison at 1586,1268,634,390 with the approved prototype and synthetic signed records. Stable problem links, typed Pending stages and booking-specific preparation. R2 implementation review pending. Production remains 4d863dc.
+
+## Patient Studio v1 · R2 design delta PASS for explicit later examination performance/review linkage via existing checked Pending events. Validate signed encounter, patient and chronology, retain independent stage history and retraction. No new source or clinical record owner.
+
+## Patient Studio v1 · R2 design PASS on 3cbbed4. First link UUID owns the problem, explicit rename and multiple memberships. Exact daily-read context only for booking association. Examination plan extends eligible signed Pending; preserve independent facts. Implementing on cockpit-patient-studio-v1. Production unchanged.
+
+## Patient Studio v1 · PO approved Patient-Studio-v1.html and first production release. Writer cockpit-patient-studio-v1 from 3cbbed4, scope protected chart workspace, signed visits, pending examination checkpoints and existing verified daily prep view. R2 design review pending. Current name-based preview becomes stable problem IDs with explicit clinician links, e.g. two knee visits and a separate shoulder visit. Booking context anchors preparation independently of history selection. Extend existing owners, no new tables, no inferred findings, no other modules or provider changes. Next implement after design review, check actual UI and release with rollback to 4d863dc.
+
 ## Patient chart overview · 26 Dec 2026 · LIVE PR #379 4d863dc8916e176b224123e5626924792b3ed985, Render dep-dco0pb5ckfvc739fpkf0. R1 and delta PASS, CI 22/22, eight focused tests, health 200, five assets identical. Signed-in Dia read-only check confirmed one visit with five obligations, 2+3 expansion, dates and status, full record and return, next-visit review. No booked visits today/tomorrow, multi-visit and linked appointment preparation checked synthetically only. Writer closed. Earlier entries historical.
 
 ## Patient chart overview · Render dep-dco0pb5ckfvc739fpkf0 live at 4d863dc. Production verification underway.

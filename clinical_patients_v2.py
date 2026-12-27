@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
 import hmac
+import re
 import unicodedata
 
 from fastapi import Depends, HTTPException, Request, Response
@@ -42,7 +43,9 @@ class Entry(BaseModel):
     request_id: UUID4
     version: str = Field(pattern=r"^[a-f0-9]{64}$")
     kind: Literal["call", "task", "done", "review", "keep", "dismiss", "restore",
-                  "measurement", "assessment"]
+                  "measurement", "assessment", "problem_link", "problem_unlink", "problem_rename", "booking_problem"]
+    problem_id: str = Field(default="", max_length=36)
+    module_id: Literal["", "osteoporosis"] = ""
     text: str = Field(default="", max_length=2000)
     proposal: str = Field(default="", max_length=2000)
     source: str = Field(default="", max_length=180)
@@ -85,15 +88,69 @@ def snapshot(db, pid, lock=False):
     results = [{"id": x.id, "date": x.lab_date, "values": x.values_json or {},
                 "stamp": digest([x.id, x.updated_at, x.values_json])} for x in labs]
     version = digest([pid, visit, rev, [r["stamp"] for r in results], [e.id for e in history]])
+    history_view = [entry_view(r) for r in history]
     return dict(patient_id=pid, version=version, visit=visit, revision=rev,
-                labs=results, entries=[entry_view(r) for r in history])
+                labs=results, entries=history_view, problems=chart_problems(history_view))
 
 
-def validate(body, state):
+def problem_key(text):
+    return " ".join(unicodedata.normalize("NFC", text).lower().replace("ς", "σ").split())
+
+
+def chart_problems(history):
+    problems = {}
+    for entry in history:
+        kind = entry["kind"]
+        if kind not in ("problem_link", "problem_unlink", "problem_rename"):
+            continue
+        key = entry["problem_id"]
+        if key not in problems:
+            problems[key] = dict(id=key, name=entry["text"], module_id=entry["module_id"], visits=[])
+        problem = problems[key]
+        if kind == "problem_rename":
+            problem["name"] = entry["text"]
+        elif kind == "problem_link":
+            problem["visits"].append(entry["source"])
+        else:
+            problem["visits"].remove(entry["source"])
+    return list(problems.values())
+
+
+def validate_problem(body, state, db):
+    problems = state["problems"]
+    match = next((p for p in problems if problem_key(p["name"]) == problem_key(body.text)), None)
+    if body.day or body.waiting or len(body.text) > 100 or not body.text or body.module_id and body.kind != "problem_link":
+        raise HTTPException(422, "Invalid problem")
+    if body.kind == "booking_problem":
+        if not match or match["id"] != body.problem_id or not match["visits"] or not re.fullmatch(r"[a-f0-9]{64}", body.source):
+            raise HTTPException(409, "Booking problem unavailable")
+        return
+    if body.kind == "problem_rename":
+        if body.source or not any(p["id"] == body.problem_id for p in problems) or (match and match["id"] != body.problem_id):
+            raise HTTPException(409, "Problem name unavailable")
+        return
+    target = db.get(EncounterORM, body.source) if body.source else None
+    if not target or target.patient_id != state["patient_id"] or target.status not in STATUSES:
+        raise HTTPException(409, "Visit unavailable")
+    signed = (target.payload_json or {}).get("_visit_capture_v1") or {}
+    if not signed.get("signed") or not signed.get("candidate"):
+        raise HTTPException(409, "Unsigned visit")
+    if not match:
+        if body.kind != "problem_link" or body.problem_id:
+            raise HTTPException(409, "Problem changed")
+        return
+    linked = body.source in match["visits"]
+    if body.problem_id != match["id"] or body.module_id or linked == (body.kind == "problem_link"):
+        raise HTTPException(409, "Problem link changed")
+
+
+def validate(body, state, db=None):
     if body.version != state["version"] or (body.visit, body.revision) != (state["visit"], state["revision"]):
         raise HTTPException(409, "Refresh chart")
     kind = body.kind
     prior = {r["id"]: r for r in state["entries"]}
+    if (body.problem_id or body.module_id) and kind not in ("problem_link", "problem_unlink", "problem_rename", "booking_problem"):
+        raise HTTPException(422, "Unexpected problem")
     if kind != "done" and not body.text:
         raise HTTPException(422, "Missing text")
     if body.proposal and kind != "keep":
@@ -110,6 +167,8 @@ def validate(body, state):
         if not any(body.source == lab["stamp"] for lab in state["labs"]) and (
                 prior.get(body.source, {}).get("kind") != "measurement"):
             raise HTTPException(409, "Measurement changed")
+    elif kind in ("problem_link", "problem_unlink", "problem_rename", "booking_problem"):
+        validate_problem(body, state, db)
     elif kind == "done":
         if prior.get(body.source, {}).get("kind") != "task" or any(
                 r["kind"] == "done" and r["source"] == body.source for r in prior.values()):
@@ -228,6 +287,11 @@ def attach_patients(router, engine, protected):
             raise HTTPException(422, "Invalid entry") from None
         key = str(body.request_id)
         payload = body.model_dump(mode="json", exclude={"request_id", "version"})
+        if body.kind == "problem_link" and not body.problem_id:
+            payload["problem_id"] = key
+        if not body.problem_id and not body.module_id and body.kind not in ("problem_link", "problem_unlink", "problem_rename", "booking_problem"):
+            payload.pop("problem_id")
+            payload.pop("module_id")
         with Session(engine) as db:
             patient_lock(db, pid, True)
             existing = db.get(ChartEntry, key)
@@ -236,7 +300,7 @@ def attach_patients(router, engine, protected):
                         pid, actor.principal_id, payload, body.version):
                     raise HTTPException(409, "Request conflict")
             else:
-                validate(body, snapshot(db, pid, True))
+                validate(body, snapshot(db, pid, True), db)
                 db.add(ChartEntry(id=key, patient_id=pid, actor=actor.principal_id,
                                   body=payload, base_version=body.version, created_at=utcnow()))
                 try:
