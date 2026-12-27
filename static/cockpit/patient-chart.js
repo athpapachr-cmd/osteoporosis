@@ -3,7 +3,7 @@
   'use strict';
   if(window.CockpitSynthetic)return;
   const $=id=>document.getElementById(id);
-  let draftGeneration=0,journeyObserver=null,pendingBusy=false,chartPending=[],amendment=null,pendingBindings=new Map();
+  let draftGeneration=0,journeyObserver=null,pendingBusy=false,chartPending=[],chartVisits=[],amendment=null,pendingBindings=new Map();
   let generation=0,patientId=null,contextId=null,candidate=null,source='',busy=false,chartScroll=0,chartReturnPoint=null;
   let audioRecorder=null,audioStream=null,audioChunks=[],audioTimer=null,audioAbort=null,audioBlob=null;
   let audioStarted=0,audioDiscard=false,audioDraft=false,audioReady=false,audioReviewUnits=[],audioSuggestions=[],audioSuggestionDraft='',audioConsiderations=[],audioConsiderationsStatus='complete',audioToken=0,audioPreviewed=null,audioContextExpiresAt='';
@@ -182,7 +182,7 @@
   window.CockpitObligationDateSuggestion=dateSuggestion;
   function pendingControls(disabled){for(const b of chart.querySelectorAll('.pending-checkpoint-actions button,.pending-checkpoint-actions select,.pending-stage button,.pending-open,.pending-metadata-editor input,.pending-metadata-editor select,.pending-metadata-editor button'))b.disabled=disabled;}
   function resetDraft(){$("pvReminders")?.remove();heidiRequest?.abort();heidiRequest=null;heidiFocusStatus=null;captureIdentity.hidden=true;captureIdentity.replaceChildren();saveAttempt=null;for(const c of composer.querySelectorAll('button,input,textarea,select'))c.disabled=false;clearTimeout(directTimer);captureMode='direct';directCollapse=false;discardAudio();amendment=null;pendingBindings=new Map();composerTitle.textContent='Νέα επίσκεψη';amendmentNote.hidden=true;saveButton.textContent='Αποθήκευση επίσκεψης και υποχρεώσεων';closeComposer.disabled=false;chart.hidden=false;promptStatus.textContent='';readyPromptStatus.textContent='';pendingControls(false);draftGeneration++;contextId=null;candidate=null;source='';busy=false;input.value='';inputLabel.hidden=false;extractButton.hidden=false;review.replaceChildren();review.hidden=false;previews.replaceChildren();feedback.textContent='';saveButton.hidden=true;extractButton.disabled=false;input.disabled=false;visitDate.disabled=false;audioPanel.hidden=false;audioReview.hidden=true;audioFocused.replaceChildren();audioFocused.hidden=false;audioDraft=false;audioReviewUnits=[];audioSuggestions=[];audioSuggestionDraft='';audioConsiderations=[];audioConsiderationsStatus='complete';audioPreviewed=null;audioContextExpiresAt='';audioReady=false;audioStart.disabled=true;audioStop.disabled=true;informed.checked=false;audioStatus.textContent='Έλεγχος διαθεσιμότητας…';updateCaptureMode();}
-  function reset(){window.CockpitPatients?.clear();for(const dialog of chart.querySelectorAll('dialog[open]'))dialog.close();pendingBusy=false;chartPending=[];chartScroll=0;chartReturnPoint=null;journeyObserver?.disconnect();journeyObserver=null;generation++;patientId=null;chart.replaceChildren();resetDraft();composer.hidden=true;}
+  function reset(){window.CockpitPatients?.clear();for(const dialog of chart.querySelectorAll('dialog[open]'))dialog.close();pendingBusy=false;chartPending=[];chartVisits=[];chartScroll=0;chartReturnPoint=null;journeyObserver?.disconnect();journeyObserver=null;generation++;patientId=null;chart.replaceChildren();resetDraft();composer.hidden=true;}
   function factList(parent,items){const list=el(parent,'ul');for(const item of items)el(list,'li',typeof item==='string'?item:item.text);}
   function facts(parent,title,items){if(!items?.length)return;el(parent,'h4',title);factList(parent,items);}
   function compactFacts(parent,title,items,limit,edit,key,foldLong=true){
@@ -635,10 +635,26 @@
         parent=el(parent,'div','','pending-stage');parent.dataset.state=step.state;
         if(branch){const dot=button(parent,'',()=>showPending(id,item));dot.className='patient-followthrough-dot pending-open';dot.setAttribute('aria-label',step.question);dot.setAttribute('aria-haspopup','dialog');}
         el(parent,'p',step.state==='confirmed'?'✓ '+step.meaning:step.question);
+        if(step.encounter_id){
+          const visit=chartVisits.find(v=>v.encounter_id===step.encounter_id&&v.date>=item.source_date&&v.clinical);
+          el(parent,'small',visit?'Συνδεδεμένη επίσκεψη · '+date(visit.date):'Η σύνδεση χρειάζεται επανέλεγχο.');
+        }
         if(step.state==='not_yet')el(parent,'small','Όχι ακόμη · καταγράφηκε '+date(step.observed_not_yet_at));
         if(!item.checkpoint_write_allowed||item.status==='cancelled')return;
         const controls=el(parent,'div','','pending-checkpoint-actions');lastStageControls=controls;
-        const act=(observation)=>mutate('/checkpoint',{checkpoint_key:step.key,observation,expected_revision:progress.revision,retracts_event_id:observation==='retracted'?step.event_id:null});
+        let target;
+        if(!branch&&['performed','reviewed'].includes(step.key)&&step.state!=='confirmed'){
+          const field=el(controls,'label','Σύνδεση με επίσκεψη ');
+          target=el(field,'select');
+          target.add(new Option('Χωρίς σύνδεση',''));
+          for(const visit of chartVisits.filter(v=>v.clinical&&v.date>=item.source_date)){
+            const reason=visit.clinical.reason_is_unspecified?'':visit.clinical.reason_for_visit?.text;
+            target.add(new Option([date(visit.date),reason].filter(Boolean).join(' · '),visit.encounter_id));
+          }
+        }
+        const act=(observation)=>mutate('/checkpoint',{checkpoint_key:step.key,observation,expected_revision:progress.revision,
+          ...(observation==='yes_confirmed'&&target?.value?{encounter_id:target.value}:{}),
+          retracts_event_id:observation==='retracted'?step.event_id:null});
         if(step.state==='confirmed')button(controls,'Αναίρεση',()=>act('retracted'));
         else{button(controls,'Ναι',()=>act('yes_confirmed'));button(controls,'Όχι ακόμη',()=>act('not_yet_observed'));}
       }
@@ -653,6 +669,12 @@
         const later=progress.steps.filter(s=>s.state!=='confirmed'&&s.key!==progress.next_checkpoint?.key);
         if(later.length){const other=el(copy,'details');el(other,'summary','Έγινε ήδη επόμενο βήμα;');for(const step of later)stage(other,step);}
       }else if(item.checkpoint_write_allowed&&['open','awaiting_patient','awaiting_result'].includes(item.status)){
+        if(!branch && ['test','investigation'].includes(item.item_type)){
+          button(actions,'Παρακολούθηση εξέτασης · 4 στάδια',()=>{
+            if(window.confirm('Να παρακολουθείται η εξέταση σε τέσσερα στάδια; Θα επιβεβαιώσεις κάθε στάδιο χωριστά.'))
+              mutate('/checkpoint-plan',{expected_revision:item.lifecycle?.revision||0,template:'examination'});
+          });
+        }
         el(actions,'p','Ολοκληρώθηκε η ενέργεια;');
         for(const [label,observation]of [['Ναι','yes_confirmed'],['Όχι ακόμη','not_yet_observed']])
           button(actions,label,()=>mutate('/checkpoint-plan',{expected_revision:item.lifecycle?.revision||0,template:'completion',first_observation:observation}));
@@ -919,7 +941,7 @@
     for(const name of ['visitIdentityStatus','visitIdentityNote','visitBookingConfirmation','visitChoosePatient','visitDiaComposer','visitDiaPreview'])$(name).hidden=true;
     document.querySelector('.clinical-visit-actions').hidden=true;
     try{const data=await request('/patient/'+encodeURIComponent(id)+'/chart');if(ticket!==generation)return;
-      if(data.patient_id!==id)throw Error('Δεν επιβεβαιώθηκε ο φάκελος.');patientId=id;chartPending=data.pending;chart.replaceChildren();$('visitSelectedName').textContent=data.demographics.full_name||data.demographics.name||'Κλινικός φάκελος';
+      if(data.patient_id!==id)throw Error('Δεν επιβεβαιώθηκε ο φάκελος.');patientId=id;chartPending=data.pending;chartVisits=data.visits;chart.replaceChildren();$('visitSelectedName').textContent=data.demographics.full_name||data.demographics.name||'Κλινικός φάκελος';
       $('visitSelectedReason').textContent=data.demographics.dob?'Γέννηση: '+date(data.demographics.dob):'';
       $('visitSelectedSource').textContent=data.demographics.synthetic_scenario?'ΔΟΚΙΜΑΣΤΙΚΗ ΚΑΡΤΕΛΑ':'ΚΑΡΤΕΛΑ ΑΣΘΕΝΟΥΣ';
       const chartOverview=el(chart,'div','','patient-chart-overview');

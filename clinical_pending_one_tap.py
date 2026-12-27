@@ -55,6 +55,7 @@ class CheckpointAction(BaseModel):
     expected_revision: int = Field(ge=0)
     idempotency_key: str = Field(min_length=16, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
     retracts_event_id: Optional[str] = Field(default=None, max_length=36)
+    encounter_id: Optional[str] = Field(default=None, min_length=1, max_length=180)
 
 
 
@@ -70,6 +71,10 @@ class VisitCaptureCheckpointPlan(BaseModel):
     steps: list[VisitCaptureCheckpointStep]
 
 PLANS = {
+    "examination": [("ordered", "Ζητήθηκε η εξέταση;", "Ζητήθηκε η εξέταση"),
+                    ("performed", "Πραγματοποιήθηκε η εξέταση;", "Πραγματοποιήθηκε η εξέταση"),
+                    ("received", "Παραλήφθηκαν τα αποτελέσματα;", "Παραλήφθηκαν τα αποτελέσματα"),
+                    ("reviewed", "Έγινε ιατρική αξιολόγηση;", "Έγινε ιατρική αξιολόγηση")],
     "material_images": [("received", "Παραλήφθηκε το CD;", "Παραλήφθηκε το CD"),
                         ("images_reviewed", "Εξετάστηκαν οι εικόνες;", "Εξετάστηκαν οι εικόνες")],
     "document": [("received", "Παραλήφθηκε το έγγραφο;", "Παραλήφθηκε το έγγραφο"),
@@ -119,7 +124,7 @@ class PendingMetadataEdit(BaseModel):
 class AdoptPlan(BaseModel):
     model_config = {"extra": "forbid"}
     expected_revision: int = Field(default=0, ge=0)
-    template: Literal["material_images", "document", "completion"]
+    template: Literal["material_images", "document", "completion", "examination"]
     first_checkpoint_key: str | None = Field(default=None,max_length=64)
     first_observation: Literal["yes_confirmed", "not_yet_observed"] | None = None
     idempotency_key: str = Field(min_length=16, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
@@ -228,6 +233,7 @@ def project_checkpoint(session,row,events=None):
     steps=[dict(key=step.key,question=step.question,meaning=step.meaning,
         state="confirmed" if step.key in confirmed else "not_yet" if step.key in not_yet else "unknown",
         event_id=confirmed[step.key].id if step.key in confirmed else None,
+        encounter_id=(confirmed[step.key].plan_json or {}).get("encounter_id") if step.key in confirmed else None,
         recorded_at=(confirmed[step.key].recorded_at.isoformat()+"Z") if step.key in confirmed else None,
         observed_not_yet_at=not_yet[step.key].isoformat()+"Z" if step.key in not_yet else None)
         for step in plan.steps]
@@ -413,6 +419,8 @@ def attach_pending_one_tap_routes(router,engine,protected):
             prior=replay(db,row,actor,action.idempotency_key,"plan_approved","__approved_plan__",plan=plan)
             if prior:return prior
             _current_member(db,row)
+            if action.template == "examination" and row.item_type not in ("test", "investigation"):
+                raise HTTPException(409, "Not an examination")
             if row.status not in ("open","awaiting_patient","awaiting_result"):raise HTTPException(409,"Plan cannot be adopted")
             events=_events(db,row)
             if _approved_plan(events) or _revision(events)!=action.expected_revision:
@@ -437,13 +445,25 @@ def attach_pending_one_tap_routes(router,engine,protected):
     def confirm(patient_id:str,pending_id:str,action:CheckpointAction,request:Request):
         with pending_write_session(engine) as db:
             row,actor=load(db,patient_id,pending_id,request)
-            prior=replay(db,row,actor,action.idempotency_key,action.observation,action.checkpoint_key,action.retracts_event_id)
+            metadata = {"encounter_id": action.encounter_id} if action.encounter_id else None
+            prior=replay(db,row,actor,action.idempotency_key,action.observation,action.checkpoint_key,action.retracts_event_id,plan=metadata)
             if prior:return prior
             _current_member(db,row)
             events=_events(db,row);plan=_approved_plan(events)
             if not plan or _revision(events)!=action.expected_revision:raise HTTPException(409,"Checkpoint revision changed")
             if action.checkpoint_key not in {s.key for s in plan.steps}:raise HTTPException(422,"Unknown checkpoint")
             if row.status not in ("open","awaiting_patient","awaiting_result","resolved"):raise HTTPException(409,"Pending is not eligible")
+            if metadata:
+                if action.observation != "yes_confirmed" or action.checkpoint_key not in ("performed", "reviewed"):
+                    raise HTTPException(422, "Unexpected encounter")
+                target = db.get(EncounterORM, action.encounter_id)
+                source = db.get(EncounterORM, row.source_encounter_id)
+                if (not target or target.patient_id != patient_id or target.status not in ("completed", "amended")
+                        or target.encounter_date < source.encounter_date):
+                    raise HTTPException(409, "Visit unavailable")
+                signed = (target.payload_json or {}).get("_visit_capture_v1") or {}
+                if not signed.get("signed") or not signed.get("candidate"):
+                    raise HTTPException(409, "Unsigned visit")
             confirmed,_=_effective(events)
             if action.observation=="retracted":
                 previous=confirmed.get(action.checkpoint_key)
@@ -455,7 +475,7 @@ def attach_pending_one_tap_routes(router,engine,protected):
             event=PendingCheckpointEventORM(id=str(uuid4()),idempotency_key=action.idempotency_key,pending_id=row.id,
                 patient_id=patient_id,checkpoint_key=action.checkpoint_key,plan_version=plan.version,kind=action.observation,
                 retracts_event_id=action.retracts_event_id,revision=action.expected_revision+1,recorded_at=utcnow(),
-                actor_principal_id=actor.principal_id,actor_role=actor.role,plan_json=None)
+                actor_principal_id=actor.principal_id,actor_role=actor.role,plan_json=metadata)
             complete=all(step.key in confirmed for step in plan.steps)
             row.status="resolved" if complete else "open" if confirmed or action.observation=="retracted" else row.status
             row.resolution_event_id=event.id if complete else None;row.updated_at=event.recorded_at
