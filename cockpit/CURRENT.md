@@ -1,3 +1,5 @@
+## 28 Dec 2026 · PR #383 merged 9326f4ba, R1 PASS dc58a2d and CI 16/16. Render dep-dcp14729lscs73dhgpt0 building. Production verification pending.
+
 ## 28 Dec 2026 · PR #383 candidate dc58a2d R1 PASS, 16 checks. CI exposed outdated script version assertion in iCloud UI test; corrected test, local iCloud and doctor shell PASS. CI reruns on corrected head.
 
 ## 28 Dec 2026 · Missing call summary R1 corrections · 16 focused tests and doctor shell PASS. Counts unavailable if identity ambiguous, records remain visible. Explicit source base preserved. R1 closure pending.
