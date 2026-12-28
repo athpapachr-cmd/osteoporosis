@@ -273,13 +273,14 @@ def build_reception_calls_router() -> APIRouter:
             coverage == "available_call_log_max_200" and count is None
         ):
             raise HTTPException(503, "Reception count coverage unavailable")
+        missing = [row for row in calls if row["summary_missing"] and row["handled"] is not True]
         return {
             "source": "reception_dashboard",
             "coverage": coverage,
             "is_unread_count": False,
             "unhandled_count": count,
-            "missing_summary_count": sum(row["summary_missing"] and row["handled"] is not True for row in calls),
-            "calls": [row for row in calls if row["summary_missing"] and row["handled"] is not True] if missing_only else calls[:4],
+            "missing_summary_count": None if any(row["handled"] is None for row in missing) else len(missing),
+            "calls": missing if missing_only else calls[:4],
         }
 
     @router.post("/handled", dependencies=[Depends(_require_clinical_key)])

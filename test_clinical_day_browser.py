@@ -131,6 +131,13 @@ def exercise(browser, width):
     expect(page.locator(".hg-row.next .cx-state")).to_have_text("Νέα στοιχεία")
     expect(page.locator(".db-ribbon")).to_contain_text("2 από 5 έτοιμα")
     assert not errors and not writes
+    if width == 1268:
+        detail = context.new_page()
+        detail.route("**/*", handle)
+        detail.goto(BASE+"/static/cockpit/?view=calls&missing=1")
+        expect(detail.locator("#doctorPopoverContent")).to_contain_text("Κλήσεις χωρίς διαθέσιμη σύνοψη · 1")
+        expect(detail.locator("#doctorPopoverContent")).to_contain_text("Συνθετικός καλών")
+        detail.close()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     out = Path("cockpit-v4-browser-evidence")
     out.mkdir(exist_ok=True)

@@ -1,3 +1,5 @@
+## 28 Dec 2026 · Missing call summary R1 corrections · 16 focused tests and doctor shell PASS. Counts unavailable if identity ambiguous, records remain visible. Explicit source base preserved. R1 closure pending.
+
 ## 28 Dec 2026 · Missing call summary candidate · 15 focused browser/API tests passed. 07:37 Reception status no_content, source note says no caller content recorded; Cockpit hid it. Indicator includes no_content pending review, source limited to latest 200. R1 review pending.
 
 ## 28 Dec 2026 · Missing call summary · Writer cockpit-missing-call-summary, base 726bd241. PO approved rename and missing-summary indicator with live verification. Use read-only Reception call-log projection, preserve source coverage and handled state. R1 review, tests and deployment follow.

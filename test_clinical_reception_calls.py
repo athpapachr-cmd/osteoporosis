@@ -268,3 +268,16 @@ def test_missing_summary_counts_entire_log_and_keeps_uncertain_visible(client, m
     assert filtered.json()["calls"][0]["summary_missing"] is True
     assert filtered.json()["calls"][0]["summary_no_content"] is True
     assert "Δεν καταγράφηκε περιεχόμενο" in filtered.json()["calls"][0]["summary"]
+
+
+def test_missing_summary_ambiguous_identity_keeps_record_without_exact_count(client, monkeypatch):
+    async def source(_):
+        return dict(calls=[dict(call_id="", logged_at="2026-10-25T09:00:00+02:00", handled=None,
+                                todo_id=None)], total=1, unhandled_count=None,
+                    coverage="ambiguous_call_identity")
+    monkeypatch.setattr(calls, "_fetch_calls", source)
+    response = client.get("/clinical/reception-calls/peek?missing_only=true",
+                          headers={"X-Clinical-Key":"local-test-clinical-key"})
+    assert response.status_code == 200
+    assert response.json()["missing_summary_count"] is None
+    assert response.json()["calls"][0]["handled"] is None

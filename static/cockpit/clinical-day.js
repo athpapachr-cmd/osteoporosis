@@ -442,7 +442,7 @@
     const active=session;
     last.textContent="Επανέλεγχος…";
     const [queue,context,peek]=await Promise.allSettled([read(api,active),read(api+"/context",active),
-      secretary?Promise.resolve(null):read("/clinical/reception-calls/peek",active)]);
+      secretary?Promise.resolve(null):read(base+"/reception-calls/peek",active)]);
     if(active!==session)return;
     failed=[];
     missingSummary=Number.isInteger(peek.value?.missing_summary_count)&&peek.value.missing_summary_count>=0&&peek.value.missing_summary_count<=200
@@ -998,6 +998,7 @@
     secondary.append(select,button(all?"Σύνοψη":"Προβολή όλων",()=>{all=!all;draw();},"cd-link"));
     const missing=link("Κλήσεις χωρίς σύνοψη · "+(missingSummary===null?"—":missingSummary),"?view=calls&missing=1");
     missing.className="cd-tab cd-missing-summary";
+    if(missingSummary===null)missing.title="Ο αριθμός δεν επιβεβαιώθηκε. Άνοιξε τις κλήσεις για έλεγχο.";
     filters.append(missing,secondary);
     panel.firstElementChild.append(filters);
     if(topic)panel.append(button(topic+" ×",()=>{topic="";draw();},"cd-link day-topic"));
