@@ -1,3 +1,11 @@
+## 28 Dec 2026 · PR #383 candidate dc58a2d R1 PASS, 16 checks. CI exposed outdated script version assertion in iCloud UI test; corrected test, local iCloud and doctor shell PASS. CI reruns on corrected head.
+
+## 28 Dec 2026 · Missing call summary R1 corrections · 16 focused tests and doctor shell PASS. Counts unavailable if identity ambiguous, records remain visible. Explicit source base preserved. R1 closure pending.
+
+## 28 Dec 2026 · Missing call summary candidate · 15 focused browser/API tests passed. 07:37 Reception status no_content, source note says no caller content recorded; Cockpit hid it. Indicator includes no_content pending review, source limited to latest 200. R1 review pending.
+
+## 28 Dec 2026 · Missing call summary · Writer cockpit-missing-call-summary, base 726bd241. PO approved rename and missing-summary indicator with live verification. Use read-only Reception call-log projection, preserve source coverage and handled state. R1 review, tests and deployment follow.
+
 ## Patient Studio v1 · 27 Dec 2026 · LIVE PR #381 26f9991faa9e68cdda92b2a4ba0d89b86cc12c89. R2 PASS 4b96c9c and CI 15/15. Clean Render dep-dcoc2lt6e07s73ab551g verified, 4/4 assets identical, health 200, chart/workspace 401 without auth. Signed-in production read-check confirmed single visit, five pending, two open tests and one awaiting results, problem controls, clinical columns and no-booking focus. No production clinical writes. Multiple links, stage changes and per-booking independence tested on isolated records. Existing daily editor owns preparation notes, today/tomorrow only. No automatic diagnosis, module-specific panels or inferred stage history. Rollback prior 3cbbed4 dep-dco0sl5ckfvc739fusf0. Writer released. Next: clinician feedback on real use.
 
 ## Patient Studio v1 · Clean build dep-dcoc2lt6e07s73ab551g LIVE at 26f9991. Health 200, 4/4 public files byte-identical, unauthenticated chart and workspace 401. Signed-in readback pending.

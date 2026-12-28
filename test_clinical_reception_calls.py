@@ -245,3 +245,39 @@ def test_calendar_context_is_optional_scoped_and_excludes_private_booking_fields
     assert response.headers["Cache-Control"] == "private, no-store"
     action = {"todo_id": data["checks"][0]["todo_id"], "handled": True}
     assert client.post(path + "/handled", headers=key, json=action).json() == action
+
+
+def test_missing_summary_counts_entire_log_and_keeps_uncertain_visible(client, monkeypatch):
+    async def source(_):
+        rows = [dict(call_id=f"RM-{i}", logged_at=f"2026-10-25T{10+i:02d}:00:00+02:00",
+                     display_message="Υπάρχει σύνοψη", handled=False, todo_id=f"todo-{i}") for i in range(5)]
+        rows += [dict(call_id="RM-missing", logged_at="2026-10-25T09:00:00+02:00",
+                      handled=False, todo_id="todo-missing", call_narrative_status="no_content",
+                      call_narrative="Δεν καταγράφηκε περιεχόμενο από τον καλούντα ή ουσιαστικό αίτημα στη συνομιλία."),
+                 dict(call_id="RM-handled", logged_at="2026-10-25T08:00:00+02:00",
+                      handled=True, todo_id="todo-handled")]
+        return dict(calls=rows,total=len(rows),unhandled_count=6,coverage="available_call_log_max_200")
+    monkeypatch.setattr(calls, "_fetch_calls", source)
+    headers={"X-Clinical-Key":"local-test-clinical-key"}
+    normal=client.get("/clinical/reception-calls/peek",headers=headers)
+    assert normal.status_code==200
+    assert normal.json()["missing_summary_count"]==1
+    assert len(normal.json()["calls"])==4
+    filtered=client.get("/clinical/reception-calls/peek?missing_only=true",headers=headers)
+    assert [row["call_id"] for row in filtered.json()["calls"]]==["RM-missing"]
+    assert filtered.json()["calls"][0]["summary_missing"] is True
+    assert filtered.json()["calls"][0]["summary_no_content"] is True
+    assert "Δεν καταγράφηκε περιεχόμενο" in filtered.json()["calls"][0]["summary"]
+
+
+def test_missing_summary_ambiguous_identity_keeps_record_without_exact_count(client, monkeypatch):
+    async def source(_):
+        return dict(calls=[dict(call_id="", logged_at="2026-10-25T09:00:00+02:00", handled=None,
+                                todo_id=None)], total=1, unhandled_count=None,
+                    coverage="ambiguous_call_identity")
+    monkeypatch.setattr(calls, "_fetch_calls", source)
+    response = client.get("/clinical/reception-calls/peek?missing_only=true",
+                          headers={"X-Clinical-Key":"local-test-clinical-key"})
+    assert response.status_code == 200
+    assert response.json()["missing_summary_count"] is None
+    assert response.json()["calls"][0]["handled"] is None

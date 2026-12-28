@@ -78,6 +78,12 @@ def exercise(browser, width):
                 errors.append(path)
                 return route.abort()
             return route.fulfill(json=body)
+        if path == "/clinical/reception-calls/peek":
+            return route.fulfill(json=dict(source="reception_dashboard",coverage="available_call_log_max_200",
+                is_unread_count=False,unhandled_count=1,missing_summary_count=1,
+                calls=[dict(call_id="call-missing",todo_id="todo-missing",logged_at=DAY+"T07:37:00+02:00",
+                            name="Συνθετικός καλών",phone="",summary="Δεν υπάρχει ακόμη διαθέσιμη σύνοψη.",
+                            summary_missing=True,summary_pending=False,kind="",handled=False)]))
         if path == API:
             count = sum(not x["handled"] for x in calls[:2])
             for row in calls[:2]:
@@ -114,6 +120,9 @@ def exercise(browser, width):
     root = page.locator("#doctorAttentionList")
     dialog = page.locator(".cd-dialog")
     expect(root).to_contain_text("Δύο κρατήσεις")
+    expect(root.get_by_role("heading",name="Αιτήματα και υποχρεώσεις")).to_be_visible()
+    missing=root.get_by_role("link",name="Κλήσεις χωρίς σύνοψη · 1")
+    expect(missing).to_have_attribute("href","?view=calls&missing=1")
     expect(root.locator(".cd-flag").filter(has_text="Δοκιμή Σύνοψης")).to_have_count(0)
     expect(root.locator(".cd-work").filter(has_text="Επαναλαμβανόμενο")).to_have_count(1)
     expect(root.locator('a[href$="/sick-leave"]')).to_have_count(1)
@@ -122,6 +131,13 @@ def exercise(browser, width):
     expect(page.locator(".hg-row.next .cx-state")).to_have_text("Νέα στοιχεία")
     expect(page.locator(".db-ribbon")).to_contain_text("2 από 5 έτοιμα")
     assert not errors and not writes
+    if width == 1268:
+        detail = context.new_page()
+        detail.route("**/*", handle)
+        detail.goto(BASE+"/static/cockpit/?view=calls&missing=1")
+        expect(detail.locator("#doctorPopoverContent")).to_contain_text("Κλήσεις χωρίς διαθέσιμη σύνοψη · 1")
+        expect(detail.locator("#doctorPopoverContent")).to_contain_text("Συνθετικός καλών")
+        detail.close()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     out = Path("cockpit-v4-browser-evidence")
     out.mkdir(exist_ok=True)

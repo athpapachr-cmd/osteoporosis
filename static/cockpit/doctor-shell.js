@@ -270,7 +270,8 @@
     content.append(text("Φόρτωση πρόσφατων κλήσεων από τη Γραμματεία…"));
     const dashboard="https://ortho-reception-backend-v2.onrender.com/dashboard";
     try {
-      const response=await fetch(clinicalURL("/clinical/reception-calls/peek"),{
+      const missingOnly=new URLSearchParams(window.location?.search||"").get("missing")==="1";
+      const response=await fetch(clinicalURL("/clinical/reception-calls/peek"+(missingOnly?"?missing_only=true":"")),{
         credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}
       });
       if(!response.ok){const error=new Error("Unavailable");error.status=response.status;throw error;}
@@ -280,7 +281,7 @@
           !["available_call_log_max_200","ambiguous_call_identity"].includes(data.coverage)||
           !(data.unhandled_count===null||(Number.isInteger(data.unhandled_count)&&
             data.unhandled_count>=0&&data.unhandled_count<=200))||
-          !Array.isArray(data.calls)||data.calls.length>4||
+          !Array.isArray(data.calls)||data.calls.length>(missingOnly?200:4)||
           data.calls.some(c=>!c||(c.call_id!==null&&typeof c.call_id!=="string")||
             typeof c.logged_at!=="string"||typeof c.name!=="string"||
             typeof c.summary!=="string"||typeof c.kind!=="string"||
@@ -291,12 +292,16 @@
       content.append(text(data.unhandled_count===null?
         "Ο αριθμός μη σημειωμένων κλήσεων δεν είναι διαθέσιμος λόγω ασαφούς ταυτότητας στην πηγή.":
         data.unhandled_count+" μη σημειωμένες ως διεκπεραιωμένες στη διαθέσιμη προβολή (έως 200 καταγεγραμμένες κλήσεις)."));
-      if(!data.calls.length)content.append(text("Δεν υπάρχουν κλήσεις στην τρέχουσα προβολή της Γραμματείας."));
+      if(missingOnly)content.append(text(data.missing_summary_count===null?
+        "Κλήσεις χωρίς διαθέσιμη σύνοψη · Ο αριθμός δεν επιβεβαιώθηκε λόγω ασαφούς ταυτότητας. Ελέγχθηκαν έως 200 κλήσεις.":
+        "Κλήσεις χωρίς διαθέσιμη σύνοψη · "+data.missing_summary_count+" · Ελέγχθηκαν έως 200 κλήσεις."));
+      if(!data.calls.length)content.append(text(missingOnly?"Δεν βρέθηκαν κλήσεις χωρίς σύνοψη σε αυτή την προβολή.":"Δεν υπάρχουν κλήσεις στην τρέχουσα προβολή της Γραμματείας."));
       for(const row of data.calls){
         const date=new Date(row.logged_at);
         const when=Number.isNaN(date.getTime())?"Χρόνος άγνωστος":
           dateLabel.format(date)+" · "+timeLabel.format(date);
-        const status=row.summary_pending?" · Η τελική σύνοψη ετοιμάζεται":"";
+        const status=row.summary_pending?" · Η τελική σύνοψη ετοιμάζεται":
+          row.summary_no_content?" · Ένδειξη από την αυτόματη καταγραφή, χρειάζεται έλεγχος":"";
         const kind=row.kind==="message"?" · Μήνυμα":"";
         const name=row.name+(row.phone?" · "+row.phone:"");
         const entry=document.createElement("div");entry.className="doctor-call-entry";
