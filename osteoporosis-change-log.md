@@ -2259,3 +2259,6 @@ PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93d
 
 
 ## Patient Studio v1 · 27 Dec 2026 · LIVE PR #381 26f9991faa9e68cdda92b2a4ba0d89b86cc12c89. R2 PASS 4b96c9c and CI 15/15. Clean Render dep-dcoc2lt6e07s73ab551g verified, 4/4 assets identical, health 200, chart/workspace 401 without auth. Signed-in production read-check confirmed single visit, five pending, two open tests and one awaiting results, problem controls, clinical columns and no-booking focus. No production clinical writes. Multiple links, stage changes and per-booking independence tested on isolated records. Existing daily editor owns preparation notes, today/tomorrow only. No automatic diagnosis, module-specific panels or inferred stage history. Rollback prior 3cbbed4 dep-dco0sl5ckfvc739fusf0. Writer released. Next: clinician feedback on real use.
+
+
+## 28 Dec 2026 · LIVE PR #383 9326f4ba, Render dep-dcp14729lscs73dhgpt0. R1 PASS dc58a2d, 16/16 CI and 16 focused tests. Public assets match; health 200; protected peek 401. Signed-in My Day shows renamed section and 6 missing summaries, filtered view shows all six including 07:37 and source no-content note; read-only. Source job status no_content after one attempt with cleared history, cause of missing caller text unverified. Writer released.
