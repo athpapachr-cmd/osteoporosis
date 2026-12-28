@@ -107,10 +107,11 @@ def _project(data: dict[str, Any]) -> list[dict[str, Any]]:
             name = _value(row, "caller_name", 160) or "Άγνωστος καλών"
         narrative_status = _value(row, "call_narrative_status", 24)
         narrative = _value(row, "call_narrative", 700) if narrative_status == "complete" else ""
+        empty_note = _value(row, "call_narrative", 700) if narrative_status == "no_content" else ""
         fallback = (_value(row, "display_message", 700)
                     or _value(row, "message_clean", 700)
                     or _value(row, "reason_for_call", 300))
-        summary = narrative or fallback or "Δεν υπάρχει ακόμη διαθέσιμη σύνοψη."
+        summary = narrative or fallback or empty_note or "Δεν υπάρχει ακόμη διαθέσιμη σύνοψη."
         kind = _value(row, "type", 32)
         handled = row.get("handled")
         todo_id = row.get("todo_id")
@@ -122,12 +123,14 @@ def _project(data: dict[str, Any]) -> list[dict[str, Any]]:
         projected.append({
             "call_id": call_id or None, "logged_at": when.isoformat(),
             "name": name, "phone": _value(row, "phone", 40),
-            "summary": summary, "summary_pending": narrative_status in ("pending", "processing", "retrying"),
+            "summary": summary, "summary_missing": not bool(narrative or fallback),
+            "summary_no_content": bool(empty_note and not fallback),
+            "summary_pending": narrative_status in ("pending", "processing", "retrying"),
             "kind": kind, "handled": handled, "todo_id": todo_id,
         })
     projected.sort(key=lambda x: x["logged_at"], reverse=True)
     # Only a small, transient protected peek. Complete state stays in Reception.
-    return projected[:4]
+    return projected
 
 
 class SetHandledRequest(BaseModel):
@@ -254,7 +257,7 @@ def build_reception_calls_router() -> APIRouter:
     router = APIRouter(prefix="/clinical/reception-calls", tags=["clinical-reception-calls"])
 
     @router.get("/peek", dependencies=[Depends(_require_clinical_key)])
-    async def peek(response: Response) -> dict[str, Any]:
+    async def peek(response: Response, missing_only: bool = False) -> dict[str, Any]:
         response.headers["Cache-Control"] = "private, no-store"
         key = _settings()
         data = await _fetch_calls(key)
@@ -275,7 +278,8 @@ def build_reception_calls_router() -> APIRouter:
             "coverage": coverage,
             "is_unread_count": False,
             "unhandled_count": count,
-            "calls": calls,
+            "missing_summary_count": sum(row["summary_missing"] and row["handled"] is not True for row in calls),
+            "calls": [row for row in calls if row["summary_missing"] and row["handled"] is not True] if missing_only else calls[:4],
         }
 
     @router.post("/handled", dependencies=[Depends(_require_clinical_key)])

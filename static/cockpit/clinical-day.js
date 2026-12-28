@@ -155,7 +155,7 @@
 
   // Reception is the only owner of the two independent completion states.
   const observed=new Map();
-  let clinical, userEpoch, session, calls=null, calendar=null, loaded=0, failed=[], changed=[];
+  let clinical, userEpoch, session, calls=null, calendar=null, missingSummary=null, loaded=0, failed=[], changed=[];
   let tab="today", topic="", all=false, busy=false, loading=false, queued=false, timer, dueTimer;
   const retryPrefix="ce.retry.v1.";
   const retries=new Map();
@@ -360,7 +360,7 @@
     window.CockpitDailyBrief?.reset?.();
     handoffs=null;directoryTicket++;section="out";
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
-    calls=calendar=null;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
+    calls=calendar=missingSummary=null;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
     tab="today";topic="";all=busy=loading=queued=false;
     viewingCheck=null;dialog.close();dialog.replaceChildren();feedback.replaceChildren();last.replaceChildren();
     calendarNotice.replaceChildren();searchMenu.replaceChildren();root.replaceChildren();
@@ -441,9 +441,12 @@
     if(secretary)void loadHandoffs();
     const active=session;
     last.textContent="Επανέλεγχος…";
-    const [queue,context]=await Promise.allSettled([read(api,active),read(api+"/context",active)]);
+    const [queue,context,peek]=await Promise.allSettled([read(api,active),read(api+"/context",active),
+      secretary?Promise.resolve(null):read("/clinical/reception-calls/peek",active)]);
     if(active!==session)return;
     failed=[];
+    missingSummary=Number.isInteger(peek.value?.missing_summary_count)&&peek.value.missing_summary_count>=0&&peek.value.missing_summary_count<=200
+      ?peek.value.missing_summary_count:null;
     if(queue.value?.source==="reception_requests" && Array.isArray(queue.value.requests)){
       observed.set("calls",Date.now());
       calls=queue.value.requests;
@@ -971,7 +974,7 @@
     for(const item of flags.slice(0,limit))attention.append(alertCard(item));
     if(flags.length>limit||expanded&&flags.length>8)attention.append(button(expanded?"Λιγότερα":"Άλλες "+(flags.length-limit)+" · με ένδειξη επείγοντος "+extraUrgent,()=>{expanded=!expanded;draw();},"cd-link cd-expand"));
     const panel=el("section","cd-panel");panel.id="cd-jobs";
-    panel.append(el("div","cd-between cd-head",el("h2","cd-title","Κλήσεις και υποχρεώσεις")));
+    panel.append(el("div","cd-between cd-head",el("h2","cd-title","Αιτήματα και υποχρεώσεις")));
     const select=el("select");select.setAttribute("aria-label","Θέμα εργασιών");
     select.append(new Option("Όλα τα θέματα",""));
     const options=new Set(jobs.flatMap(x=>x.types||[x.kind]));
@@ -993,7 +996,9 @@
       toggle.setAttribute("aria-pressed",String(tab===id));(["today","active","done"].includes(id)?filters:secondary).append(toggle);
     }
     secondary.append(select,button(all?"Σύνοψη":"Προβολή όλων",()=>{all=!all;draw();},"cd-link"));
-    filters.append(secondary);
+    const missing=link("Κλήσεις χωρίς σύνοψη · "+(missingSummary===null?"—":missingSummary),"?view=calls&missing=1");
+    missing.className="cd-tab cd-missing-summary";
+    filters.append(missing,secondary);
     panel.firstElementChild.append(filters);
     if(topic)panel.append(button(topic+" ×",()=>{topic="";draw();},"cd-link day-topic"));
     const list=selected.filter(j=>tab==="active"?j.status!=="done":j.status===tab);
