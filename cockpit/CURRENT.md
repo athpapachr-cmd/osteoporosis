@@ -1,3 +1,5 @@
+## 29 Dec 2026 · Compact attention and request priority · Writer cockpit-compact-attention from d3d47df. Clinician approved compact attention card, readable full message and clear current clinician colour alongside secretary source in patient requests, followed by checks and installation. Bounded UI/read-only projection, R1. No clinical or call state changes. Next inspect and implement.
+
 ## 28 Dec 2026 · LIVE PR #383 9326f4ba, Render dep-dcp14729lscs73dhgpt0. R1 PASS dc58a2d, 16/16 CI and 16 focused tests. Public assets match; health 200; protected peek 401. Signed-in My Day shows renamed section and 6 missing summaries, filtered view shows all six including 07:37 and source no-content note; read-only. Source job status no_content after one attempt with cleared history, cause of missing caller text unverified. Writer released.
 
 ## 28 Dec 2026 · PR #383 merged 9326f4ba, R1 PASS dc58a2d and CI 16/16. Render dep-dcp14729lscs73dhgpt0 building. Production verification pending.
