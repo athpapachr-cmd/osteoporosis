@@ -1,3 +1,7 @@
+## Call summary review · 29 Dec 2026 · LIVE / PARTIAL PRODUCTION CHECK
+
+PR #393 `40cf31a`, Render `dep-dcq2lslbedkc73ev0vg0` live after R2 and hosted checks. Health 200, protected endpoint 401 without auth, served assets match. Pre-deploy real-source aggregate probe returned 13 provisional cases; authenticated production review remains unverified because two SSH attempts closed. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`; writer released. [Details](cockpit/CURRENT.md).
+
 ## Call summary review · 29 Dec 2026 · IMPLEMENTED / REVIEW PENDING
 
 Protected read-only comparison displays provisional review indications without modifying call or request status. Aggregate source probe: 13 candidates, not confirmed outstanding requests. Independent R2 and hosted checks pending; rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`. Writer `cockpit-call-summary-review`. [Details](cockpit/CURRENT.md).

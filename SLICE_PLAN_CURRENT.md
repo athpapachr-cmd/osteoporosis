@@ -1,3 +1,7 @@
+## Call summary review · 29 Dec 2026 · LIVE / PARTIAL PRODUCTION CHECK
+
+PR #393 `40cf31a` live on `dep-dcq2lslbedkc73ev0vg0`; independent R2 and all hosted checks passed. Anonymous access and served assets verified. Pre-deploy real source aggregate comparison returned 13 provisional candidates; authenticated post-deploy verification remains open after SSH access closed. No request creation or status writes. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`. Writer released. [Details](cockpit/CURRENT.md).
+
 ## Call summary review · 29 Dec 2026 · IMPLEMENTED / REVIEW PENDING
 
 Provisional indications from bounded call summaries and exact request identity, without automatic request creation. Synthetic connected tests and aggregate-only production-source probe completed; independent post-code review and hosted checks pending. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`.
