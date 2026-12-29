@@ -50,6 +50,7 @@ def exercise(browser, width, tmp_path):
         created_at=DAY+"T08:00:00Z",completed_at=None)
     chart_assignments = []
     assignment_source = {"available": True}
+    review_source = {"source":"call_summary_review","coverage":"available","items":[]}
     def handle(route):
         req = route.request
         path = urlsplit(req.url).path
@@ -114,6 +115,8 @@ def exercise(browser, width, tmp_path):
             return reply(pending)
         if path.endswith("/patients-v2"):
             return reply([dict(id="sample", name="Συνθετικό", tasks=assigned)])
+        if path.endswith("/reception-calls/summary-review"):
+            return reply(review_source)
         if path.endswith("/chart-assignments"):
             if not assignment_source["available"]:
                 return route.fulfill(status=503)
@@ -327,6 +330,34 @@ def exercise(browser, width, tmp_path):
         page.get_by_role("button",name="Προς γραμματεία",exact=False).click()
     expect(page.locator(".ss-side")).to_contain_text("Ενημέρωση μετά την παραλαβή")
     expect(page.locator(".ss-side")).to_contain_text("Προτεραιότητα · Αυξημένη")
+    review_source["items"]=[dict(name="Συνθετική ένδειξη",logged_at=DAY+"T09:00:00Z",
+        excerpt="Η υπόθεση παραμένει εκκρεμής.",call_handled=False),
+        dict(name="Συνθετική σημειωμένη",logged_at=DAY+"T08:30:00Z",
+        excerpt="Η απάντηση παραμένει εκκρεμής.",call_handled=True)]
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    indication=page.locator(".ss-alert").filter(has_text="Συνθετική ένδειξη")
+    expect(indication).to_contain_text("Πιθανή εκκρεμότητα · σύνοψη")
+    expect(indication).to_contain_text("Η υπόθεση παραμένει εκκρεμής")
+    expect(indication).to_contain_text("Χρειάζεται έλεγχος")
+    expect(indication.locator("input[type=checkbox]")).to_have_count(0)
+    expect(indication.get_by_role("button",name="Ιστορικό κλήσεων")).to_be_visible()
+    checked=page.locator(".ss-alert").filter(has_text="Συνθετική σημειωμένη")
+    expect(checked).to_contain_text("Σημειωμένη κλήση · πιθανή εκκρεμότητα")
+    expect(checked).to_contain_text("έχει σημειωθεί ως διεκπεραιωμένη")
+    expect(checked.locator("input[type=checkbox]")).to_have_count(0)
+    expect(page.locator(".ss-queue")).to_contain_text("Ανοιχτά · —")
+    review_source["items"]=[dict(name=f"Συνθετική δοκιμή {i}",logged_at=DAY+"T09:00:00Z",
+        excerpt="Η υπόθεση παραμένει εκκρεμής.",call_handled=False) for i in range(10)]
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(page.locator(".ss-alert").filter(has_text="Συνθετική δοκιμή").first).to_be_visible()
+    page.get_by_role("button",name="Περισσότερα",exact=True).click()
+    expect(page.locator(".ss-alert").filter(has_text="Συνθετική δοκιμή")).to_have_count(10)
+    goto("?view=day")
+    expect(page.locator(".cd-attention")).to_contain_text("Η υπόθεση παραμένει εκκρεμής")
+    review_source["coverage"]="partial"
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(page.locator(".day-source-note")).to_contain_text("Έλεγχος συνοψών")
+    expect(page.locator(".cd-attention")).to_contain_text("Η υπόθεση παραμένει εκκρεμής")
     page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
     expect(page.locator("#doctorAttentionList")).not_to_contain_text("Δείγμα κλήσης")
     expect(page.locator("#doctorAttentionList")).not_to_contain_text("Ζητήθηκε επανεξέταση")

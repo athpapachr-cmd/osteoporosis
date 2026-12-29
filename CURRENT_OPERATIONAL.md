@@ -1,3 +1,7 @@
+## Call summary review · 29 Dec 2026 · IMPLEMENTED / REVIEW PENDING
+
+Protected read-only comparison displays provisional review indications without modifying call or request status. Aggregate source probe: 13 candidates, not confirmed outstanding requests. Independent R2 and hosted checks pending; rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`. Writer `cockpit-call-summary-review`. [Details](cockpit/CURRENT.md).
+
 ## 29 Dec 2026 · Call summary review indications · APPROVED / DESIGN
 
 Writer `cockpit-call-summary-review`, base `ecfdcbab96d7d07c7fe98b88144cc6df7aa75534`. Clinician approved a visible human-review indication when a call summary suggests a pending matter without a corresponding request, without automatically creating a request, followed by checks and installation. Two observed unchecked summaries indicated pending matters while their structured call flags produced no request in Reception or Cockpit. Existing Reception retains all request and call-state authority; no clinical/provider writes. Compare bounded protected sources using stable original identity; state uncertainty when matching or coverage cannot be confirmed. Distinguish derived text indicators from facts and false negatives. R2: cross-source identity and safety-sensitive omission; independent pre-code design and exact-head review. Current live `ecfdcba`, Render `dep-dcq21f6k1f9s7386lsmg`, is rollback. Independent pre-code R2 PASS on `02391f3`; raw full source identity and narrative, not truncated peek fields, are required. Next implement and verify.

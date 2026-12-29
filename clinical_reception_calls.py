@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import os
 import secrets
+import re
+import unicodedata
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -132,6 +135,95 @@ def _project(data: dict[str, Any]) -> list[dict[str, Any]]:
     # Only a small, transient protected peek. Complete state stays in Reception.
     return projected
 
+
+
+def _review_excerpt(narrative: str) -> str:
+    """Return source wording only for conservative, explicitly provisional text indications."""
+    for sentence in re.findall(r"[^.!?;…\n]+(?:[.!?;…]|$)", narrative[:5000]):
+        sentence=sentence.strip()
+        folded = "".join(c for c in unicodedata.normalize("NFD", sentence.casefold())
+                         if not unicodedata.combining(c))
+        match = re.search(r"\bεκκρεμ\w*|\b(?:σε\s+αναμονη|αναμενεται)\s+(?:(?:η|το|την|του|τησ|για)\s+){0,2}(?:επιβεβαιωσ|απαντησ|επικοινωνι|αποτελεσμα|ραντεβου)\w*", folded)
+        if not match:
+            continue
+        before = folded[:match.start()]
+        if (re.search(r"\b(?:δεν|χωρισ|καμια|καμιασ|ουδεμια)\s+(?:(?:υπαρχ|υφιστα|προκυ|παραμεν|εμειν|αφη|εχει|εχουν)\w*\s+)?(?:(?!και\b|αλλα\b|ομως\b)\w+\s+){0,2}$", before) or
+            re.search(r"\bδεν\s+(?:υπαρχ|υφιστα|προκυ)\w*\s+(?:(?!αλλα\b|ομως\b)\w+\s+){0,3}και\s+$", before)):
+            continue
+        if re.search(r"\bεκκρεμ\w*(?:\s+\w+){0,3}\s+(?:επιλυθ|διευθετηθ|ολοκληρωθ|κλειστ)\w*", folded):
+            continue
+        start=max(0,match.start()-120)
+        return ("…" if start else "")+sentence[start:start+350].strip()
+    return ""
+
+
+def _validated_calls(data: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = data.get("calls")
+    calls = _project(data)
+    count, coverage, total = data.get("unhandled_count"), data.get("coverage"), data.get("total")
+    if (not isinstance(rows,list) or
+        type(total) is not int or total != len(rows) or coverage not in
+        ("available_call_log_max_200", "ambiguous_call_identity") or
+        (count is not None and (type(count) is not int or not 0 <= count <= total)) or
+        (coverage == "ambiguous_call_identity" and count is not None) or
+        (coverage == "available_call_log_max_200" and count is None)):
+        raise HTTPException(503, "Reception count coverage unavailable")
+    return calls
+
+
+def _review_projection(data: dict[str, Any], before: dict, after: dict) -> dict:
+    _validated_calls(data)
+    if any(not isinstance(row,dict) for row in data["calls"]):
+        raise HTTPException(503,"Reception call coverage unavailable")
+    if data["coverage"] == "available_call_log_max_200" and (
+        any(type(row.get("handled")) is not bool for row in data["calls"]) or
+        data["unhandled_count"] != sum(row["handled"] is False for row in data["calls"])
+    ):
+        raise HTTPException(503,"Reception call status coverage unavailable")
+    if (before.get("coverage") != "known_reception_requests" or
+        after.get("coverage") != "known_reception_requests"):
+        return {"source":"call_summary_review", "coverage":"partial", "items":[]}
+    if any(not isinstance(row.get("todo_id"),str) or not isinstance(row.get("handled"),bool)
+           for snapshot in (before,after) for row in snapshot["requests"]):
+        return {"source":"call_summary_review", "coverage":"partial", "items":[]}
+    def fingerprint(snapshot):
+        return sorted((r["todo_id"],r["handled"]) for r in snapshot["requests"])
+    if fingerprint(before) != fingerprint(after):
+        return {"source":"call_summary_review", "coverage":"partial", "items":[]}
+    request_ids = {row["todo_id"] for row in after["requests"]}
+    raw_calls = data["calls"]
+    ids = Counter(row.get("call_id") for row in raw_calls if isinstance(row.get("call_id"),str) and row["call_id"])
+    items=[]
+    partial=data["coverage"] != "available_call_log_max_200"
+    for raw in raw_calls:
+        call_id=raw.get("call_id")
+        todo=raw.get("todo_id")
+        if (not isinstance(call_id,str) or not call_id or call_id!=call_id.strip() or
+            ids[call_id]!=1 or not isinstance(todo,str) or todo!="td_"+call_id or
+            type(raw.get("handled")) is not bool):
+            partial=True
+            continue
+        if raw.get("call_narrative_status") != "complete":
+            continue
+        text=raw.get("call_narrative")
+        if not isinstance(text,str):
+            partial=True
+            continue
+        if len(text)>5000:
+            partial=True
+        excerpt=_review_excerpt(text)
+        if not excerpt:
+            continue
+        if todo in request_ids:
+            continue
+        when=_timestamp(_value(raw,"logged_at",64))
+        if when is None:
+            raise HTTPException(503,"Reception call coverage unavailable")
+        name=" ".join(filter(None,(_value(raw,"first_name",100),_value(raw,"last_name",100))))
+        name=name or _value(raw,"caller_name",160) or "Άγνωστος καλών"
+        items.append({"name":name,"logged_at":when.isoformat(),"excerpt":excerpt,"call_handled":raw["handled"]})
+    items.sort(key=lambda row:row["logged_at"],reverse=True)
+    return {"source":"call_summary_review", "coverage":"partial" if partial else "available", "items":items}
 
 class SetHandledRequest(BaseModel):
     todo_id: str = Field(min_length=1, max_length=220)
@@ -261,18 +353,9 @@ def build_reception_calls_router() -> APIRouter:
         response.headers["Cache-Control"] = "private, no-store"
         key = _settings()
         data = await _fetch_calls(key)
-        calls = _project(data)
+        calls = _validated_calls(data)
         count = data.get("unhandled_count")
         coverage = data.get("coverage")
-        total = data.get("total")
-        if type(total) is not int or total != len(data["calls"]) or coverage not in (
-            "available_call_log_max_200", "ambiguous_call_identity"
-        ) or (
-            count is not None and (type(count) is not int or not 0 <= count <= total)
-        ) or (coverage == "ambiguous_call_identity" and count is not None) or (
-            coverage == "available_call_log_max_200" and count is None
-        ):
-            raise HTTPException(503, "Reception count coverage unavailable")
         missing = [row for row in calls if row["summary_missing"] and row["handled"] is not True]
         return {
             "source": "reception_dashboard",
@@ -282,6 +365,15 @@ def build_reception_calls_router() -> APIRouter:
             "missing_summary_count": None if any(row["handled"] is None for row in missing) else len(missing),
             "calls": missing if missing_only else calls[:4],
         }
+
+    @router.get("/summary-review", dependencies=[Depends(_require_clinical_key)])
+    async def summary_review(response: Response) -> dict[str, Any]:
+        response.headers["Cache-Control"] = "private, no-store"
+        key = _settings()
+        before = await _requests_source(key)
+        data = await _fetch_calls(key)
+        after = await _requests_source(key)
+        return _review_projection(data,before,after)
 
     @router.post("/handled", dependencies=[Depends(_require_clinical_key)])
     async def set_handled(body: SetHandledRequest, response: Response) -> dict[str, Any]:
