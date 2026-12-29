@@ -1,6 +1,6 @@
 ## 29 Dec 2026 · Secretary assignments · APPROVED / DESIGN
 
-Writer `cockpit-secretary-assignments` from `4b141cd`. Clinician approved adding category, priority and instructions to assignments, showing the same authoritative assignment in relevant Cockpit views, tests and installation. Inspect existing chart task, obligations and Day owners; preserve existing records, identity, status and delivery truth. R2: clinical task state and shared projections; independent pre-code design and post-code review. Next map owners and freeze design. Production is `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`; rollback is that release.
+Writer `cockpit-secretary-assignments` from `4b141cd`. Clinician approved adding category, priority and instructions to assignments, showing the same authoritative assignment in relevant Cockpit views, tests and installation. Inspect existing chart task, obligations and Day owners; preserve existing records, identity, status and delivery truth. R2: clinical task state and shared projections; independent pre-code design and post-code review. Independent R2 pre-code PASS on 5d06ecb with accepted metadata merge, replay, typed owner and partial-source safeguards incorporated in design. Next implement and run focused connected tests. Production is `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`; rollback is that release.
 
 ## 29 Dec 2026 · Secretary Studio v1 · LIVE / VERIFIED PR #389
 
