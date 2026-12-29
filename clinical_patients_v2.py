@@ -18,7 +18,7 @@ from clinical_data import (
     ClinicalBase, ClinicalPendingORM, EncounterORM, LabSnapshotORM, PatientORM,
     SYNTHETIC_161_PATIENT_IDS, utcnow,
 )
-from clinical_pending_one_tap import actor_for
+from clinical_pending_one_tap import actor_for, installed, project_lifecycle
 from clinical_visit_amendments import digest
 
 ZONE = ZoneInfo("Asia/Nicosia")
@@ -42,7 +42,7 @@ class Entry(BaseModel):
     model_config = {"extra": "forbid", "str_strip_whitespace": True}
     request_id: UUID4
     version: str = Field(pattern=r"^[a-f0-9]{64}$")
-    kind: Literal["call", "task", "done", "review", "keep", "dismiss", "restore",
+    kind: Literal["call", "task", "task_update", "done", "review", "keep", "dismiss", "restore",
                   "measurement", "assessment", "problem_link", "problem_unlink", "problem_rename", "booking_problem"]
     problem_id: str = Field(default="", max_length=36)
     module_id: Literal["", "osteoporosis"] = ""
@@ -56,6 +56,28 @@ class Entry(BaseModel):
     value: str = Field(default="", pattern=r"^-?[0-9]{1,8}([.][0-9]{1,6})?$")
     origin: Literal["", "Εργαστήριο", "Πόρισμα", "Αναφορά ασθενούς", "Ιατρείο"] = ""
     waiting: Literal["", "Ασθενής", "Κέντρο", "Γραμματεία", "Συνάδελφος"] = ""
+    task_category: Literal["appointment", "results", "referral", "documents", "surgery", "message", "medication", "other"] | None = None
+    task_priority: Literal["normal", "high"] | None = None
+    instructions: str | None = Field(default=None, max_length=2000)
+
+
+ASSIGNMENT_FIELDS = ("task_category", "task_priority", "instructions")
+
+
+def assignment_projection(history):
+    """Project one logical chart task from its append-only events."""
+    tasks = {}
+    for event in history:
+        kind = event.get("kind")
+        if kind == "task" and event.get("waiting") == "Γραμματεία":
+            tasks[event["id"]] = dict(id=event["id"], text=event["text"], day=event.get("day"),
+                created_at=event["at"], status="open", completed_at=None,
+                **{key: event.get(key) for key in ASSIGNMENT_FIELDS})
+        elif kind == "task_update" and event.get("source") in tasks:
+            tasks[event["source"]].update({key: event[key] for key in ASSIGNMENT_FIELDS if key in event})
+        elif kind == "done" and event.get("source") in tasks:
+            tasks[event["source"]].update(status="done", completed_at=event["at"])
+    return list(tasks.values())
 
 
 def real(patient):
@@ -90,7 +112,8 @@ def snapshot(db, pid, lock=False):
     version = digest([pid, visit, rev, [r["stamp"] for r in results], [e.id for e in history]])
     history_view = [entry_view(r) for r in history]
     return dict(patient_id=pid, version=version, visit=visit, revision=rev,
-                labs=results, entries=history_view, problems=chart_problems(history_view))
+                labs=results, entries=history_view, problems=chart_problems(history_view),
+                assignments=assignment_projection(history_view))
 
 
 def problem_key(text):
@@ -151,8 +174,13 @@ def validate(body, state, db=None):
     prior = {r["id"]: r for r in state["entries"]}
     if (body.problem_id or body.module_id) and kind not in ("problem_link", "problem_unlink", "problem_rename", "booking_problem"):
         raise HTTPException(422, "Unexpected problem")
-    if kind != "done" and not body.text:
+    if kind not in ("done", "task_update") and not body.text:
         raise HTTPException(422, "Missing text")
+    provided = body.model_fields_set.intersection(ASSIGNMENT_FIELDS)
+    if provided and (kind not in ("task", "task_update") or kind == "task" and body.waiting != "Γραμματεία"):
+        raise HTTPException(422, "Unexpected assignment fields")
+    if kind == "task_update" and (not provided or body.text or body.day or body.waiting or body.proposal):
+        raise HTTPException(422, "Invalid assignment update")
     if body.proposal and kind != "keep":
         raise HTTPException(422, "Unexpected proposal")
     if kind == "review" and not body.visit:
@@ -169,6 +197,11 @@ def validate(body, state, db=None):
             raise HTTPException(409, "Measurement changed")
     elif kind in ("problem_link", "problem_unlink", "problem_rename", "booking_problem"):
         validate_problem(body, state, db)
+    elif kind == "task_update":
+        target = prior.get(body.source, {})
+        if target.get("kind") != "task" or target.get("waiting") != "Γραμματεία" or any(
+                r["kind"] == "done" and r["source"] == body.source for r in prior.values()):
+            raise HTTPException(409, "Assignment changed")
     elif kind == "done":
         if prior.get(body.source, {}).get("kind") != "task" or any(
                 r["kind"] == "done" and r["source"] == body.source for r in prior.values()):
@@ -202,24 +235,35 @@ def registry(db):
         c = signed.get("candidate") or {} if signed.get("signed") else {}
         result[v.patient_id].update(last=v.encounter_date, reason=(c.get("reason_for_visit") or {}).get("text"),
                                     next_day=(c.get("next_contact") or {}).get("when"))
+    pending_assignment_storage = installed(db.connection())
     for t in db.scalars(select(ClinicalPendingORM).where(ClinicalPendingORM.status.in_(ACTIVE))):
         if t.patient_id in result:
             result[t.patient_id]["tasks"].append(dict(id=t.id, text=t.description, status=t.status,
                 due=t.review_date, owner=(t.external_dependency_json or {}).get("actor"),
-                responsible_role=t.responsible_role, kind=t.item_type))
+                responsible_role=t.responsible_role, kind=t.item_type,
+                assignment=project_lifecycle(db,t).get("assignment") if t.responsible_role=="secretary" and pending_assignment_storage else None,
+                assignment_storage_ready=pending_assignment_storage if t.responsible_role=="secretary" else None))
     extra = {}
     closed = set()
-    for e in db.scalars(select(ChartEntry).where(ChartEntry.body["kind"].as_string().in_(("task", "done")))):
+    for e in db.scalars(select(ChartEntry).where(ChartEntry.body["kind"].as_string().in_(("task", "task_update", "done")))
+                        .order_by(ChartEntry.created_at, ChartEntry.id)):
         if e.patient_id not in result:
             continue
         if e.body["kind"] == "done":
             closed.add((e.patient_id, e.body["source"]))
+        elif e.body["kind"] == "task_update":
+            task = extra.get((e.patient_id, e.body["source"]))
+            if task is not None:
+                task.update({key: e.body[key] for key in ASSIGNMENT_FIELDS if key in e.body})
         else:
-            extra[e.patient_id, e.id] = e.body
+            extra[e.patient_id, e.id] = dict(e.body)
     for (pid, key), t in extra.items():
         if (pid, key) not in closed:
-            result[pid]["tasks"].append(dict(id=key, text=t["text"], personal=True,
-                due=t.get("day"), status="awaiting_result" if t.get("waiting") else "open", owner=t.get("waiting")))
+            item = dict(id=key, text=t["text"], personal=True, due=t.get("day"),
+                        status="awaiting_result" if t.get("waiting") else "open", owner=t.get("waiting"))
+            if t.get("waiting") == "Γραμματεία":
+                item.update({field: t.get(field) for field in ASSIGNMENT_FIELDS})
+            result[pid]["tasks"].append(item)
     return list(result.values())
 
 
@@ -234,6 +278,23 @@ def attach_patients(router, engine, protected):
     def patients_v2():
         with Session(engine) as db:
             return registry(db)
+
+    @router.get("/chart-assignments", dependencies=secured)
+    def chart_assignments():
+        with Session(engine) as db:
+            patients = {p.patient_id: p for p in db.scalars(select(PatientORM)) if real(p)}
+            grouped = {}
+            for entry in db.scalars(select(ChartEntry).where(ChartEntry.body["kind"].as_string().in_(
+                    ("task", "task_update", "done"))).order_by(ChartEntry.created_at, ChartEntry.id)):
+                if entry.patient_id in patients:
+                    grouped.setdefault(entry.patient_id, []).append(entry_view(entry))
+            items = []
+            for pid, history in grouped.items():
+                d = patients[pid].demographics_json or {}
+                name = d.get("full_name") or d.get("name") or "Χωρίς όνομα"
+                items.extend(dict(item, patient_id=pid, patient_name=name, source="chart")
+                             for item in assignment_projection(history))
+            return {"source": "chart_assignments", "items": items}
 
     @router.get("/patients-v2/agenda", dependencies=secured)
     async def patient_agenda(tomorrow: bool = False, actor=Depends(doctor)):
@@ -288,6 +349,9 @@ def attach_patients(router, engine, protected):
             raise HTTPException(422, "Invalid entry") from None
         key = str(body.request_id)
         payload = body.model_dump(mode="json", exclude={"request_id", "version"})
+        for field in ASSIGNMENT_FIELDS:
+            if field not in body.model_fields_set:
+                payload.pop(field, None)
         if body.kind == "problem_link" and not body.problem_id:
             payload["problem_id"] = key
         if not body.problem_id and not body.module_id and body.kind not in ("problem_link", "problem_unlink", "problem_rename", "booking_problem"):

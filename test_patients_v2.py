@@ -53,7 +53,7 @@ def clinical(setup, monkeypatch):
 def test_private_and_calibrated_links(clinical, monkeypatch):
     c, engine = clinical
     url = "/clinical/patients-v2/agenda"
-    for p in (WORK, url, "/clinical/patients-v2"):
+    for p in (WORK, url, "/clinical/patients-v2", "/clinical/chart-assignments"):
         assert TestClient(c.app).get(p).status_code == 401
         assert c.get(p).headers["cache-control"].endswith("no-store")
     assert c.get(url).json()["slots"][0]["patient"] == PID
@@ -108,6 +108,45 @@ def test_registry_keeps_responsibility_distinct_from_dependency(clinical):
     task = next(t for t in c.get("/clinical/patients-v2").json()[0]["tasks"] if t["id"] == "pending-secretary")
     assert task["responsible_role"] == "secretary"
     assert task["owner"] == "Κέντρο"
+
+
+def test_chart_assignments_preserve_identity_metadata_and_replay(clinical):
+    from clinical_data import PatientORM
+    c, engine = clinical
+    assert TestClient(c.app).get('/clinical/chart-assignments').status_code == 401
+    with Session(engine) as db:
+        now = utcnow()
+        db.add(PatientORM(patient_id='other-fixture', demographics_json={'full_name': 'Δείγμα'}, created_at=now, updated_at=now))
+        db.commit()
+    initial = c.get(WORK).json()
+    legacy = dict(version=initial['version'], request_id=str(uuid4()), kind='task', text='Επικοινωνία', waiting='Γραμματεία')
+    saved = c.post(WORK, json=legacy).json()
+    task = saved['assignments'][0]
+    assert task['id'] == legacy['request_id'] and task['task_category'] is None and task['task_priority'] is None
+    assert c.post(WORK, json=legacy).status_code == 200
+    first = dict(version=saved['version'], request_id=str(uuid4()), kind='task_update', source=task['id'],
+                 task_category='appointment', task_priority='high', instructions='Πρωινή επικοινωνία')
+    updated = c.post(WORK, json=first).json()
+    second = dict(version=updated['version'], request_id=str(uuid4()), kind='task_update', source=task['id'], instructions='')
+    revised = c.post(WORK, json=second).json()
+    current = revised['assignments'][0]
+    assert (current['task_category'], current['task_priority'], current['instructions']) == ('appointment', 'high', '')
+    projection = c.get('/clinical/chart-assignments').json()
+    assert projection['source'] == 'chart_assignments'
+    assert [(x['patient_id'], x['id'], x['status']) for x in projection['items']] == [(PID, task['id'], 'open')]
+    assert next(t for t in c.get('/clinical/patients-v2').json() if t['id'] == PID)['tasks'][0]['task_priority'] == 'high'
+    foreign = c.get('/clinical/patient/other-fixture/workspace').json()
+    attack = dict(second, request_id=str(uuid4()), version=foreign['version'])
+    assert c.post('/clinical/patient/other-fixture/workspace', json=attack).status_code == 409
+    assert c.post('/clinical/patient/other-fixture/workspace', json=first).status_code == 409
+    assert c.post(WORK, json=dict(second, request_id=str(uuid4()), version=saved['version'])).status_code == 409
+    done = dict(version=revised['version'], request_id=str(uuid4()), kind='done', source=task['id'])
+    completed = c.post(WORK, json=done).json()
+    assert completed['assignments'][0]['status'] == 'done'
+    assert c.post(WORK, json=first).status_code == 200  # replay remains valid after completion
+    assert c.post(WORK, json=dict(second, request_id=str(uuid4()), version=completed['version'])).status_code == 409
+    assert c.post(WORK, json=dict(first, instructions='different')).status_code == 409
+    assert c.get('/clinical/chart-assignments').json()['items'][0]['status'] == 'done'
 
 
 SIGNED = ["Πότε εμφανίζεται δυσκολία στα σκαλιά;", "Πώς επηρεάζεται η βάδιση;"]
@@ -199,7 +238,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         if path.startswith("/static/"):
             f=Path(path[1:])
             return r.fulfill(path=f/"index.html" if path.endswith("/") else f)
-        if path.startswith((ROOT+"/","/clinical/patients-v2")):
+        if path.startswith((ROOT+"/","/clinical/patients-v2","/clinical/chart-assignments")):
             res=c.request(req.method,path+"?"+url.query,content=req.post_data_buffer,headers={"Content-Type":"application/json"})
             if res.status_code!=200:errors.append((path,res.status_code))
             if path.endswith("/workspace") and req.method=="POST" and req.post_data_json["kind"]=="done":
@@ -237,12 +276,34 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         click("Εκκρεμότητες")
         click("Κλήση για ραντεβού")
         expect(p.locator('dialog.pv [name="waiting"]')).to_have_value("Γραμματεία")
-        p.locator("dialog.pv textarea").fill("Δοκιμή επανάκλησης")
+        p.locator('dialog.pv textarea[name="text"]').fill("Δοκιμή επανάκλησης")
+        p.locator('dialog.pv [name="task_category"]').select_option('appointment')
+        p.locator('dialog.pv [name="task_priority"]').select_option('high')
+        p.locator('dialog.pv [name="instructions"]').fill('Επικοινωνία το πρωί')
         p.locator("dialog.pv .pv-primary").click()
         expect(p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης")).to_contain_text("Γραμματεία")
+        p.goto("https://patients.test/static/cockpit/?view=day")
+        expect(p.locator('.cd-attention')).to_contain_text('Δοκιμή επανάκλησης')
+        expect(p.locator('.cd-attention')).to_contain_text('Επικοινωνία το πρωί')
+        p.goto("https://patients.test/static/cockpit/?view=obligations")
+        expect(p.locator('.wl-head')).to_contain_text('Δοκιμή επανάκλησης')
+        p.locator('.wl-head').filter(has_text='Δοκιμή επανάκλησης').click()
+        assignment_row = p.locator('.doctor-obligation-row').filter(has_text='Δοκιμή επανάκλησης')
+        expect(assignment_row).to_contain_text('Προτεραιότητα · Αυξημένη')
+        expect(assignment_row).to_contain_text('Επικοινωνία το πρωί')
+        assignment_row.click()
+        selected = p.locator('.pv-assignment-selected')
+        expect(selected).to_contain_text('Δοκιμή επανάκλησης')
+        selected.get_by_text('Στοιχεία ανάθεσης').click()
+        p.locator('dialog.pv [name="task_priority"]').select_option('normal')
+        p.locator('dialog.pv [name="instructions"]').fill('Μετά τις δέκα')
+        p.locator('dialog.pv .pv-primary').click()
+        expect(p.locator('.pv-assignment-selected')).to_contain_text('Μετά τις δέκα')
         p.goto("https://patients.test/static/cockpit/?view=secretary")
         p.get_by_role("button", name="Προς γραμματεία · 1").click()
         expect(p.locator(".desk-handoff")).to_contain_text("Δοκιμή επανάκλησης")
+        expect(p.locator(".desk-handoff")).to_contain_text("Προτεραιότητα · Κανονική")
+        expect(p.locator(".desk-handoff")).to_contain_text("Μετά τις δέκα")
         p.locator(".desk-handoff button").click()
         p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης").get_by_text("Ολοκλήρωση").click()
         search=p.locator('#ceGlobalNav button[aria-label="Αναζήτηση"]')
@@ -258,7 +319,14 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         p.wait_for_url("https://patients.test/static/cockpit/?view=patients")
         expect(p.locator(".pv-name")).to_have_count(1)
         p.goto("https://patients.test/static/cockpit/?view=secretary")
-        expect(p.locator("#doctorAttentionList")).to_contain_text("Καμία εργασία σε αναμονή")
+        expect(p.locator("#doctorAttentionList")).to_contain_text("Καμία εργασία σε αυτή την επιλογή")
+        p.locator('.ss-side').get_by_role('button',name='Ολοκληρωμένες φακέλου',exact=True).click()
+        expect(p.locator('.desk-handoff')).to_contain_text('Δοκιμή επανάκλησης')
+        expect(p.locator('.desk-handoff')).to_contain_text('Ολοκληρωμένη')
+        expect(p.locator('.desk-handoff')).to_contain_text('Μετά τις δέκα')
+        p.goto("https://patients.test/static/cockpit/?view=obligations")
+        p.locator('[data-bucket="done"]').click()
+        expect(p.locator('.wl-head')).to_contain_text('Δοκιμή επανάκλησης')
         p.goto("https://patients.test/static/cockpit/?view=patients")
         click("Αύριο 1")
         p.locator(".pv-name").click()

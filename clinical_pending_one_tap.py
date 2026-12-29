@@ -121,6 +121,15 @@ class PendingMetadataEdit(BaseModel):
         return value
 
 
+class AssignmentMetadataEdit(BaseModel):
+    model_config = {"extra": "forbid"}
+    task_category: Literal["appointment", "results", "referral", "documents", "surgery", "message", "medication", "other"] | None
+    task_priority: Literal["normal", "high"] | None
+    instructions: str | None = Field(max_length=2000)
+    expected_revision: int = Field(ge=0)
+    idempotency_key: str = Field(min_length=16, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
+
+
 class AdoptPlan(BaseModel):
     model_config = {"extra": "forbid"}
     expected_revision: int = Field(default=0, ge=0)
@@ -206,6 +215,8 @@ def project_lifecycle(session,row,events=None):
     # event. Both remain in the audit trail, neither changes checkpoint truth.
     effective = []
     for event in events:
+        if event.kind=="assignment_metadata":
+            continue
         if event.kind=="worklist" and (event.plan_json or {}).get("mode")=="undo":
             if effective and effective[-1].kind=="worklist":
                 effective.pop()
@@ -222,7 +233,8 @@ def project_lifecycle(session,row,events=None):
     if checks:
         route["not_performed_checks"] = checks
     active=next((e for e in reversed(events) if e.kind in ("cancelled","reopened")),None)
-    return {**route, "revision":_revision(events), "cancellation_event_id":active.id if active and active.kind=="cancelled" and row.status=="cancelled" else None}
+    assignment=next((e.plan_json for e in reversed(events) if e.kind=="assignment_metadata"),None)
+    return {**route, "assignment":assignment, "revision":_revision(events), "cancellation_event_id":active.id if active and active.kind=="cancelled" and row.status=="cancelled" else None}
 
 def project_checkpoint(session,row,events=None):
     if events is None:
@@ -244,7 +256,7 @@ def project_checkpoint(session,row,events=None):
         "confirmed_keys":list(confirmed),"completed":all(step.key in confirmed for step in plan.steps),
         "history":[{"id":e.id,"checkpoint_key":e.checkpoint_key,"kind":e.kind,"recorded_at":e.recorded_at.isoformat()+"Z",
             "label":("Αναίρεση · " if e.kind=="retracted" else "Όχι ακόμη · " if e.kind=="not_yet_observed" else "")+labels.get(e.checkpoint_key,"Παρακολούθηση υποχρέωσης"),
-            "retracts_event_id":e.retracts_event_id} for e in events if e.kind not in ("plan_approved","cancelled","reopened","permanently_deleted","metadata_corrected","worklist")]}
+            "retracts_event_id":e.retracts_event_id} for e in events if e.kind not in ("plan_approved","cancelled","reopened","permanently_deleted","metadata_corrected","worklist","assignment_metadata")]}
 
 def cancel_pending(db,row,actor,expected_revision,idempotency_key):
     """Same cancellation owner, also used inside an atomic visit amendment."""
@@ -327,7 +339,7 @@ def attach_pending_one_tap_routes(router,engine,protected):
                 raise HTTPException(409,"Reload active obligation")
             today=datetime.now(ZoneInfo("Asia/Nicosia")).date().isoformat()
             if action.mode=="undo":
-                last=events[-1] if events else None
+                last=next((e for e in reversed(events) if e.kind!="assignment_metadata"),None)
                 if (not last or last.kind!="worklist" or last.actor_principal_id!=actor.principal_id
                         or last.actor_role!=actor.role or (last.plan_json or {}).get("mode") in ("undo","information")):
                     raise HTTPException(409,"Reload active obligation")
@@ -346,6 +358,29 @@ def attach_pending_one_tap_routes(router,engine,protected):
                 id=str(uuid4()),idempotency_key=action.idempotency_key,pending_id=row.id,
                 patient_id=patient_id,checkpoint_key="__worklist__",plan_version=1,kind="worklist",
                 revision=action.expected_revision+1,recorded_at=utcnow(),
+                actor_principal_id=actor.principal_id,actor_role=actor.role,plan_json=desired)
+            row.updated_at=event.recorded_at
+            db.add(event)
+            result={"replayed":False,"event_id":event.id,"lifecycle":project_lifecycle(db,row,[*events,event])}
+            commit(db)
+            return result
+
+    @router.post("/patient/{patient_id}/pending/{pending_id}/assignment-metadata",dependencies=protected)
+    def edit_assignment(patient_id:str,pending_id:str,action:AssignmentMetadataEdit,request:Request):
+        with pending_write_session(engine) as db:
+            row,actor=load(db,patient_id,pending_id,request)
+            desired=action.model_dump(include={"task_category","task_priority","instructions"})
+            prior=replay(db,row,actor,action.idempotency_key,"assignment_metadata","__assignment__",
+                         plan=desired,expected_revision=action.expected_revision)
+            if prior:
+                return {"replayed":True,"event_id":prior["event_id"],"lifecycle":project_lifecycle(db,row)}
+            _current_member(db,row)
+            events=_events(db,row)
+            if row.responsible_role!="secretary" or row.status not in ("open","awaiting_patient","awaiting_result") or _revision(events)!=action.expected_revision:
+                raise HTTPException(409,"Reload active secretary assignment")
+            event=PendingCheckpointEventORM(id=str(uuid4()),idempotency_key=action.idempotency_key,
+                pending_id=row.id,patient_id=patient_id,checkpoint_key="__assignment__",plan_version=1,
+                kind="assignment_metadata",revision=action.expected_revision+1,recorded_at=utcnow(),
                 actor_principal_id=actor.principal_id,actor_role=actor.role,plan_json=desired)
             row.updated_at=event.recorded_at
             db.add(event)

@@ -417,3 +417,35 @@ def test_day_undo_preserves_revision_and_restores_information(case):
     assert "not_performed_checks" not in restored
     assert apply("undo", 3).status_code == 409
     assert len(snapshot(engine, p)[-1]) == 3
+
+
+def test_secretary_assignment_metadata_preserves_pending_owner_and_routing(case):
+    _, engine, c, p, path = case
+    with Session(engine) as db:
+        row = db.get(ClinicalPendingORM, p["pending_id"])
+        row.responsible_role = "secretary"
+        original_type, original_status = row.item_type, row.status
+        db.commit()
+    route = dict(mode="next_visit", expected_revision=0, idempotency_key=uuid4().hex)
+    assert c.post(path + "/worklist", json=route).status_code == 200
+    data = dict(task_category="results", task_priority="high", instructions="Ενημέρωση μετά το αποτέλεσμα",
+                expected_revision=1, idempotency_key=uuid4().hex)
+    saved = c.post(path + "/assignment-metadata", json=data)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["lifecycle"]["worklist"]["mode"] == "next_visit"
+    read = c.get("/clinical/clinical-updates?scope=test&worklist=true&active_only=true").json()["items"][0]
+    chart = c.get("/clinical/patient/" + p["patient_id"] + "/chart").json()["pending"][0]
+    assert read["lifecycle"]["assignment"] == chart["lifecycle"]["assignment"] == {k:data[k] for k in ("task_category","task_priority","instructions")}
+    assert read["item_type"] == original_type and read["status"] == original_status
+    assert c.post(path + "/assignment-metadata", json=data).json()["replayed"]
+    assert c.post(path + "/assignment-metadata", json={**data,"instructions":"Άλλο"}).status_code == 409
+    assert c.post(path + "/assignment-metadata", json={**data,"idempotency_key":uuid4().hex}).status_code == 409
+    assert c.post(path.replace(p["patient_id"],"outside-synthetic-scope") + "/assignment-metadata", json=data).status_code == 404
+    undo = dict(mode="undo", expected_revision=2, idempotency_key=uuid4().hex)
+    assert c.post(path + "/worklist", json=undo).status_code == 200
+    assert "worklist" not in c.get("/clinical/clinical-updates?scope=test&worklist=true&active_only=true").json()["items"][0]["lifecycle"]
+    assert c.post(path+"/checkpoint-plan", json=plan(3,"yes_confirmed")).status_code == 200
+    assert c.post(path+"/assignment-metadata", json=data).json()["replayed"]
+    assert c.post(path+"/assignment-metadata", json={**data,"expected_revision":5,"idempotency_key":uuid4().hex}).status_code == 409
+    history=c.get("/clinical/patient/" + p["patient_id"] + "/chart").json()["pending"][0]["checkpoints"]["history"]
+    assert all(event["kind"] != "assignment_metadata" for event in history)

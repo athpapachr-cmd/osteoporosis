@@ -15,3 +15,7 @@ Add one protected, no-store aggregate read of chart-owned assignments, active an
 ## Evidence
 
 Use isolated synthetic records through the actual chart and protected projection APIs: new fields and legacy empty metadata; edit and completion across views; original task identity and one logical record; replay/version conflicts and another-patient isolation; no implicit completion or outbound delivery; failed source and session changes; actual Day, Secretary, chart and Obligations browser flows at desktop and narrow widths. Independent R2 review before implementation and after final code. Production verification is signed-in read-only; rollback to pre-change `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`.
+
+## Clinical Pending assignments
+
+Tasks explicitly assigned to the secretary can also be ClinicalPending records. Their separate assignment category, priority and instructions are projected from an `assignment_metadata` event in the existing Pending audit, never from or into the clinical `item_type`. Writes use the existing signed-source owner, authorization, locks, revision and idempotent replay; new edits require an active secretary-owned Pending. These events are transparent to worklist routing and undo and do not appear as clinical checkpoint observations. Views read each source by its own identity and display the same saved metadata. Existing records remain unset.
