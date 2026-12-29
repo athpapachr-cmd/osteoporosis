@@ -1,3 +1,7 @@
+## Secretary Studio v1 · 29 Dec 2026 · LIVE / VERIFIED
+
+PR #389 54c3a7f, live dep-dcq170ss728c739l60sg. R2 PASS ee0b0ab, hosted checks and 12 local connected tests passed. Signed-in read-only production UI verified requests, category filters, assignments and responsive layouts. Release details, limitations and rollback: [Cockpit current](cockpit/CURRENT.md). Writer released.
+
 ## Secretary Studio v1 · 29 Dec 2026 · approved, design review
 
 Clinician approved the complete prototype-based first release and installation. Design and real-source boundaries: [Secretary Studio v1](cockpit/SECRETARY_STUDIO_V1.md). Reception owns request status; patient charts own assigned tasks. No provider, booking or voice changes. Independent R2 pre-code and post-code review, connected synthetic tests and read-only production verification. Rollback: prior live 7e784d4, dep-dcq0dq8u01pc73djm9tg. Writer: cockpit-secretary-studio.

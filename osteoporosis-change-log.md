@@ -2270,3 +2270,8 @@ PR #385 d1d2d02 installed on Render dep-dcpl55c9v7es73f2f2h0. Read-only live and
 ## 2026-12-29 — Patient request category counts
 
 PR #387 7e784d4 installed on Render dep-dcq0dq8u01pc73djm9tg. Independent review, real read-only verification, synthetic coverage and rollback details are recorded in cockpit/CURRENT.md.
+
+
+## 2026-12-29 — Secretary Studio first release
+
+The approved Secretary workspace was released in PR #389 at 54c3a7f and verified live on Render dep-dcq170ss728c739l60sg. Reception remains the owner of request completion; chart entries and clinical pending items remain owned by their respective clinical sources. Independent R2 passed and 12 connected synthetic tests and hosted checks passed. Signed-in production UI and responsive widths were checked without clinical writes. The prior release 7e784d4, dep-dcq0dq8u01pc73djm9tg, is the rollback point. First-release limitations and source boundaries are recorded in cockpit/CURRENT.md.
