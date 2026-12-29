@@ -1,3 +1,11 @@
+## Call summary review · 29 Dec 2026 · IMPLEMENTED / REVIEW PENDING
+
+Provisional indications from bounded call summaries and exact request identity, without automatic request creation. Synthetic connected tests and aggregate-only production-source probe completed; independent post-code review and hosted checks pending. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`.
+
+## Call summary review indications · 29 Dec 2026 · APPROVED / DESIGN
+
+Clinician approved a human-review indication for a call summary suggesting unresolved work without a matching Reception request, and installation after tests. Preserve Reception state and do not create or complete requests automatically. Existing bounded protected calls and request reads are the sources; stable source identity, uncertain coverage and a clearly provisional label are mandatory. Independent R2 design and code review, synthetic real-path checks, live aggregate-only verification and rollback to `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg` are required. Writer `cockpit-call-summary-review`.
+
 ## Secretary assignments · 29 Dec 2026 · LIVE / PARTIAL PRODUCTION CHECK
 
 PR #391 `f179c61` is live on `dep-dcq1uelbedkc73eth9ug`; independent R2 and all hosted checks passed. Health, seven exact assets and protected access verified; authenticated production visual verification remains open because the available session required sign-in. Previous `4b141cd` / `dep-dcq1afec6qcc73erk7p0` is rollback. [Details](cockpit/CURRENT.md).

@@ -281,3 +281,79 @@ def test_missing_summary_ambiguous_identity_keeps_record_without_exact_count(cli
     assert response.status_code == 200
     assert response.json()["missing_summary_count"] is None
     assert response.json()["calls"][0]["handled"] is None
+
+
+def test_summary_review_uses_exact_existing_sources_without_creating_requests(client, monkeypatch):
+    actual_client=httpx.AsyncClient
+    def row(call_id, text, **extra):
+        return dict(call_id=call_id,logged_at="2026-12-29T10:00:00+02:00",
+            first_name="Συνθετικό",call_narrative_status="complete",call_narrative=text,
+            handled=False,todo_id="td_"+call_id,**extra)
+    long_id="RM-"+"a"*130
+    rows=[row("missing-1","Η κράτηση δεν ολοκληρώθηκε και εκκρεμεί."),
+          row(long_id,"Συνθετικό ιστορικό. "+"α"*800+" Η υπόθεση παραμένει εκκρεμής."),
+          row("known-open","Παραμένει εκκρεμής η επιβεβαίωση."),
+          row("known-done","Η υπόθεση παραμένει εκκρεμής."),
+          dict(row("handled","Η υπόθεση παραμένει εκκρεμής."),handled=True),
+          row("negative","Δεν υπάρχουν περαιτέρω εκκρεμότητες."),
+          row("negative-list","Δεν υπάρχουν αιτήματα και εκκρεμότητες."),
+          row("no-action","Η επίσκεψη ολοκληρώθηκε χωρίς εκκρεμότητες."),
+          dict(row("not-ready","Η υπόθεση παραμένει εκκρεμής."),call_narrative_status="pending"),
+          row("normal","Ο ασθενής ενημερώθηκε.")]
+    seen=[]
+    def request(todo,handled):
+        return dict(todo_id=todo,name="Συνθετικό",phone="",logged_at="2026-12-29T10:00:00+02:00",
+                    summary="Συνθετικό",types=["message"],urgent=False,booking_confirmed=False,handled=handled)
+    requests=[request("td_known-open",False),request("td_known-done",True)]
+    def upstream(req):
+        seen.append((req.method,req.url.path))
+        assert req.headers["X-Cockpit-Calls-Key"]=="local-test-reception-key"
+        if req.url.path.endswith("/reception-calls"):
+            return httpx.Response(200,json=source_snapshot(rows,count=9))
+        if req.url.path.endswith("/reception-requests"):
+            return httpx.Response(200,json=dict(source="reception_requests",coverage="known_reception_requests",
+                unhandled_count=1,actionable_count=1,uncertain_count=0,requests=requests))
+        raise AssertionError("Unexpected source call")
+    monkeypatch.setattr(calls.httpx,"AsyncClient",lambda **kwargs:actual_client(transport=httpx.MockTransport(upstream),**kwargs))
+    path="/clinical/reception-calls/summary-review"
+    assert client.get(path).status_code==401
+    result=client.get(path,headers={"X-Clinical-Key":"local-test-clinical-key"})
+    assert result.status_code==200
+    assert result.headers["cache-control"]=="private, no-store"
+    body=result.json()
+    assert body["coverage"]=="available" and len(body["items"])==3
+    assert all("εκκρεμ" in x["excerpt"] for x in body["items"])
+    assert all(set(x)=={"name","logged_at","excerpt","call_handled"} for x in body["items"])
+    assert sum(x["call_handled"] for x in body["items"])==1
+    assert "missing-1" not in result.text and long_id not in result.text
+    assert [v[0] for v in seen]==["GET","GET","GET"]
+    assert [v[1].rsplit('/',1)[-1] for v in seen]==["reception-requests","reception-calls","reception-requests"]
+
+
+def test_summary_review_fails_closed_for_ambiguous_or_changing_sources(client,monkeypatch):
+    rows=source_snapshot([dict(call_id="x",logged_at="2026-12-29T10:00:00+02:00",
+        call_narrative_status="complete",call_narrative="Παραμένει εκκρεμής η απάντηση.")])
+    async def source(_):return rows
+    monkeypatch.setattr(calls,"_fetch_calls",source)
+    empty=dict(source="reception_requests",coverage="known_reception_requests",requests=[])
+    state=[empty,dict(empty,requests=[dict(todo_id="td_x",handled=False)])]
+    async def requests(_,**kwargs):return state.pop(0)
+    monkeypatch.setattr(calls,"_requests_source",requests)
+    path="/clinical/reception-calls/summary-review";key={"X-Clinical-Key":"local-test-clinical-key"}
+    body=client.get(path,headers=key).json()
+    assert body==dict(source="call_summary_review",coverage="partial",items=[])
+    state[:]=[dict(empty,coverage="ambiguous_identity"),empty]
+    assert client.get(path,headers=key).json()==body
+    state[:]=[empty,empty]
+    rows["calls"][0]["call_id"]=""
+    assert client.get(path,headers=key).json()==body
+    rows["calls"][0]["call_narrative_status"]="pending"
+    state[:]=[empty,empty]
+    assert client.get(path,headers=key).json()==body
+    rows["unhandled_count"]=0
+    state[:]=[empty,empty]
+    assert client.get(path,headers=key).status_code==503
+    state[:]=[empty,empty]
+    async def unavailable(_):raise calls.HTTPException(503,"unavailable")
+    monkeypatch.setattr(calls,"_fetch_calls",unavailable)
+    assert client.get(path,headers=key).status_code==503

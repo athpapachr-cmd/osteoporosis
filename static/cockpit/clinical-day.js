@@ -156,6 +156,7 @@
   // Reception is the only owner of the two independent completion states.
   const observed=new Map();
   let clinical, userEpoch, session, calls=null, calendar=null, missingSummary=null, loaded=0, failed=[], changed=[];
+  let summaryReview=null, summaryReviewPartial=false, summaryReviewTicket=0;
   let tab="today", topic="", all=false, busy=false, loading=false, queued=false, timer, dueTimer;
   const retryPrefix="ce.retry.v1.";
   const retries=new Map();
@@ -203,6 +204,24 @@
   let secretarySide=false;
   try { secretarySide=localStorage.getItem("ce.secretary.side.v1")==="open"; } catch {}
   const hiddenAlerts=new Map();
+  async function loadSummaryReview(){
+    if(!session)return;
+    const active=session,ticket=++summaryReviewTicket;
+    summaryReview=null;summaryReviewPartial=false;
+    try{
+      const data=await read(base+"/reception-calls/summary-review",active);
+      if(active!==session||ticket!==summaryReviewTicket)return;
+      if(data?.source!=="call_summary_review"||!["available","partial"].includes(data.coverage)||
+         !Array.isArray(data.items)||data.items.length>200||data.items.some(item=>!item||
+           typeof item.name!=="string"||typeof item.excerpt!=="string"||item.excerpt.length>351||typeof item.call_handled!=="boolean"||
+           typeof item.logged_at!=="string"||!Number.isFinite(Date.parse(item.logged_at))))throw Error();
+      summaryReview=data.items;summaryReviewPartial=data.coverage==="partial";
+    }catch{
+      if(active!==session||ticket!==summaryReviewTicket)return;
+      summaryReview=false;summaryReviewPartial=true;
+    }
+    draw();
+  }
   async function loadHandoffs(){
     if(!secretary||!session||window.CockpitStaffRole==="secretary")return;
     const active=session,ticket=++directoryTicket;
@@ -308,7 +327,7 @@
     const alerts=el("section","ss-attention",el("div","cd-between",heading("flag","Χρειάζονται προσοχή",pill(flags.length)),link("Όλα τα αιτήματα →",requests)));
     const grid=el("div","ss-alerts");
     const activeFlags=flags.filter(x=>!x.caller?.todo_id || !hiddenAlerts.has(x.caller.todo_id) || hiddenAlerts.get(x.caller.todo_id)<=Date.now());
-    for(const f of activeFlags.slice(0,secretaryMore?8:4)){
+    for(const f of activeFlags.slice(0,secretaryMore?activeFlags.length:4)){
       const card=el("article","ss-alert"+(f.urgent?" ss-alert-urgent":f.calm?" ss-alert-blue":""),
         el("small","",f.category||"Επισήμανση"),el("strong","",f.name||"Άγνωστος καλών"),el("p","",f.text),el("small","",f.hint||""));
       const actions=el("div","ss-alert-actions",button(f.label||"Άνοιγμα",f.action,"cd-btn"));
@@ -319,7 +338,8 @@
       card.append(actions);grid.append(card);
     }
     if(!activeFlags.length)grid.append(el("p","cd-hint",available?"Δεν υπάρχουν εμφανείς επισημάνσεις.":"Οι επισημάνσεις δεν επιβεβαιώθηκαν."));
-    alerts.append(grid,el("small","cd-hint","Η απόκρυψη αφορά μόνο αυτή τη συνεδρία και δεν ολοκληρώνει το αίτημα. Διατίθεται για ταυτοποιημένα αιτήματα κλήσεων."));
+    alerts.append(grid,el("small","cd-hint","Οι ενδείξεις βασίζονται σε συγκεκριμένες διατυπώσεις έως 200 διαθέσιμων κλήσεων και χρειάζονται έλεγχο. Παλαιότερες σημειωμένες κλήσεις μπορεί να μην περιλαμβάνονται. Η απουσία ένδειξης δεν επιβεβαιώνει απουσία εκκρεμότητας."),
+      el("small","cd-hint","Η απόκρυψη αφορά μόνο αυτή τη συνεδρία και δεν ολοκληρώνει το αίτημα. Διατίθεται για ταυτοποιημένα αιτήματα κλήσεων."));
     if(activeFlags.length>4)alerts.append(button(secretaryMore?"Λιγότερα":"Περισσότερα",()=>{secretaryMore=!secretaryMore;draw();},"cd-link"));
     const queue=el("section","cd-panel desk-queue ss-queue");
     const openAssignments=Array.isArray(assignments)?assignments.filter(x=>x.status==="open"):[];
@@ -468,7 +488,7 @@
     handoffs=null;handoffsAt=0;directoryTicket++;assignments=null;assignmentsAt=0;assignmentTicket++;assignmentFilter="open";
     section="open";secretaryCategory="all";secretaryQuery="";hiddenAlerts.clear();
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
-    calls=calendar=missingSummary=null;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
+    calls=calendar=missingSummary=null;summaryReview=null;summaryReviewPartial=false;summaryReviewTicket++;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
     tab="today";topic="";all=busy=loading=queued=false;
     viewingCheck=null;dialog.close();dialog.replaceChildren();feedback.replaceChildren();last.replaceChildren();
     calendarNotice.replaceChildren();searchMenu.replaceChildren();root.replaceChildren();
@@ -548,6 +568,7 @@
     loading=true;
     if(secretary)void loadHandoffs();
     void loadAssignments();
+    void loadSummaryReview();
     const active=session;
     last.textContent="Επανέλεγχος…";
     const [queue,context,peek]=await Promise.allSettled([read(api,active),read(api+"/context",active),
@@ -869,6 +890,7 @@
     }
     lines.push(window.CockpitDayMail?.()?"Email · σύνοψη έως 4 μηνυμάτων, όχι ολόκληρη η θυρίδα":"Email · η σύνοψη δεν επιβεβαιώθηκε");
     if(secretary)lines.push("Μητρώο και αναθέσεις · "+(handoffs===false?"Δεν επιβεβαιώθηκε":handoffs===null?"Ανάκτηση":(handoffsAt?stamp(handoffsAt)+" · ":"")+"Διαθέσιμο"));
+    lines.push("Έλεγχος συνοψών · "+(summaryReview===null?"Ανάκτηση":summaryReview===false||summaryReviewPartial?"Μερική ή μη επιβεβαιωμένη εικόνα":"Έλεγχος διαθέσιμων κλήσεων"));
     lines.push("Αναθέσεις φακέλου · "+(assignments===false?"Δεν επιβεβαιώθηκε":assignments===null?"Ανάκτηση":stamp(assignmentsAt)+" · Διαθέσιμες"));
     if(clinical?.tasks&&!clinical.tasks.actionsAvailable)lines.push("Υποχρεώσεις · περιορισμένη ταυτοποίηση");
     if(failed.length)lines.push("Απέτυχε η ανανέωση · "+failed.join(", "));
@@ -878,6 +900,11 @@
     const flags=[],jobs=[],deferred=[],buckets={wait:0,visit:0,none:0,later:0};
     const job=(name,text,kind,action,date="",status="today",extra={})=>jobs.push({name,text,kind,action,date,status,...extra});
     const flag=(name,text,hint,action,options={})=>flags.push({name,text,hint,action,...options});
+    for(const row of Array.isArray(summaryReview)?summaryReview:[]){
+      flag(row.name,row.excerpt,(row.call_handled?"Η κλήση έχει σημειωθεί ως διεκπεραιωμένη. ":"")+"Αυτόματη σύνοψη · πιθανή εκκρεμότητα χωρίς αντίστοιχο αίτημα στη διαθέσιμη προβολή. Χρειάζεται έλεγχος.",
+        ()=>window.open("https://ortho-reception-backend-v2.onrender.com/dashboard","_blank","noopener"),
+        {glyph:"phone",category:row.call_handled?"Σημειωμένη κλήση · πιθανή εκκρεμότητα":"Πιθανή εκκρεμότητα · σύνοψη",when:stamp(row.logged_at),label:"Ιστορικό κλήσεων",calm:true});
+    }
     for(const row of calendar?.checks||[]){
       const confirmedAt=confirmation(true,row);
       if(row.handled)job(row.name,"Επιβεβαιωμένες κρατήσεις","Ραντεβού",()=>review(row),dayLabel(row.day),"done",{confirmedAt});
@@ -1053,6 +1080,7 @@
     const available=[
       ...(!count.hidden||agendaError?[[!agendaError,"Πρόγραμμα"]]:[]),
       [calls&&!failed.includes("Αιτήματα"),"Αιτήματα"],
+      [Array.isArray(summaryReview)&&!summaryReviewPartial,"Έλεγχος συνοψών"],
       [calendar&&!failed.includes("Κρατήσεις"),"Κρατήσεις"],
       [clinical.surgeries,"Χειρουργεία"],
       [clinical.tasks?.actionsAvailable,"Υποχρεώσεις"],

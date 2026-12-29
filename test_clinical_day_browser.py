@@ -58,6 +58,8 @@ def exercise(browser, width):
             return route.fulfill(path=file / "index.html" if path.endswith("/") else file)
         if not state["authorized"]:
             return route.fulfill(status=401)
+        if path=="/clinical/reception-calls/summary-review":
+            return route.fulfill(json=dict(source="call_summary_review",coverage="available",items=[]))
         if path=="/clinical/chart-assignments":
             return route.fulfill(json=dict(source="chart_assignments",items=[]))
         if path.endswith("/calendar/visit-brief/daily"):
