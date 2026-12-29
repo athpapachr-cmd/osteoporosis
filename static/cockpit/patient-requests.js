@@ -509,7 +509,9 @@ function article(row) {
     else opened.add(row);
     sync();
   }, "cx-request-head");
-  summary.append(avatar, title, el("span", issues.join(" · ") || row.types.map(t => categories.get(t)).filter(Boolean).join(" · "), "cx-tag"), arrow);
+  const colourText=colour ? ({red:"Προσοχή",amber:"Ενέργεια",blue:"Ενημέρωση"})[colour]+" · δική σου επιλογή" : "";
+  const sourceIssues=issues.map(issue=>issue==="Σήμανση επείγοντος από τη Γραμματεία" && colour ? "Γραμματεία: ένδειξη προτεραιότητας" : issue);
+  summary.append(avatar, title, el("span", [colourText,...sourceIssues].filter(Boolean).join(" · ") || row.types.map(t => categories.get(t)).filter(Boolean).join(" · "), "cx-tag"), arrow);
   function sync() {
     detail.hidden = !opened.has(row);
     summary.setAttribute("aria-expanded", String(!detail.hidden));

@@ -151,12 +151,18 @@ def exercise(browser, width):
             dict(calls[0], todo_id="pain", repeat=0, urgent=True, name="Δείγμα Α",
                  summary="Έντονος πόνος μετά από ένεση · ζητά άμεση επικοινωνία"),
             dict(calls[0], todo_id="referral", repeat=0, urgent=True, name="Δείγμα Β",
-                 summary="Ζητά επίσπευση για παραπεμπτικό τριών φυσιοθεραπειών · ο γιατρός λείπει στο εξωτερικό"),
+                 summary="Ζητά επίσπευση για παραπεμπτικό τριών φυσιοθεραπειών · ο γιατρός λείπει στο εξωτερικό. Έχει ήδη κάνει θεραπείες και ζητά επικοινωνία για τη συνέχεια.",
+                 logged_at="2026-12-05T08:15:00Z"),
         ])
         page.reload()
         pain = root.locator(".cd-flag").filter(has_text="Δείγμα Α")
         referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
         expect(referral.locator(".cd-urgent")).to_have_count(1)
+        expect(referral.locator(".day-time strong")).to_have_text("πριν 6 ημέρες")
+        expect(referral.locator(".day-more")).to_have_text("Πλήρες μήνυμα ›")
+        referral.locator(".cd-summary").click()
+        expect(dialog).to_contain_text("Έχει ήδη κάνει θεραπείες")
+        page.keyboard.press("Escape")
         referral.locator(".day-options").click()
         choice = dialog.get_by_label("Χρώμα καρτέλας")
         choice.select_option("blue")
@@ -177,7 +183,8 @@ def exercise(browser, width):
         other.goto(BASE+"/static/cockpit/patient-requests/")
         coloured=other.locator("article[data-call-colour=amber]").filter(has_text="Δείγμα Β")
         expect(coloured).to_be_visible()
-        expect(coloured).to_contain_text("δική σου επιλογή",ignore_case=True)
+        expect(coloured.locator(".cx-request-head")).to_contain_text("Ενέργεια · δική σου επιλογή")
+        expect(coloured.locator(".cx-request-head")).to_contain_text("Γραμματεία: ένδειξη προτεραιότητας")
         if width == 1268:
             coloured.locator(".cx-request-head").click()
             coloured.locator("input[type=checkbox]").click()
