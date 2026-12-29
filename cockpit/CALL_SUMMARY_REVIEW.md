@@ -15,3 +15,5 @@ Show a separate, unmistakably provisional indication in Secretary's attention li
 ## Verification
 
 Use synthetic actual-source projections and browser flows: the two observed narrative patterns; known request, handled call, unrelated/no-content and explicit no-pending text; duplicate/missing identity; request source failure or changed snapshot; partial source; logout; no write, no new record, no completed-state change. Verify desktop and split-width. Independent R2 pre-code and exact-head post-code review. Production validation is aggregate-only, read-only; rollback `ecfdcba`, Render `dep-dcq21f6k1f9s7386lsmg`.
+
+Independent pre-code R2 PASS on `02391f3`, with aggregate-only actual-source evidence. Use the complete raw source call ID (never the 120-character projected/truncated ID) and raw completed narrative (up to 5,000 characters, never the existing 700-character preview) for matching and detection. Long valid source IDs may be compared without truncation if the source todo ID is the full exact `td_` + call ID; otherwise show incomplete coverage.
