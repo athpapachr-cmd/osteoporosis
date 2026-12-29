@@ -116,7 +116,7 @@
     const types=select('Θέμα εργασίας',[['','Όλα τα θέματα εργασιών'],...choices.map(x=>[x,kinds.get(x)||x])],topic);
     const sort=select('Ταξινόμηση',[['priority','Προτεραιότητα'],['name','Επώνυμο Α–Ω'],['last','Τελευταία επίσκεψη'],['time','Ώρα ραντεβού'],['due','Προθεσμία εργασίας']],order);
     const chips=div('pv-inline'), content=div(''), unresolved=el('details','pv-unlinked');
-    const open=(p,tab)=>{if(!busy){desired=tab;window.CockpitStoredChart.open(p.id);}};
+    const open=(p,tab)=>{if(!busy){desired=tab;desiredAssignment=null;window.CockpitStoredChart.open(p.id);}};
     const recent=[...rows].filter(p=>p.last).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,3);
     const recents=div('pv-inline',hint('Πρόσφατοι'),...recent.map(p=>button(p.name+(p.dob?' · '+fmt(p.dob):tel(p.phone)),()=>open(p),'pv-link')));
     registry.replaceChildren(div('pv-between',el('h1','','Ασθενείς'),div('pv-inline',search,again,
@@ -155,8 +155,11 @@
         const b=button(div('pv-ident',el('span','pv-avatar',p.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('')),
           div('',strong(p.name),hint((fmt(p.dob)||'Χωρίς ημερομηνία γέννησης')+tel(p.phone)))),()=>open(p),'pv-name');
         const job=clash?'Έλεγχος κρατήσεων':task?.text||'Προετοιμασία';
+        const assignment=task?.personal&&task.owner==='Γραμματεία'?task:!task?.personal&&task?.responsible_role==='secretary'?task.assignment||{}:null;
         const next=button(div('',strong(job),hint(clash?p.slots.map(s=>fmt(s.date)+' '+s.time).join(' · '):
-          [task?.owner||labels[task?.status],fmt(task?.due),tasks(p).length>1?'+'+(tasks(p).length-1)+' ακόμη':''].filter(Boolean).join(' · '))),
+          [task?.owner||labels[task?.status],fmt(task?.due),tasks(p).length>1?'+'+(tasks(p).length-1)+' ακόμη':''].filter(Boolean).join(' · ')),
+          assignment?hint(task.assignment_storage_ready===false?'Στοιχεία ανάθεσης μη διαθέσιμα':window.CockpitAssignments.metadata(assignment)):null,
+          assignment?.instructions?hint('Οδηγίες · '+assignment.instructions):null),
           ()=>clash?window.CockpitVisitBrief.open(p.slots.find(s=>p.slots.filter(t=>s.date===t.date).length>1)):open(p,task?'todo':'review'),'pv-link');
         content.append(div('pv-row'+(clash||task&&late(task)?' pv-hot':''),b,div('',reason,hint(fmt(p.last)),
           scope==='review'&&p.next_day?hint('Πλάνο · '+fmt(p.next_day)):null),next,
@@ -172,10 +175,10 @@
     types.onchange=()=>{topic=types.value;visible=40;paint();};
     paint();
   }
-  let desired;
-  window.CockpitDeskTasks=id=>{
+  let desired, desiredAssignment;
+  window.CockpitDeskTasks=(id,taskId)=>{
     if(!id||busy||window.CockpitStaffRole==='secretary'||window.CockpitStoredChart?.canLeave?.()===false)return;
-    desired='todo';window.CockpitStoredChart.open(id);
+    desired='todo';desiredAssignment=taskId||null;window.CockpitStoredChart.open(id);
   };
   function clear(){
     epoch++;load++;controller.abort();controller=new AbortController();
@@ -186,7 +189,7 @@
   }
   if(isRegistry)refresh();
   function purge(){
-    clear();desired=null;scope='all';term=topic='';order='priority';visible=40;
+    clear();desired=null;desiredAssignment=null;scope='all';term=topic='';order='priority';visible=40;
     registry?.replaceChildren(button('Σύνδεση για πρόσβαση στο μητρώο',()=>window.dispatchEvent(new Event('clinical:request-login'))));
   }
   window.addEventListener('clinical:unauthenticated',purge);
@@ -261,7 +264,7 @@
     const tabs=div('pv pv-tabs'),body=div('pv'),status=div('pv pv-status');
     status.setAttribute('role','status');
     let tab=desired||'overview',selected=0,key,state=null,aiBusy=false;
-    desired=null;
+    const requestedAssignment=desiredAssignment;desired=null;desiredAssignment=null;
     const top=ui.overview;
     const old=[...top.children].filter(x=>!x.classList.contains('patient-chart-heading'));
     top.querySelector('.patient-chart-heading').after(tabs,status,body);
@@ -319,6 +322,7 @@
         if(!compatible(result)){stale();return;}
         if(change.kind==='problem_rename'&&confirmedOnly&&problemFor(filter)?.id===change.problem_id)filter=change.text.trim();
         state=result;status.textContent='Αποθηκεύτηκε στον φάκελο.';
+        if(['task','task_update','done'].includes(change.kind))window.dispatchEvent(new Event('cockpit:chart-assignments-changed'));
       }catch{if(valid())stale();}
       finally{if(valid()){busy=false;if(state)paint();}}
     }
@@ -364,8 +368,11 @@
         if(prefix)form.append(hint(prefix));
         field('text',kind==='review'?'Τι πήγε καλά και τι θα άλλαζα':label,prefix?'':init.text||'').maxLength=2000-prefix.length;
         if(kind==='task'){
-          field('day','Ημερομηνία ελέγχου',day(),'date');
-          field('waiting','Αναμονή από',init.waiting||'',['','Ασθενής','Κέντρο','Γραμματεία','Συνάδελφος'],false);
+          field('day','Ημερομηνία ελέγχου',day(),'date',false);
+          const waiting=field('waiting','Αναμονή από',init.waiting||'',['','Ασθενής','Κέντρο','Γραμματεία','Συνάδελφος'],false);
+          const fields=assignmentFields(form,{});
+          const sync=()=>{fields.hidden=waiting.value!=='Γραμματεία';fields.querySelectorAll('select,textarea').forEach(x=>x.disabled=fields.hidden);};
+          waiting.onchange=sync;sync();
         }
       }
       const submit=el('button','pv-primary','Αποθήκευση');submit.type='submit';
@@ -375,6 +382,12 @@
         e.preventDefault();
         const values=Object.fromEntries(new FormData(form));
         if(!values.text.trim())return;
+        if(kind==='task'){
+          values.day=values.day||null;
+          if(values.waiting==='Γραμματεία'){
+            values.task_category=values.task_category||null;values.task_priority=values.task_priority||null;
+          }
+        }
         if(kind==='problem_link'){
           const key=topicKey(values.text);
           if(init.linked.some(name=>topicKey(name)===key)){
@@ -396,6 +409,33 @@
         dialog.close();save({kind,source,...values});
       };
       document.body.append(dialog);dialog.showModal();
+    }
+    function assignmentFields(form,item){
+      const area=el('fieldset','pv-assignment-fields');
+      area.append(el('legend','','Στοιχεία ανάθεσης'));
+      const values=window.CockpitAssignments;
+      function choice(name,label,options,value){
+        const input=select(label,[['','Δεν έχει οριστεί'],...Object.entries(options)],value||'');input.name=name;
+        area.append(el('label','',label,input));
+      }
+      choice('task_category','Κατηγορία',values?.categories||{},item.task_category);
+      choice('task_priority','Προτεραιότητα',values?.priorities||{},item.task_priority);
+      const note=el('textarea','');note.name='instructions';note.maxLength=2000;note.value=item.instructions||'';
+      area.append(el('label','','Οδηγίες',note),hint('Τοπική ανάθεση · δεν αποστέλλεται στην τηλεφωνική υπηρεσία.'));
+      form.append(area);return area;
+    }
+    function editAssignment(item){
+      if(!state||!valid()||busy||item.status!=='open')return;
+      const form=el('form','pv-form',el('h3','','Στοιχεία ανάθεσης'),strong(item.text));
+      const dialog=el('dialog','pv pv-modal',form);assignmentFields(form,item);
+      const submit=el('button','pv-primary','Αποθήκευση');submit.type='submit';
+      form.append(div('pv-inline',submit,button('Ακύρωση',()=>dialog.close())));
+      form.onsubmit=e=>{
+        e.preventDefault();const values=Object.fromEntries(new FormData(form));
+        values.task_category=values.task_category||null;values.task_priority=values.task_priority||null;
+        dialog.close();save({kind:'task_update',source:item.id,...values});
+      };
+      dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
     }
     function results(){
       const rows=series(state),r=rows.find(x=>x.key===key)||rows[0];
@@ -432,10 +472,23 @@
           return visit(b)-visit(a);
         }).map(t=>{
           const note=window.CockpitWorklist?.routeLabel?.(t.lifecycle?.worklist)||'';
+          const assignment=t.responsible_role==='secretary'?t.lifecycle?.assignment||{}:null;
           return div('pv-line',button(t.description,()=>ui.pending(t),'pv-link'),
-            hint([note,labels[t.status],t.review_date?'Προθεσμία '+fmt(t.review_date):''].filter(Boolean).join(' · ')));
+            hint([note,labels[t.status],t.review_date?'Προθεσμία '+fmt(t.review_date):''].filter(Boolean).join(' · ')),
+            assignment?hint(t.checkpoint_storage_ready===false?'Στοιχεία ανάθεσης μη διαθέσιμα':window.CockpitAssignments.metadata(assignment)):null,
+            assignment?.instructions?hint('Οδηγίες · '+assignment.instructions):null,
+            assignment?button('Στοιχεία ανάθεσης',()=>{if(window.CockpitStoredChart.canLeave())window.CockpitHomeAttentionNavigation.obligations(t.pending_id);}):null);
         }),
-        ...outstanding().map(x=>div('pv-line',strong(x.text),hint((x.waiting||'Δική μου ενέργεια')+' · '+fmt(x.day)),button('Ολοκλήρωση',()=>save({kind:'done',source:x.id})))),
+        ...outstanding().map(x=>{
+          const assignment=state.assignments?.find(a=>a.id===x.id);
+          const row=div('pv-line',strong(x.text),hint((x.waiting||'Δική μου ενέργεια')+' · '+fmt(x.day)),
+            assignment?hint(window.CockpitAssignments.metadata(assignment)):null,
+            assignment?.instructions?hint('Οδηγίες · '+assignment.instructions):null,
+            assignment?button('Στοιχεία ανάθεσης',()=>editAssignment(assignment)):null,
+            button('Ολοκλήρωση',()=>save({kind:'done',source:x.id})));
+          if(assignment){row.dataset.assignmentId=x.id;if(x.id===requestedAssignment)row.classList.add('pv-assignment-selected');}
+          return row;
+        }),
         !outstanding().length&&!data.pending.some(active)?hint(state?'Καμία ενεργή εργασία.':'Φόρτωση συμπληρωματικών εργασιών…'):null);
     }
     const visits=data.visits;
@@ -927,7 +980,13 @@
         vis:()=>card('Ιστορικό επισκέψεων',...visits.map(x=>div('pv-line',button(fmt(x.date)+' · '+title(x),()=>ui.visit(x),'pv-link'),plan(x.clinical))),visits.length?null:hint('Δεν έχει καταγραφεί επίσκεψη.')),
         files:results,therapy:treatments,review,com:communication,todo:()=>div('pv-stack',tasks(),card('Ιστορικό εργασιών',
           ...data.pending.filter(t=>!active(t)).map(t=>pair(labels[t.status]||'Ιστορικό',t.description)),
-          ...events('task').filter(t=>!outstanding().includes(t)).map(t=>pair('Ολοκληρώθηκε',t.text))))
+          ...events('task').filter(t=>!outstanding().includes(t)).map(t=>{
+            const assignment=state.assignments?.find(a=>a.id===t.id);
+            const row=div('pv-line',pair('Ολοκληρώθηκε',t.text),assignment?hint(window.CockpitAssignments.metadata(assignment)):null,
+              assignment?.instructions?hint('Οδηγίες · '+assignment.instructions):null);
+            if(assignment){row.dataset.assignmentId=t.id;if(t.id===requestedAssignment)row.classList.add('pv-assignment-selected');}
+            return row;
+          })))
       };
       body.replaceChildren(state||['overview','vis'].includes(tab)?views[tab]():hint('Τα συμπληρωματικά στοιχεία δεν έχουν φορτωθεί.'));
     }
@@ -944,7 +1003,14 @@
     api(path).then(result=>{
       if(!valid())return;
       if(!compatible(result)){stale();return;}
-      state=result;paint();if($('pvReminders'))liveChart.remind();
+      state=result;paint();
+      if(requestedAssignment&&!state.assignments?.some(a=>a.id===requestedAssignment))
+        status.textContent='Η ανάθεση δεν βρέθηκε στον συγκεκριμένο φάκελο. Ανανέωσε τη λίστα.';
+      else if(requestedAssignment){
+        const selected=body.querySelector('.pv-assignment-selected');
+        if(selected)selected.scrollIntoView({block:'nearest'});
+      }
+      if($('pvReminders'))liveChart.remind();
     }).catch(()=>{if(valid())stale();});
   }
   window.CockpitPatients={mount,clear,busy:()=>busy,remind:id=>{if(id===liveChart?.id)liveChart.remind();},

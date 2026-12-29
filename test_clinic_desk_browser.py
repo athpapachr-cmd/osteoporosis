@@ -33,7 +33,7 @@ def exercise(browser, width, tmp_path):
                     item_type="test", status="awaiting_result", source_date=DAY, description=s,
                     review_date="2026-12-12", checkpoints={"next_checkpoint": {"question": "Παραλήφθηκε το έγγραφο;"}})
                for i, s in enumerate(["Μαγνητική γόνατος", "Μέτρηση DXA", "Αναλύσεις αίματος"])]
-    pending[0].update(lifecycle={"revision":0},checkpoint_write_allowed=True,source_encounter_id="visit")
+    pending[0].update(lifecycle={"revision":0},checkpoint_write_allowed=True,source_encounter_id="visit",responsible_role="secretary")
     appointments_available = False
     decisions=[]
     more=[dict(pending[1], patient_id=f"example{i}",patient_name=f"Δείγμα {i}",
@@ -43,8 +43,13 @@ def exercise(browser, width, tmp_path):
     request = dict(todo_id="req-1", name="Δείγμα κλήσης", summary="Νέο ραντεβού", types=["appointment", "results"],
                    logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=False, urgent=False, repeat=0)
     assigned = [dict(personal=True, owner="Γραμματεία", text="Ζητήθηκε επανεξέταση"),
-                dict(personal=False, id="pending-secretary", responsible_role="secretary", owner="Κέντρο", text="Εργασία γραμματείας"),
+                dict(personal=False, id="0", responsible_role="secretary", owner="Κέντρο", text="Εργασία γραμματείας"),
                 dict(personal=False, owner="Γραμματεία", responsible_role="clinician", text="Άλλη υποχρέωση")]
+    chart_task = dict(id="task-a",patient_id="sample",patient_name="Συνθετικό",source="chart",status="open",
+        text="Ζητήθηκε επανεξέταση",day=None,task_category="appointment",task_priority="high",instructions="Πρωί",
+        created_at=DAY+"T08:00:00Z",completed_at=None)
+    chart_assignments = []
+    assignment_source = {"available": True}
     def handle(route):
         req = route.request
         path = urlsplit(req.url).path
@@ -68,6 +73,14 @@ def exercise(browser, width, tmp_path):
                 life["worklist"]={"mode":data["mode"],"reminder":data.get("reminder")}
             pending[0]["lifecycle"]=life
             return route.fulfill(json={"lifecycle":life})
+        if req.method=="POST" and path=="/clinical/patient/sample/pending/0/assignment-metadata":
+            data=req.post_data_json
+            assert data["expected_revision"]==pending[0]["lifecycle"]["revision"]
+            assignment={k:data[k] for k in ("task_category","task_priority","instructions")}
+            pending[0]["lifecycle"]={**pending[0]["lifecycle"],"revision":data["expected_revision"]+1,"assignment":assignment}
+            assigned[1]["assignment"]=assignment
+            writes.append("assignment-metadata")
+            return route.fulfill(json={"lifecycle":pending[0]["lifecycle"]})
         if req.method == "POST" and path == "/clinical/reception-calls/requests/handled":
             data = req.post_data_json
             assert data["todo_id"] == request["todo_id"] and isinstance(data["handled"], bool)
@@ -101,6 +114,10 @@ def exercise(browser, width, tmp_path):
             return reply(pending)
         if path.endswith("/patients-v2"):
             return reply([dict(id="sample", name="Συνθετικό", tasks=assigned)])
+        if path.endswith("/chart-assignments"):
+            if not assignment_source["available"]:
+                return route.fulfill(status=503)
+            return reply(dict(source="chart_assignments",items=chart_assignments))
         if path.endswith("/clinical-updates"):
             return reply(dict(items=pending+(more if decisions else []),next_after=None))
         if path.endswith("/reception-calls/requests"):
@@ -148,6 +165,14 @@ def exercise(browser, width, tmp_path):
     capture("mail")
     goto("?view=obligations")
     expect(page.locator(".wl-head")).to_have_count(5)
+    assignment_source["available"] = False
+    page.locator("#doctorObligationsReload").click()
+    expect(page.locator("#doctorObligationsState")).to_contain_text("αναθέσεις φακέλου")
+    expect(page.locator(".wl-head")).to_have_count(5)
+    expect(page.locator("#doctorObligationsTotal")).to_have_text("—")
+    assignment_source["available"] = True
+    page.locator("#doctorObligationsReload").click()
+    expect(page.locator("#doctorObligationsState")).not_to_contain_text("Μερική εικόνα")
     expect(page.locator("#wlRail")).to_be_hidden()
     assert page.locator(".wl-list").bounding_box()["width"] >= page.locator(".wl-layout").bounding_box()["width"]-2
     capture("obligations-wide")
@@ -239,12 +264,15 @@ def exercise(browser, width, tmp_path):
     page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
     expect(page.locator("#wlRail")).to_be_empty()
     expect(page.locator("#doctorObligationsRows")).to_be_empty()
+    chart_assignments.append(chart_task)
     goto("?view=secretary")
     expect(page.locator(".ss-side")).to_have_count(0)
     capture("secretary-closed")
     page.get_by_role("button", name="Προς γραμματεία · 2").click()
     expect(page.locator(".desk-handoff")).to_have_count(2)
     expect(page.locator(".ss-side")).to_contain_text("Ζητήθηκε επανεξέταση")
+    expect(page.locator(".ss-side")).to_contain_text("Προτεραιότητα · Αυξημένη")
+    expect(page.locator(".ss-side")).to_contain_text("Οδηγίες · Πρωί")
     expect(page.locator(".ss-side")).to_contain_text("Εργασία γραμματείας")
     expect(page.locator(".ss-side")).not_to_contain_text("Άλλη υποχρέωση")
     expect(page.locator(".desk-request button.cd-main")).to_be_enabled()
@@ -278,13 +306,29 @@ def exercise(browser, width, tmp_path):
     expect(page.locator(".cd-feedback").first).to_contain_text("Καταχωρίστηκε η διεκπεραίωση")
     page.locator(".cd-feedback").first.get_by_text("Αναίρεση").click()
     expect(page.locator(".cd-feedback").first).to_contain_text("Η εκκρεμότητα επανήλθε")
-    assigned.pop(0)
+    chart_assignments.clear()
     page.evaluate("""() => {const h=document.getElementById('visitWorkspaceHome');
       h.hidden=true; h.hidden=false;}""")
     expect(page.locator(".ss-side")).not_to_contain_text("Ζητήθηκε επανεξέταση")
     expect(page.locator(".desk-handoff")).to_have_count(1)
+    page.locator(".desk-handoff").filter(has_text="Εργασία γραμματείας").get_by_role("button",name="Φάκελος και ενέργειες").click()
+    dialog=page.locator("#doctorObligationDialog")
+    expect(dialog).to_be_visible()
+    dialog.get_by_text("Στοιχεία ανάθεσης στη γραμματεία").click()
+    dialog.get_by_label("Κατηγορία ανάθεσης").select_option("results")
+    dialog.get_by_label("Προτεραιότητα ανάθεσης").select_option("high")
+    dialog.get_by_label("Οδηγίες ανάθεσης").fill("Ενημέρωση μετά την παραλαβή")
+    dialog.get_by_role("button",name="Αποθήκευση ανάθεσης").click()
+    expect(page.locator("#doctorObligationsFeedback")).to_contain_text("στοιχεία ανάθεσης αποθηκεύτηκαν")
+    goto("?view=day")
+    expect(page.locator(".cd-attention")).to_contain_text("Ενημέρωση μετά την παραλαβή")
+    goto("?view=secretary")
+    if page.locator(".ss-side").count() == 0:
+        page.get_by_role("button",name="Προς γραμματεία",exact=False).click()
+    expect(page.locator(".ss-side")).to_contain_text("Ενημέρωση μετά την παραλαβή")
+    expect(page.locator(".ss-side")).to_contain_text("Προτεραιότητα · Αυξημένη")
     page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
     expect(page.locator("#doctorAttentionList")).not_to_contain_text("Δείγμα κλήσης")
     expect(page.locator("#doctorAttentionList")).not_to_contain_text("Ζητήθηκε επανεξέταση")
-    assert not errors and writes == [True, False], (errors, writes)
+    assert not errors and writes == [True, False, "assignment-metadata"], (errors, writes)
     page.close()

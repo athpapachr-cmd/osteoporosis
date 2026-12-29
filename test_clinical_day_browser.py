@@ -58,6 +58,8 @@ def exercise(browser, width):
             return route.fulfill(path=file / "index.html" if path.endswith("/") else file)
         if not state["authorized"]:
             return route.fulfill(status=401)
+        if path=="/clinical/chart-assignments":
+            return route.fulfill(json=dict(source="chart_assignments",items=[]))
         if path.endswith("/calendar/visit-brief/daily"):
             return route.fulfill(json=dict(day=req.post_data_json["target_date"],rows=[
                 dict(state=status, context="a"*64, booking=dict(booking_uid="cal.com:"+str(hour),start_at=slot(str(hour),hour,DAY)["start"]))
@@ -333,6 +335,8 @@ def test_step_a_open_tasks_and_tools(tmp_path):
         if path.startswith("/static/"):
             f = Path(path[1:])
             return route.fulfill(path=f/"index.html" if path.endswith("/") else f)
+        if path=="/clinical/chart-assignments":
+            return route.fulfill(json=dict(source="chart_assignments",items=[]))
         if path.endswith("/calendar/visit-brief/daily"):
             return route.fulfill(status=503)
         if path==API:

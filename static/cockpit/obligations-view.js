@@ -13,7 +13,7 @@
 
   const state = { active: false, generation: 0, controller: null, rows: [],
     scope: "real", grouping: "patient", openPending: null, undo: null,
-    modalOpener: null, modalBusy: false, focusPending: null };
+    modalOpener: null, modalBusy: false, focusPending: null, pendingAvailable:true, assignmentsAvailable:true };
   const statuses = {
     open: "Ανοικτή", awaiting_patient: "Αναμένεται από ασθενή",
     awaiting_result: "Αναμένεται αποτέλεσμα"
@@ -21,10 +21,11 @@
   const categories = {
     test: "Εξετάσεις", result: "Αποτελέσματα", investigation: "Εξετάσεις",
     document: "Έγγραφα", follow_up: "Επανεξέταση", referral: "Παραπομπή",
-    other: "Λοιπές"
+    other: "Λοιπές", appointment:"Ραντεβού", surgery:"Χειρουργεία", message:"Μηνύματα",
+    medication:"Φάρμακα", unclassified:"Χωρίς κατηγορία"
   };
   const categoryOrder = ["test", "investigation", "result", "document",
-    "follow_up", "referral", "other"];
+    "follow_up", "referral", "appointment", "surgery", "message", "medication", "other", "unclassified"];
   const dateGroups = [
     ["overdue", "Εκπρόθεσμες"], ["today", "Για σήμερα"],
     ["future", "Μελλοντικές"], ["undated", "Χωρίς προθεσμία"]
@@ -51,7 +52,7 @@
   function label(item) { return categories[categoryKey(item)] || categories.other; }
   function validItem(row,history=false) {
     return row && typeof row === "object" &&
-      typeof row.pending_id === "string" && row.pending_id &&
+      (row.source==="chart" ? typeof row.assignment_id==="string" && row.assignment_id : typeof row.pending_id === "string" && row.pending_id) &&
       typeof row.patient_id === "string" && row.patient_id &&
       typeof row.description === "string" &&
       typeof row.patient_name === "string" &&
@@ -64,13 +65,14 @@
     return n;
   }
   function summary() {
-    const today=cyprusToday(),n=state.rows.length;
-    $("doctorObligationsTotal").textContent=String(n);
-    $("doctorObligationsOverdue").textContent=String(state.rows.filter(x=>dateClass(x,today)==="overdue").length);
-    $("doctorObligationsToday").textContent=String(state.rows.filter(x=>dateClass(x,today)==="today").length);
+    const today=cyprusToday(),complete=state.pendingAvailable&&state.assignmentsAvailable;
+    $("doctorObligationsTotal").textContent=complete?String(state.rows.length):"—";
+    $("doctorObligationsOverdue").textContent=complete?String(state.rows.filter(x=>dateClass(x,today)==="overdue").length):"—";
+    $("doctorObligationsToday").textContent=complete?String(state.rows.filter(x=>dateClass(x,today)==="today").length):"—";
   }
   let topic="";
   const subjects=item=>{
+    if(item.source==="chart")return [item.task_category?window.CockpitAssignments.categories[item.task_category]||"Μη διαθέσιμη κατηγορία":"Χωρίς κατηγορία"];
     const groups=window.CockpitDesk?.topics(item.description);
     return groups?.length?groups:[label(item)];
   };
@@ -82,7 +84,7 @@
       (ignoreTopic || !topic || subjects(item).includes(topic)) &&
       (!status || item.status===status) &&
       (!category || categoryKey(item)===category) &&
-      (!q || fold(item.patient_name+" "+item.description+" "+label(item)).includes(q)));
+      (!q || fold(item.patient_name+" "+item.description+" "+label(item)+" "+(item.instructions||"")).includes(q)));
   }
   function groupRows(items){
     const mode=state.preparing?"patient":state.grouping,today=cyprusToday(),groups=new Map();
@@ -101,7 +103,7 @@
       mode==="category"?categoryOrder.indexOf(a.key)-categoryOrder.indexOf(b.key):
       dateRank(a.key)-dateRank(b.key));
     result.forEach(g=>g.items.sort((a,b)=>String(a.review_date||"9999").localeCompare(String(b.review_date||"9999")) ||
-      localeName(a.patient_name,b.patient_name) || String(a.pending_id).localeCompare(String(b.pending_id))));
+      localeName(a.patient_name,b.patient_name) || String(a.pending_id||a.assignment_id).localeCompare(String(b.pending_id||b.assignment_id))));
     return result;
   }
   function makeButton(parent,title,fn,className){
@@ -109,7 +111,7 @@
     b.addEventListener("click",fn);parent.append(b);return b;
   }
   function isWritable(item){
-    return item?.checkpoint_write_allowed===true &&
+    return item?.source!=="chart" && item?.checkpoint_write_allowed===true &&
       Number.isInteger(item?.lifecycle?.revision)&&item.lifecycle.revision>=0 &&
       ["open","awaiting_patient","awaiting_result"].includes(item.status);
   }
@@ -126,11 +128,14 @@
     const {mode,reminder}=item.lifecycle?.worklist||{};
     const due=iso(item.review_date);
     if(item.status==="resolved")return {key:"done",rank:9,date:null,reason:"Ολοκληρώθηκε"};
+    if(item.source==="chart"&&item.task_priority==="high")return {key:"now",rank:1,date:due,reason:"Αυξημένη προτεραιότητα"};
     if(mode==="information" || mode==="attention")
       return {key:"now",rank:2,date:due,flag:true,reason:mode==="information"?"Νέο στοιχείο":"Για έλεγχο"};
     // Explicit choices apply only until a newer clinical event supersedes them.
     if(mode==="next_visit")return {key:"visit",rank:5,date:null,reason:"Στην επίσκεψη"};
     if(mode==="waiting")return {key:"wait",rank:6,date:due,reason:"Σε αναμονή"};
+    if(!mode&&item.responsible_role==="secretary"&&item.lifecycle?.assignment?.task_priority==="high")
+      return {key:"now",rank:1,date:due,reason:"Αυξημένη προτεραιότητα"};
     const reminderDate=iso(reminder);
     const alarm=mode==="visit" && reminderDate;
     const date=mode==="review"?reminderDate:alarm&&(!due||alarm<due)?alarm:due;
@@ -192,7 +197,7 @@
       });
       button.dataset.bucket=key;
       button.setAttribute("aria-pressed",String(key===state.bucket&&!state.preparing));
-      if((key==="done")===(state.bucket==="done"))button.append(node("strong","",count));
+      if((key==="done")===(state.bucket==="done"))button.append(node("strong","",state.pendingAvailable&&state.assignmentsAvailable?count:"—"));
     }
   }
   function priority(a,b,today){
@@ -223,7 +228,7 @@
     if(preparing){
       makeButton(root,"← Επιστροφή στη λίστα",()=>{state.preparing=null;render();},"wl-link");
       const first=items[0];
-      if(first)makeButton(root,"Άνοιγμα στον φάκελο",()=>state.openPending?.(first.patient_id,first.pending_id),"wl-link");
+      if(first)makeButton(root,"Άνοιγμα στον φάκελο",()=>openOriginal(first),"wl-link");
     }
     const last=Math.max(0,Math.ceil(groups.length/pageSize)-1);
     state.page=Math.min(state.page,last);
@@ -401,7 +406,8 @@
     const entry=node("div","doctor-obligation-entry");
     const row=node("button","doctor-obligation-row");
     row.type="button";
-    row.dataset.pendingId=item.pending_id;
+    if(item.source==="chart")row.dataset.assignmentId=item.assignment_id;
+    else row.dataset.pendingId=item.pending_id;
     row.setAttribute("aria-label","Άνοιγμα υποχρέωσης "+item.description+" · "+item.patient_name);
     const primary=node("span","doctor-obligation-main");
     primary.append(node("strong","",item.description));
@@ -409,6 +415,15 @@
       primary.append(node("span","doctor-obligation-patient",item.patient_name));
     const secondary=node("span","doctor-obligation-meta");
     secondary.append(node("span","desk-tag",subjects(item).join(" · ")),node("span","",label(item)+" · "+(statuses[item.status]||"Ολοκληρωμένη")));
+    if(item.source==="chart"){
+      secondary.append(node("span","",window.CockpitAssignments.metadata(item)+" · Τοπική ανάθεση"));
+      if(item.instructions)primary.append(node("small","desk-next","Οδηγίες · "+item.instructions));
+    }
+    if(item.source!=="chart"&&item.responsible_role==="secretary"){
+      const assignment=item.lifecycle?.assignment||{};
+      secondary.append(node("span","",item.checkpoint_storage_ready===false?"Στοιχεία ανάθεσης μη διαθέσιμα":window.CockpitAssignments.metadata(assignment)));
+      if(assignment.instructions)primary.append(node("small","desk-next","Οδηγίες · "+assignment.instructions));
+    }
     if(iso(item.source_date))secondary.append(node("span","","Επίσκεψη "+dateText(item.source_date)));
     if(item.checkpoints?.next_checkpoint?.question)
       primary.append(node("small","desk-next",item.checkpoints.next_checkpoint.question));
@@ -437,7 +452,8 @@
       if(!state.active)return;
       // Historical #161 uses an isolated synthetic chart endpoint with no
       // normal metadata/lifecycle routes. It stays read-only in this view.
-      if(window.CockpitSynthetic===true){
+      if(item.source==="chart")openOriginal(item);
+      else if(window.CockpitSynthetic===true){
         state.openPending?.(item.patient_id,item.pending_id);
       }else showTask(item,false,row);
     });
@@ -458,6 +474,10 @@
     }
     return entry;
   }
+  function openOriginal(item){
+    if(item.source==="chart")window.CockpitAssignments.open({source:"chart",id:item.assignment_id,patient_id:item.patient_id});
+    else state.openPending?.(item.patient_id,item.pending_id);
+  }
   function render() {
     if(!state.active)return;
     const root=$("doctorObligationsRows");
@@ -473,7 +493,8 @@
     const visible=state.preparing?state.rows.filter(x=>x.patient_id===state.preparing):
       filtered.filter(x=>state.bucket==="all"||classify(x,today).key===state.bucket);
     const heading=state.preparing?"Προετοιμασία · όλες οι ενεργές υποχρεώσεις":buckets.find(b=>b[0]===state.bucket)[2];
-    $("doctorObligationsShown").textContent=heading+" · "+visible.length+" από "+state.rows.length;
+    $("doctorObligationsShown").textContent=heading+" · "+visible.length+
+      (state.pendingAvailable&&state.assignmentsAvailable?" από "+state.rows.length:" από τα διαθέσιμα · μερική εικόνα");
     $("wlSort").disabled=state.grouping!=="patient"||!!state.preparing;
     if(!visible.length){
       root.append(node("p","doctor-obligations-empty",state.rows.length?
@@ -614,6 +635,50 @@
     for(const stamp of item.lifecycle?.not_performed_checks||[])
       details.append(node("small","",new Date(stamp).toLocaleString("el-GR",{timeZone:"Asia/Nicosia"})+" · Ελέγχθηκε · δεν πραγματοποιήθηκε"));
     dialog.append(details);
+    if(item.responsible_role==="secretary"){
+      const a=item.lifecycle?.assignment||{};
+      details.append(node("span","",item.checkpoint_storage_ready===false?"Στοιχεία ανάθεσης μη διαθέσιμα":window.CockpitAssignments.metadata(a)));
+      if(a.instructions)details.append(node("p","","Οδηγίες · "+a.instructions));
+      if(writeAllowed){
+        const editor=node("details","pending-metadata-editor");
+        editor.append(node("summary","","Στοιχεία ανάθεσης στη γραμματεία"));
+        const fields=node("div","pending-metadata-fields");
+        const catLabel=node("label","","Κατηγορία ανάθεσης"),cat=node("select");
+        cat.setAttribute("aria-label","Κατηγορία ανάθεσης");
+        for(const [value,title] of [["","Χωρίς κατηγορία"],...Object.entries(window.CockpitAssignments.categories)]){
+          const option=node("option","",title);option.value=value;cat.append(option);
+        }
+        cat.value=a.task_category||"";catLabel.append(cat);
+        const priorityLabel=node("label","","Προτεραιότητα"),priority=node("select");
+        priority.setAttribute("aria-label","Προτεραιότητα ανάθεσης");
+        for(const [value,title] of [["","Χωρίς προτεραιότητα"],...Object.entries(window.CockpitAssignments.priorities)]){
+          const option=node("option","",title);option.value=value;priority.append(option);
+        }
+        priority.value=a.task_priority||"";priorityLabel.append(priority);
+        const instructionsLabel=node("label","","Οδηγίες"),instructions=node("textarea");
+        instructions.setAttribute("aria-label","Οδηγίες ανάθεσης");instructions.maxLength=2000;instructions.value=a.instructions||"";instructionsLabel.append(instructions);
+        fields.append(catLabel,priorityLabel,instructionsLabel);editor.append(fields);
+        const saveArea=node("div","pending-metadata-actions"),message=node("p","doctor-obligation-dialog-status","");
+        message.setAttribute("role","status");
+        makeButton(saveArea,"Αποθήκευση ανάθεσης",async()=>{
+          if(state.modalBusy)return;
+          state.modalBusy=true;saveArea.querySelectorAll("button").forEach(b=>b.disabled=true);message.textContent="Αποθήκευση…";
+          const userTurn=state.generation;
+          try{
+            await postTask(item,"/assignment-metadata",{task_category:cat.value||null,task_priority:priority.value||null,
+              instructions:instructions.value||null,expected_revision:item.lifecycle.revision,idempotency_key:crypto.randomUUID()});
+            if(!state.active||userTurn!==state.generation)return;
+            closeDialog();setFeedback("Τα στοιχεία ανάθεσης αποθηκεύτηκαν.");
+            window.dispatchEvent(new Event("cockpit:clinical-updates-changed"));
+          }catch(err){
+            if(!state.active||userTurn!==state.generation)return;
+            state.modalBusy=false;message.textContent=writeErrorText(err);
+            makeButton(saveArea,"Ανανέωση καταγεγραμμένης κατάστασης",()=>{closeDialog();load(true);});
+          }
+        },"doctor-obligation-save");
+        editor.append(saveArea,message);dialog.append(editor);
+      }
+    }
     if(writeAllowed&&!expandEditor)dialog.append(routing(item));
     const actions=node("div","doctor-obligation-dialog-actions");
     const status=node("p","doctor-obligation-dialog-status","");
@@ -772,7 +837,7 @@
 
   function resetContents() {
     resetList();topic="";$("deskTaskTypes")?.replaceChildren();
-    state.rows=[];state.loadedDay=null;
+    state.rows=[];state.loadedDay=null;state.pendingAvailable=true;state.assignmentsAvailable=true;
     $("doctorObligationsRows").replaceChildren();
     $("doctorObligationsState").textContent="";
     $("doctorObligationsShown").textContent="";
@@ -820,15 +885,35 @@
         if(!response.ok)throw Object.assign(Error("Request failed"),{status:response.status});
         return response.json();
       };
-      const body=base==="/clinical"?await collect(read):await read("");
+      const includeAssignments=base==="/clinical"&&state.scope==="real"&&window.CockpitSynthetic!==true;
+      const [pendingResult,assignmentResult]=await Promise.allSettled([
+        base==="/clinical"?collect(read):read(""),
+        includeAssignments?window.CockpitAssignments.read(controller.signal):Promise.resolve([])
+      ]);
       if(!state.active||ticket!==state.generation||view.hidden)return;
-      const active=base==="/clinical"?body.items:body.items.filter(i=>Object.hasOwn(statuses,i.status));
-      if(active.some(x=>!validItem(x,history)))throw Error("Invalid protected projection");
+      if(pendingResult.status==="rejected"&&[401,403].includes(pendingResult.reason?.status)){
+        window.dispatchEvent(new Event("clinical:unauthenticated"));return;
+      }
+      state.pendingAvailable=pendingResult.status==="fulfilled";
+      state.assignmentsAvailable=assignmentResult.status==="fulfilled";
+      const body=state.pendingAvailable?pendingResult.value:{items:[]};
+      let active=Array.isArray(body.items)?(base==="/clinical"?body.items:body.items.filter(i=>Object.hasOwn(statuses,i.status))):[];
+      if(!Array.isArray(body.items)||active.some(x=>!validItem(x,history))){state.pendingAvailable=false;active=[];}
+      const kind={appointment:"appointment",results:"result",referral:"referral",documents:"document",
+        surgery:"surgery",message:"message",medication:"medication",other:"other"};
+      const chart=state.assignmentsAvailable?assignmentResult.value.filter(a=>history?a.status==="done":a.status==="open").map(a=>({
+        source:"chart",assignment_id:a.id,patient_id:a.patient_id,patient_name:a.patient_name,description:a.text,
+        status:a.status==="done"?"resolved":"open",item_type:kind[a.task_category]||"unclassified",
+        task_category:a.task_category,task_priority:a.task_priority,instructions:a.instructions,
+        review_date:a.day,source_date:a.created_at?.slice(0,10)||null
+      })):[];
+      if(chart.some(x=>!validItem(x,history)))throw Error("Invalid assignment projection");
       const previousScroll=preserveRows?window.scrollY:null;
-      state.rows=active;state.saving=false;state.loadedDay=cyprusToday();
+      state.rows=[...active,...chart];state.saving=false;state.loadedDay=cyprusToday();
       state.slots.clear();state.agendaNote="Έλεγχος προγράμματος…";
       if(!history&&base==="/clinical"&&state.scope==="real")void agenda(ticket,controller.signal);
-      $("doctorObligationsState").textContent=state.scope==="test"?
+      $("doctorObligationsState").textContent=!state.pendingAvailable||!state.assignmentsAvailable?
+        "Μερική εικόνα · δεν επιβεβαιώθηκαν: "+[!state.pendingAvailable?"κλινικές υποχρεώσεις":"",!state.assignmentsAvailable?"αναθέσεις φακέλου":""].filter(Boolean).join(", ")+".":state.scope==="test"?
         "Δοκιμαστικός φάκελος · χωρίς ανάμειξη με πραγματικές εγγραφές.":
         "Επίλεξε μια υποχρέωση ανοίγοντας τη γραμμή του ασθενούς.";
       summary();render();
@@ -914,6 +999,9 @@
     load();
   });
   window.addEventListener("cockpit:clinical-updates-changed",()=>{
+    if(state.active&&!state.modalBusy)load(true);
+  });
+  window.addEventListener("cockpit:chart-assignments-changed",()=>{
     if(state.active&&!state.modalBusy)load(true);
   });
   function checkDay(){

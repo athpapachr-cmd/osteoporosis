@@ -26,6 +26,7 @@ JS = [(ROOT / part).read_text(encoding="utf-8") for part in (
     "static/cockpit/visit-brief.js",
     "static/cockpit/app.js",
     "static/cockpit/office-cases.js",
+    "static/cockpit/chart-assignments.js",
     "static/cockpit/obligations-view.js",
     "static/cockpit/icloud-inbox.js",
     "static/cockpit/doctor-shell.js",
@@ -1160,6 +1161,9 @@ def browser_suite(width, screenshot_name):
                 return route.fulfill(json=RECENT)
             if "/clinical/calendar/agenda?" in url:
                 return route.fulfill(json=DAY)
+            if url.endswith("/clinical/chart-assignments"):
+                return route.fulfill(status=200 if auth["authenticated"] else 401,
+                    json={"source":"chart_assignments","items":[]} if auth["authenticated"] else {"detail":"Unauthorized"})
             if "/clinical/clinical-updates?" in url:
                 if not auth["authenticated"]:
                     return route.fulfill(status=401,json={"detail":"Unauthorized"})

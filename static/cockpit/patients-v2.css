@@ -145,3 +145,6 @@ body:is(.pv-calls,.pv-notion) #doctorPopoverTitle{font-size:24px}
 .pv-ready .patient-followthrough-branch>summary{color:#13645d;font-weight:600;font-size:14px}
 .pv-detail h4{margin-bottom:3px;color:#0b655b;font-size:14px}
 .pv-detail .capture-result-heading h4{margin-top:0}
+.pv-assignment-selected{border-left:3px solid #067468;padding-left:12px;background:#eef8f5}
+.pv-assignment-fields{display:grid;gap:10px;border:1px solid #d5e5e0;border-radius:10px;padding:12px}
+.pv-assignment-fields[hidden]{display:none}

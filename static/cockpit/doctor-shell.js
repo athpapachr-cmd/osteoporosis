@@ -1139,6 +1139,14 @@
     void window.CockpitStoredChart.openPending(patientId,pendingId);
     return true;
   };
+  window.CockpitOpenChartAssignment=(patientId,taskId)=>{
+    if(window.CockpitSynthetic===true||typeof patientId!=="string"||!patientId||patientId.length>120||
+       typeof taskId!=="string"||!taskId||taskId.length>120||typeof window.CockpitDeskTasks!=="function")return false;
+    if(window.CockpitStoredChart?.canLeave?.()===false)return false;
+    if($("doctorMainView").hidden)showHome();
+    window.CockpitDeskTasks(patientId,taskId);
+    return true;
+  };
   function showClinicalInbox(itemId=null){
     // Normal live Cockpit retains the honest unconnected source placeholder.
     if(window.CockpitSynthetic!==true ||
