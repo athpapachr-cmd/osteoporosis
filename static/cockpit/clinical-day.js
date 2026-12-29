@@ -511,7 +511,8 @@
     }
     for(const node of root.querySelectorAll("[data-logged]")){
       const minutes=Math.floor((Date.now()-Date.parse(node.dataset.logged))/60000);
-      node.textContent=minutes>=0?"πριν "+(minutes<60?minutes+"′":Math.floor(minutes/60)+" ώρες"):"";
+      const hours=Math.floor(minutes/60),days=Math.floor(hours/24);
+      node.textContent=minutes>=0?"πριν "+(minutes<60?minutes+"′":hours<24?hours+(hours===1?" ώρα":" ώρες"):days+(days===1?" ημέρα":" ημέρες")):"";
     }
   }
   function tick(){elapsedTimes();if(session)updateNext();const d=new Date();clock.textContent=full.format(d)+" · "+time.format(d)+" Κύπρου";}
@@ -900,7 +901,9 @@
     }
     const meta=el("span","day-card-meta",icon(glyph),el("span","",category),timing);
     const copy=button(meta,details,"cd-summary"+(x.urgent?" cd-urgent":""));
-    copy.append(el("strong","day-reason",x.text),el("span","day-who",x.name||"Άγνωστος καλών"));
+    copy.append(el("strong","day-reason",x.text));
+    copy.append(el("span","cd-card-details","Λεπτομέρειες ›"));
+    copy.append(el("span","day-who",x.name||"Άγνωστος καλών"));
     if(x.caller?.urgent&&cardColor(x.caller))copy.append(el("small","cd-source-note","Ένδειξη γραμματείας · προτεραιότητα"));
     const options=button("•••",details,"day-options");
     options.setAttribute("aria-label","Λεπτομέρειες · "+x.text);

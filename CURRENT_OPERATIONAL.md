@@ -1,3 +1,13 @@
+## 29 Dec 2026 · PR #385 R1 PASS · Independent cumulative review cd4fae07b871845fd5cad80c964483e8b1d56574 against d3d47df. Width-dependent hidden-text disclosure corrected; 3 synthetic browser tests and iCloud UI passed. CI pending. Prior live Render dep-dcp17ak9v7es73e3k2p0 at d3d47df remains rollback point. Next check CI, merge and verify installation.
+
+## 29 Dec 2026 · PR #385 R1 correction · Always-visible details label fixes width-dependent truncation disclosure; dedicated CSS class avoids inherited spacing. Browser rerun 3/3 passed. Independent delta review and hosted checks pending. Production remains d3d47df.
+
+## 29 Dec 2026 · PR #385 open · Candidate 418e323, synthetic browser 3/3 and iCloud UI passed; R1 review and hosted checks pending. Production remains d3d47df. Next review exact candidate and check CI before approved installation.
+
+## 29 Dec 2026 · Compact attention candidate · R1 UI. Compact three-line message opens original details; elapsed time uses days; Requests closed row shows clinician choice and secretary source. No data-state changes. Browser checks passed at 1440,1268,634,390,320 plus Requests (3 tests); exact-head independent review pending. Production remains d3d47df.
+
+## 29 Dec 2026 · Compact attention and request priority · Writer cockpit-compact-attention from d3d47df. Clinician approved compact attention card, readable full message and clear current clinician colour alongside secretary source in patient requests, followed by checks and installation. Bounded UI/read-only projection, R1. No clinical or call state changes. Next inspect and implement.
+
 ## 28 Dec 2026 · LIVE PR #383 9326f4ba, Render dep-dcp14729lscs73dhgpt0. R1 PASS dc58a2d, 16/16 CI and 16 focused tests. Public assets match; health 200; protected peek 401. Signed-in My Day shows renamed section and 6 missing summaries, filtered view shows all six including 07:37 and source no-content note; read-only. Source job status no_content after one attempt with cleared history, cause of missing caller text unverified. Writer released.
 
 ## 28 Dec 2026 · PR #383 merged 9326f4ba, R1 PASS dc58a2d and CI 16/16. Render dep-dcp14729lscs73dhgpt0 building. Production verification pending.
