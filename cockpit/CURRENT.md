@@ -1,3 +1,11 @@
+## 29 Dec 2026 · LIVE / VERIFIED PR #387 7e784d4f889670ec3ec78abde581bf262ef1968a, Render dep-dcq0dq8u01pc73djm9tg. Independent cumulative R1 PASS 4c29059, all hosted checks and 3 synthetic browser regressions passed. Three served assets match; health 200, anonymous requests 401. Signed-in read-only Requests showed 2 pending, referral 1, results 1, callbacks 2; results filter showed one row, search updated counts to zero, done view showed 8 total and 2 results. No production writes. Uncertain status and unavailable source tested synthetically. Previous live d1d2d02 dep-dcpl55c9v7es73f2f2h0 is rollback target. Writer released.
+
+## 29 Dec 2026 · Render dep-dcq0dq8u01pc73djm9tg LIVE at 7e784d4f889670ec3ec78abde581bf262ef1968a, 19:17:28 UTC. Production verification pending.
+
+## 29 Dec 2026 · Render dep-dcq0dq8u01pc73djm9tg building merged 7e784d4. Await live and read-only production verification.
+
+## 29 Dec 2026 · PR #387 merged 7e784d4f889670ec3ec78abde581bf262ef1968a. Independent R1 PASS 4c29059, 3/3 focused browser tests and all hosted checks passed. Automatic deployment pending. Rollback prior live d1d2d02 dep-dcpl55c9v7es73f2f2h0. Writer remains active.
+
 ## 29 Dec 2026 · PR #387 R1 cumulative PASS · Independent review 4c29059cac00c49bef5690669ec83182307fa184 against ec22369. Unknown-handling and counting semantics findings closed; 3/3 synthetic browser regressions. Hosted checks on final head and approved installation pending. Current live d1d2d02 dep-dcpl55c9v7es73f2f2h0 is rollback target.
 
 ## 29 Dec 2026 · PR #387 R1 correction follow-up · Unknown non-flagged calls no longer make attention-view counts unavailable; a flagged unknown still does. Synthetic browser regressions 3/3 passed. Independent cumulative closure and CI pending. Production remains d1d2d02.
