@@ -1,3 +1,7 @@
+## 29 Dec 2026 · Secretary assignments · APPROVED / DESIGN
+
+Writer `cockpit-secretary-assignments` from `4b141cd`. Clinician approved adding category, priority and instructions to assignments, showing the same authoritative assignment in relevant Cockpit views, tests and installation. Inspect existing chart task, obligations and Day owners; preserve existing records, identity, status and delivery truth. R2: clinical task state and shared projections; independent pre-code design and post-code review. Next map owners and freeze design. Production is `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`; rollback is that release.
+
 ## 29 Dec 2026 · Secretary Studio v1 · LIVE / VERIFIED PR #389
 
 PR #389 merged 54c3a7fe2e6ff44839a176249cf54607d6d959cf; Render dep-dcq170ss728c739l60sg is live. Independent cumulative R2 PASS ee0b0ab; all hosted checks and 12 focused connected tests passed. Three served assets matched; health 200, anonymous request and patient sources 401. Signed-in production read-only check showed 1 open request, 9 completed, 1 open result and 2 completed results; expandable assignments showed zero and truthful unsent wording. Real display checked at normal, 634px and 390px. No production request or patient mutation. Source coverage initially reported Email unavailable, subsequently 8/8. Previous live 7e784d4 dep-dcq0dq8u01pc73djm9tg is the rollback point. Writer released.
