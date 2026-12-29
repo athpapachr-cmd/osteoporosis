@@ -96,6 +96,20 @@ def test_versions_ownership_and_replay(clinical):
     assert c.get(WORK).json()["labs"]==before["labs"]
 
 
+def test_registry_keeps_responsibility_distinct_from_dependency(clinical):
+    from clinical_data import ClinicalPendingORM
+    c, engine = clinical
+    now = utcnow()
+    with Session(engine) as db:
+        db.add(ClinicalPendingORM(id="pending-secretary", patient_id=PID, source_encounter_id="fixture-visit",
+            item_type="test", description="Δοκιμή", status="open", responsible_role="secretary",
+            external_dependency_json={"actor": "Κέντρο"}, provenance_json=[], created_at=now, updated_at=now))
+        db.commit()
+    task = next(t for t in c.get("/clinical/patients-v2").json()[0]["tasks"] if t["id"] == "pending-secretary")
+    assert task["responsible_role"] == "secretary"
+    assert task["owner"] == "Κέντρο"
+
+
 SIGNED = ["Πότε εμφανίζεται δυσκολία στα σκαλιά;", "Πώς επηρεάζεται η βάδιση;"]
 NEW = [HEIDI_QUESTION, "Τι άλλαξε στην ανάβαση σκάλας;", "Υπάρχει διαφορά στην κάθοδο;"]
 
@@ -227,6 +241,7 @@ def test_patient_flow(clinical, heidi_provider, tmp_path):
         p.locator("dialog.pv .pv-primary").click()
         expect(p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης")).to_contain_text("Γραμματεία")
         p.goto("https://patients.test/static/cockpit/?view=secretary")
+        p.get_by_role("button", name="Προς γραμματεία · 1").click()
         expect(p.locator(".desk-handoff")).to_contain_text("Δοκιμή επανάκλησης")
         p.locator(".desk-handoff button").click()
         p.locator(".pv-line").filter(has_text="Δοκιμή επανάκλησης").get_by_text("Ολοκλήρωση").click()

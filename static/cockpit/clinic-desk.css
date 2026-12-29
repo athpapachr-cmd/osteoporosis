@@ -313,3 +313,33 @@ html.desk-ready .desk-start{display:none}
 @media(min-width:1101px){
 .cx .cd:not(.cd-secretary) .clinical-two-panels:not(:has(.cd-empty-agenda:not(.cd-unfold))){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 }
+
+/* Secretary Studio: the queue and chart-owned assignments remain separate sources. */
+.cx .cd-secretary #doctorAttentionList{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.cd-secretary .ss-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.cd-secretary .ss-workspace.ss-expanded{grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr)}
+.cd-secretary .ss-attention{min-width:0}
+.cd-secretary .ss-attention>.cd-between{margin:0 2px 10px}
+.cd-secretary .ss-alerts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cd-secretary .ss-alert{background:#fffaf0;border:1px solid #f0d7ab;border-radius:12px;padding:12px;min-width:0;display:flex;flex-direction:column;gap:7px;overflow-wrap:anywhere}
+.cd-secretary .ss-alert-urgent{border-left:4px solid #ba4937}
+.cd-secretary .ss-alert-blue{background:#f2f8fc;border-color:#a6cbdc}
+.cd-secretary .ss-alert p{font-size:13px;line-height:1.4;margin:0}
+.cd-secretary .ss-alert small{font-size:12px;color:#765a3a}
+.cd-secretary .ss-alert-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;align-items:center}
+.cd-secretary .ss-tools{padding:10px 18px;border-top:1px solid #d8e4e3}
+.cd-secretary .ss-filterline,.cd-secretary .ss-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+.cd-secretary .ss-filterline .cd-filters{margin:0}
+.cd-secretary .ss-search{margin-left:auto;min-width:min(100%,230px);max-width:380px;flex:1;padding:9px 11px;border:1px solid #cbdcda;border-radius:9px;font:inherit}
+.cd-secretary .ss-chips .desk-pill{font-size:12px;padding:6px 9px}
+.cd-secretary .ss-filterline select,.cd-secretary .ss-filterline input[type=date]{min-height:36px;border:1px solid #cbdcda;border-radius:8px;padding:5px 8px;background:white;color:#254b4a;font:inherit}
+.cd-secretary .ss-request{grid-template-columns:20px minmax(0,1fr) auto;gap:12px;padding:12px 18px}
+.cd-secretary .ss-request.ss-amber{background:#fffaf0;border-left:4px solid #d59a42}
+.cd-secretary .ss-request.ss-blue{background:#f2f8fc;border-left:4px solid #6ba3bf}
+.cd-secretary .ss-request-copy{min-width:0}.cd-secretary .ss-request-copy p{font-size:14px}
+.cd-secretary .ss-request-copy small{margin:3px 4px 0 0}
+.cd-secretary .ss-service{background:#eef6f4;border-radius:9px;margin:12px 16px;padding:10px;font-size:13px;line-height:1.45}
+.cd-secretary .ss-foot{padding:12px 18px;font-size:12px;color:#52686f}
+body:has(#visitWorkspaceHome.cd-secretary:not([hidden]):not(.db-open)) .day-dock:not(:empty){display:block}
+@media(max-width:1020px){.cd-secretary .ss-alerts{grid-template-columns:repeat(2,minmax(0,1fr))}.cd-secretary .ss-workspace.ss-expanded{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cd-secretary .ss-alerts{grid-template-columns:1fr}.cd-secretary .ss-request{grid-template-columns:20px minmax(0,1fr)}.cd-secretary .ss-request .cd-actions{grid-column:2;flex-direction:row;flex-wrap:wrap}.cd-secretary .ss-search{max-width:none;margin-left:0}}
