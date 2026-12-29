@@ -1,3 +1,5 @@
+## 29 Dec 2026 · LIVE / VERIFIED PR #385 d1d2d027772e833565751e853e3e05cb993c1500, Render dep-dcpl55c9v7es73f2f2h0. R1 cumulative PASS cd4fae0, 15/15 hosted and 3 synthetic browser tests at 1440/1268/634/390/320 passed. Five served assets match; health 200, anonymous requests 401. Signed-in read-only Day showed one real attention card, 3-line clamp, details, call and menu; details opened full message and colour selector. Requests loaded seven real entries; no clinician-coloured entry was available in this browser session, so both-source text was verified synthetically, not live. Day showed 7/8 sources during this read. No production writes. Prior live d3d47df dep-dcp17ak9v7es73e3k2p0 is rollback target. Writer released.
+
 ## 29 Dec 2026 · Render dep-dcpl55c9v7es73f2f2h0 LIVE at d1d2d027772e833565751e853e3e05cb993c1500, 06:28:11 UTC. Production asset and signed-in UI verification pending.
 
 ## 29 Dec 2026 · Render dep-dcpl55c9v7es73f2f2h0 building merged d1d2d02. Previous d3d47df remains live. Await deployment and verify served assets and signed-in UI.

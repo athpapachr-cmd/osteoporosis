@@ -2262,3 +2262,7 @@ PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93d
 
 
 ## 28 Dec 2026 · LIVE PR #383 9326f4ba, Render dep-dcp14729lscs73dhgpt0. R1 PASS dc58a2d, 16/16 CI and 16 focused tests. Public assets match; health 200; protected peek 401. Signed-in My Day shows renamed section and 6 missing summaries, filtered view shows all six including 07:37 and source no-content note; read-only. Source job status no_content after one attempt with cleared history, cause of missing caller text unverified. Writer released.
+
+## 2026-12-29 — Compact attention card and clear priority source
+
+PR #385 d1d2d02 installed on Render dep-dcpl55c9v7es73f2f2h0. Read-only live and synthetic checks, limitations and rollback are recorded in cockpit/CURRENT.md.
