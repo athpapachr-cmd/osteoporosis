@@ -1,3 +1,5 @@
+## 29 Dec 2026 · PR #387 open for category counts · Candidate 45a418d. Browser tests 3/3 passed. Hosted checks and independent R1 review pending. Production remains d1d2d02.
+
 ## 29 Dec 2026 · Category counts tested · Selected status and search determine counters, multi-category entries count in every relevant category; visible calendar identity groups count in All/appointments. Unavailable or incomplete source displays dash. Browser regressions 3/3 passed, four widths plus Day checks. R1 review pending. Production remains d1d2d02.
 
 ## 29 Dec 2026 · Category counts · Writer cockpit-request-category-counts from ec22369. Clinician approved counts per selected status and search, multi-category membership and unavailable indicator; preserve existing request/calendar owners and workflows. R1 bounded UI. Next implement and verify.
