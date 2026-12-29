@@ -71,6 +71,8 @@ select {padding:9px 33px 9px 39px;min-height:40px;width:100%;font-size:14px;font
 .tools-sticky {position:sticky;top:0;z-index:3;background:var(--bg)}
 .tools-sticky.is-stuck {box-shadow:0 6px 6px -6px #153d3f26}
 .filter {padding:7px clamp(11px,1vw,18px);background:white;border:1px solid #d4dfdc;border-radius:24px;font-size:14px;font-weight:510;color:#31494b;line-height:1.35}
+.category-count {display:inline-flex;align-items:center;justify-content:center;min-width:20px;margin-left:6px;padding:1px 5px;border-radius:6px;background:#e6f1ee;color:#155c56;font-size:.86em;font-weight:650;font-variant-numeric:tabular-nums}
+.filter[aria-pressed=true] .category-count {background:#ffffff33;color:#fff}
 .filter:hover {border-color:#7faea6;color:#0b5b54}
 .filter[aria-pressed=true] {background:#155c56;border-color:#155c56;color:#fff;font-weight:600}
 .btn {display:inline-flex;padding:8px 13px;border:1px solid #b8d5cf;border-radius:8px;background:#fff;color:var(--teal);font-size:14px;line-height:1.35;font-weight:600;justify-content:center;min-height:36px}

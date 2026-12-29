@@ -35,7 +35,7 @@ def exercise(browser, width, tmp_path):
     state = {"calendar_online": True, "authorized": True, "different_chart": False, "fail_save": False}
     common = {"phone": "+357 00 210 902", "logged_at": "2026-12-11T12:15:00+02:00",
               "urgent": False, "booking_confirmed": False, "repeat": 0}
-    visit = {**common, "todo_id": "request-a-test-id", "name": "Συνθετική Παππά", "types": ["results"],
+    visit = {**common, "todo_id": "request-a-test-id", "name": "Συνθετική Παππά", "types": ["results", "callback"],
              "summary": "Αίτημα τηλεφωνικής επικοινωνίας", "handled": False,
              "narrative": "Έλεγχος πορίσματος <img src=x onerror=alert(1)>. Πλήρες κείμενο επικοινωνίας.",
              "original": "Αρχικό μήνυμα."}
@@ -59,7 +59,7 @@ def exercise(browser, width, tmp_path):
                 "source": "reception_requests", "coverage": "ambiguous_identity", "requests": [visit, unknown]})
         if path == SOURCE + "/context":
             return route.fulfill(status=503) if not state["calendar_online"] else route.fulfill(json={
-                "checks": [check], "possible_groups": [], "fetched_at": "2026-12-11T09:00:00Z",
+                "checks": [check], "possible_groups": [{"name": visit["name"], "day": first["day"], "count": 2}], "fetched_at": "2026-12-11T09:00:00Z",
                 "matches": {visit["todo_id"]: {"bookings": [first, second], "possible": False}}})
         if path == "/clinical/calendar/visit-brief/chart-read":
             body = route.request.post_data_json
@@ -86,6 +86,14 @@ def exercise(browser, width, tmp_path):
     page.goto(ORIGIN + PAGE)
     expect(page.locator("main h1")).to_have_text("Αιτήματα ασθενών")
     expect(page.locator(".section-head h2").first).to_contain_text("Χρειάζεται προσοχή")
+    def count(key, value):
+        expect(page.locator(f'#categories [data-category="{key}"] .category-count')).to_have_text(value)
+        expect(page.locator(f'#mobileCategory option[value="{key}"]')).to_contain_text("· " + value)
+    count("all", "4")
+    count("results", "1")
+    count("callback", "2")
+    count("appointment", "2")
+    count("referral", "0")
     expect(page.locator("dialog:not(.cx-picker)")).to_have_count(0)
     expect(page.locator("dialog[open]")).to_have_count(0)
     if width <= 570:
@@ -132,11 +140,17 @@ def exercise(browser, width, tmp_path):
 
     page.get_by_role("searchbox").fill("ΠΑΠΠΑ")
     expect(page.locator("article")).to_have_count(2)
+    count("all", "3")
+    count("results", "1")
+    count("callback", "1")
+    count("appointment", "2")
     if width <= 620:
         page.locator("#mobileCategory").select_option("results")
     else:
         page.locator("#categories").get_by_role("button", name="Αποτελέσματα").click()
     expect(page.locator("article")).to_have_count(1)
+    count("all", "3")
+    count("appointment", "2")
     state["fail_save"] = True
     message.get_by_role("checkbox").click()
     expect(page.locator("#notice")).to_contain_text("Η αλλαγή δεν επιβεβαιώθηκε")
@@ -152,24 +166,33 @@ def exercise(browser, width, tmp_path):
     if width <= 620:
         page.locator("#mobileCategory").select_option("all")
     else:
-        page.locator("#categories").get_by_role("button", name="Όλα", exact=True).click()
+        page.locator("#categories").get_by_role("button", name="Όλα").click()
     schedule.get_by_role("checkbox").click()
     expect(schedule).to_have_count(0)
     assert mutations[-1] == (SOURCE + "/context/handled", {"todo_id": check["todo_id"], "handled": True})
     page.locator("#views").get_by_role("button", name="Διεκπεραιωμένα").click()
     expect(schedule).to_have_count(1)
+    count("all", "1")
+    count("appointment", "1")
+    count("results", "0")
     page.locator("#views").get_by_role("button", name="Για ταυτοποίηση").click()
     expect(page.locator("article")).to_have_count(1)
     expect(page.locator("article")).to_contain_text("Άγνωστος καλών")
+    count("all", "2")
+    count("callback", "1")
+    count("appointment", "1")
     expect(page.locator("article").get_by_role("button", name="Πλάνο")).to_have_count(0)
 
     state["calendar_online"] = False
     page.locator("#refresh").click()
     expect(page.locator("#calendar-status")).to_have_text("Το ημερολόγιο δεν απάντησε")
+    count("all", "–")
+    count("callback", "–")
     expect(page.locator("article")).to_have_count(1)
     state["authorized"] = False
     page.locator("#refresh").click()
     expect(page.locator("#source-status")).to_contain_text("Απαιτείται σύνδεση")
+    count("all", "–")
     expect(page.locator("article")).to_have_count(0)
     assert not errors and not unexpected, (errors, unexpected)
     page.close()

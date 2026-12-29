@@ -577,8 +577,20 @@ function draw() {
     control.querySelector(".badge").textContent = coverage ?
       String(byView[view].length + (view === "identity" ? advisory.length : 0)) : "–";
   }
+  const matchingRows = byView[selected.view].filter(matchesQuery);
+  const matchingGroups = ["open", "identity"].includes(selected.view) ? advisory.filter(row =>
+    searchText(row.name + " " + row.day).includes(searchText($("query").value.trim()))) : [];
+  // Calendar checks and search context are part of the list; avoid partial counts.
+  const countsAvailable = !!coverage && calendarState === "ready";
   for (const control of $("categories").children) {
-    control.setAttribute("aria-pressed", String(control.dataset.category === selected.category));
+    const key = control.dataset.category;
+    const count = countsAvailable ? String(matchingRows.filter(row =>
+      key === "all" || row.types.includes(key)).length +
+      (["all", "appointment"].includes(key) ? matchingGroups.length : 0)) : "–";
+    control.setAttribute("aria-pressed", String(key === selected.category));
+    control.querySelector(".category-count").textContent = count;
+    const option = $("mobileCategory").querySelector('option[value="' + key + '"]');
+    option.textContent = (key === "all" ? "Όλες οι κατηγορίες" : categories.get(key)) + " · " + count;
   }
   $("mobileCategory").value = selected.category;
   $("calendar-status").textContent = coverage ? ({
@@ -594,8 +606,8 @@ function draw() {
   const order = $("sort").value;
   const compare = (a, b) => order === "name" ? collator.compare(a.name, b.name) :
     (order === "oldest" ? 1 : -1) * (Date.parse(a.logged_at) - Date.parse(b.logged_at));
-  const filtered = byView[selected.view].filter(row =>
-    (selected.category === "all" || row.types.includes(selected.category)) && matchesQuery(row)).sort(compare);
+  const filtered = matchingRows.filter(row =>
+    selected.category === "all" || row.types.includes(selected.category)).sort(compare);
   const flagged = selected.view === "done" ? [] : filtered.filter(row => findings(row).length);
   const priority=row=>{const c=window.CockpitCallColour?.get(row);return c ? c==="red" : !!row.urgent;};
   flagged.sort((a, b) => Number(priority(b)) - Number(priority(a)) ||
@@ -609,8 +621,7 @@ function draw() {
     }
   } else section("ordered", views.get(selected.view), rest, article);
   if (["open", "identity"].includes(selected.view) && ["all", "appointment"].includes(selected.category)) {
-    const groups = advisory.filter(row => searchText(row.name + " " + row.day).includes(searchText($("query").value.trim())));
-    section("identity", "Έλεγχος ταυτότητας στο πρόγραμμα", groups, group => {
+    section("identity", "Έλεγχος ταυτότητας στο πρόγραμμα", matchingGroups, group => {
       const div = el("div", "", "identity-row");
       div.append(el("strong", group.name), el("p", dayFormat.format(new Date(group.day + "T12:00:00Z")) +
         " · " + group.count + " εγγραφές με το ίδιο όνομα. Χρειάζεται επιβεβαίωση ταυτότητας.", "hint"));
@@ -641,6 +652,7 @@ for (const [view, title] of views) {
 for (const [key, title] of categories) {
   const item = button(title, () => {selected.category = key; draw();}, "filter");
   item.dataset.category = key;
+  item.append(document.createTextNode(" "), el("span", "–", "category-count"));
   $("categories").append(item);
   const option = el("option", key === "all" ? "Όλες οι κατηγορίες" : title);
   option.value = key;
