@@ -1,3 +1,7 @@
+## Secretary assignments · 29 Dec 2026 · APPROVED / DESIGN REVIEW
+
+Clinician approved structured category, priority and instructions and shared display across relevant Cockpit views. [Assignment design and source ownership](cockpit/SECRETARY_ASSIGNMENTS_V2.md). One chart-owned logical record with append-only updates; no telephone dispatch or duplicate ClinicalPending. R2 because writes and cross-view clinical state change; independent pre-code and post-code review. Writer `cockpit-secretary-assignments` from `4b141cd`; rollback `dep-dcq1afec6qcc73erk7p0`.
+
 ## Secretary Studio v1 · 29 Dec 2026 · LIVE / VERIFIED
 
 PR #389 54c3a7f, live dep-dcq170ss728c739l60sg. R2 PASS ee0b0ab, hosted checks and 12 local connected tests passed. Signed-in read-only production UI verified requests, category filters, assignments and responsive layouts. Release details, limitations and rollback: [Cockpit current](cockpit/CURRENT.md). Writer released.
