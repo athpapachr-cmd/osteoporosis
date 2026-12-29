@@ -1,3 +1,5 @@
+## 29 Dec 2026 · PR #387 category count regression · Synthetic tests also verify immediate count updates after completion and undo. Browser rerun passed. Independent R1 and hosted checks pending.
+
 ## 29 Dec 2026 · PR #387 open for category counts · Candidate 45a418d. Browser tests 3/3 passed. Hosted checks and independent R1 review pending. Production remains d1d2d02.
 
 ## 29 Dec 2026 · Category counts tested · Selected status and search determine counters, multi-category entries count in every relevant category; visible calendar identity groups count in All/appointments. Unavailable or incomplete source displays dash. Browser regressions 3/3 passed, four widths plus Day checks. R1 review pending. Production remains d1d2d02.

@@ -158,9 +158,15 @@ def exercise(browser, width, tmp_path):
     state["fail_save"] = False
     message.get_by_role("checkbox").click()
     expect(message).to_have_count(0)
+    count("all", "2")
+    count("results", "0")
+    count("callback", "0")
     assert mutations[-1] == (SOURCE + "/handled", {"todo_id": visit["todo_id"], "handled": True})
     page.get_by_role("button", name="Αναίρεση", exact=True).click()
     expect(message).to_have_count(1)
+    count("all", "3")
+    count("results", "1")
+    count("callback", "1")
     assert mutations[-1][1]["handled"] is False
     page.get_by_role("searchbox").clear()
     if width <= 620:
