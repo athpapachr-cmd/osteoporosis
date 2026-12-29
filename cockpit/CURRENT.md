@@ -1,3 +1,5 @@
+## 29 Dec 2026 · PR #385 open · Candidate 418e323, synthetic browser 3/3 and iCloud UI passed; R1 review and hosted checks pending. Production remains d3d47df. Next review exact candidate and check CI before approved installation.
+
 ## 29 Dec 2026 · Compact attention candidate · R1 UI. Compact three-line message opens original details; elapsed time uses days; Requests closed row shows clinician choice and secretary source. No data-state changes. Browser checks passed at 1440,1268,634,390,320 plus Requests (3 tests); exact-head independent review pending. Production remains d3d47df.
 
 ## 29 Dec 2026 · Compact attention and request priority · Writer cockpit-compact-attention from d3d47df. Clinician approved compact attention card, readable full message and clear current clinician colour alongside secretary source in patient requests, followed by checks and installation. Bounded UI/read-only projection, R1. No clinical or call state changes. Next inspect and implement.
