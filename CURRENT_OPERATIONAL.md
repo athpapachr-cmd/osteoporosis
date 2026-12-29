@@ -1,8 +1,10 @@
+## 29 Dec 2026 · PR #387 R1 correction · Unknown handling yields dash for affected categories, including filtered and completed views. Pending counts exclude advisory identity groups in line with top-row count; identity counts include groups in line with its top-row count. Synthetic Day/Requests browser regressions 3/3 passed. Independent cumulative closure and hosted checks pending. Production remains d1d2d02.
+
 ## 29 Dec 2026 · PR #387 category count regression · Synthetic tests also verify immediate count updates after completion and undo. Browser rerun passed. Independent R1 and hosted checks pending.
 
 ## 29 Dec 2026 · PR #387 open for category counts · Candidate 45a418d. Browser tests 3/3 passed. Hosted checks and independent R1 review pending. Production remains d1d2d02.
 
-## 29 Dec 2026 · Category counts tested · Selected status and search determine counters, multi-category entries count in every relevant category; visible calendar identity groups count in All/appointments. Unavailable or incomplete source displays dash. Browser regressions 3/3 passed, four widths plus Day checks. R1 review pending. Production remains d1d2d02.
+## 29 Dec 2026 · Category counts tested · Selected status and search determine counters, multi-category entries count in every relevant category; identity-view calendar groups count in All/appointments. Unavailable or incomplete source displays dash. Browser regressions 3/3 passed, four widths plus Day checks. R1 review pending. Production remains d1d2d02.
 
 ## 29 Dec 2026 · Category counts · Writer cockpit-request-category-counts from ec22369. Clinician approved counts per selected status and search, multi-category membership and unavailable indicator; preserve existing request/calendar owners and workflows. R1 bounded UI. Next implement and verify.
 

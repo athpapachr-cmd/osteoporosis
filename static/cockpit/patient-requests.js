@@ -584,9 +584,13 @@ function draw() {
   const countsAvailable = !!coverage && calendarState === "ready";
   for (const control of $("categories").children) {
     const key = control.dataset.category;
-    const count = countsAvailable ? String(matchingRows.filter(row =>
+    // An unknown handled state could belong to either open or done; do not
+    // present an exact status count for a category affected by that uncertainty.
+    const uncertain = rows.some(row => row.handled === null && matchesQuery(row) &&
+      (key === "all" || row.types.includes(key)));
+    const count = countsAvailable && !uncertain ? String(matchingRows.filter(row =>
       key === "all" || row.types.includes(key)).length +
-      (["all", "appointment"].includes(key) ? matchingGroups.length : 0)) : "–";
+      (selected.view === "identity" && ["all", "appointment"].includes(key) ? matchingGroups.length : 0)) : "–";
     control.setAttribute("aria-pressed", String(key === selected.category));
     control.querySelector(".category-count").textContent = count;
     const option = $("mobileCategory").querySelector('option[value="' + key + '"]');
