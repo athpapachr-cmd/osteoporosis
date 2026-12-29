@@ -1,3 +1,5 @@
+## 29 Dec 2026 · Render dep-dcq0dq8u01pc73djm9tg building merged 7e784d4. Await live and read-only production verification.
+
 ## 29 Dec 2026 · PR #387 merged 7e784d4f889670ec3ec78abde581bf262ef1968a. Independent R1 PASS 4c29059, 3/3 focused browser tests and all hosted checks passed. Automatic deployment pending. Rollback prior live d1d2d02 dep-dcpl55c9v7es73f2f2h0. Writer remains active.
 
 ## 29 Dec 2026 · PR #387 R1 cumulative PASS · Independent review 4c29059cac00c49bef5690669ec83182307fa184 against ec22369. Unknown-handling and counting semantics findings closed; 3/3 synthetic browser regressions. Hosted checks on final head and approved installation pending. Current live d1d2d02 dep-dcpl55c9v7es73f2f2h0 is rollback target.
