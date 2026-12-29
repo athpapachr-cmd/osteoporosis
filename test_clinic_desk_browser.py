@@ -40,8 +40,11 @@ def exercise(browser, width, tmp_path):
                source_date=f"2026-10-{i+1:02d}", pending_id=f"other{i}", status="open",
                description="Αξιολόγηση μέτρησης", review_date="2026-11-20" if not i else None)
           for i in range(6)]
-    request = dict(todo_id="req-1", name="Δείγμα κλήσης", summary="Νέο ραντεβού", types=["appointment"],
+    request = dict(todo_id="req-1", name="Δείγμα κλήσης", summary="Νέο ραντεβού", types=["appointment", "results"],
                    logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=False, urgent=False, repeat=0)
+    assigned = [dict(personal=True, owner="Γραμματεία", text="Ζητήθηκε επανεξέταση"),
+                dict(personal=False, id="pending-secretary", responsible_role="secretary", owner="Κέντρο", text="Εργασία γραμματείας"),
+                dict(personal=False, owner="Γραμματεία", responsible_role="clinician", text="Άλλη υποχρέωση")]
     def handle(route):
         req = route.request
         path = urlsplit(req.url).path
@@ -65,6 +68,12 @@ def exercise(browser, width, tmp_path):
                 life["worklist"]={"mode":data["mode"],"reminder":data.get("reminder")}
             pending[0]["lifecycle"]=life
             return route.fulfill(json={"lifecycle":life})
+        if req.method == "POST" and path == "/clinical/reception-calls/requests/handled":
+            data = req.post_data_json
+            assert data["todo_id"] == request["todo_id"] and isinstance(data["handled"], bool)
+            writes.append(data["handled"])
+            request["handled"] = data["handled"]
+            return route.fulfill(json=data)
         if req.method != "GET" and not path.endswith("/outcomes/search"):
             writes.append(path)
             return route.abort()
@@ -91,14 +100,11 @@ def exercise(browser, width, tmp_path):
         if path.endswith("/sample/pending"):
             return reply(pending)
         if path.endswith("/patients-v2"):
-            return reply([dict(id="sample", name="Συνθετικό", tasks=[
-                dict(personal=True, owner="Γραμματεία", text="Ζητήθηκε επανεξέταση"),
-                dict(personal=False, owner="Γραμματεία", text="Άλλη υποχρέωση"),
-                dict(personal=True, owner="Κέντρο", text="Άλλος παραλήπτης")])])
+            return reply([dict(id="sample", name="Συνθετικό", tasks=assigned)])
         if path.endswith("/clinical-updates"):
             return reply(dict(items=pending+(more if decisions else []),next_after=None))
         if path.endswith("/reception-calls/requests"):
-            return reply(dict(source="reception_requests", requests=[request, dict(request, name="Ασαφής", handled=None, todo_id=None)]))
+            return reply(dict(source="reception_requests", requests=[request, dict(request, name="Ασαφής", handled=None, todo_id=None, types=["callback"])]))
         if path.endswith("/requests/context"):
             return reply(dict(coverage_start=DAY, coverage_end="2027-01-01", fetched_at=DAY+"T08:15:00Z",
                               checks=[], matches={}, possible_groups=[]))
@@ -234,17 +240,28 @@ def exercise(browser, width, tmp_path):
     expect(page.locator("#wlRail")).to_be_empty()
     expect(page.locator("#doctorObligationsRows")).to_be_empty()
     goto("?view=secretary")
-    expect(page.locator(".desk-handoff")).to_have_count(1)
-    expect(page.locator(".desk-handoff")).to_contain_text("Ζητήθηκε επανεξέταση")
+    expect(page.locator(".ss-side")).to_have_count(0)
+    capture("secretary-closed")
+    page.get_by_role("button", name="Προς γραμματεία · 2").click()
+    expect(page.locator(".desk-handoff")).to_have_count(2)
+    expect(page.locator(".ss-side")).to_contain_text("Ζητήθηκε επανεξέταση")
+    expect(page.locator(".ss-side")).to_contain_text("Εργασία γραμματείας")
+    expect(page.locator(".ss-side")).not_to_contain_text("Άλλη υποχρέωση")
     expect(page.locator(".desk-request button.cd-main")).to_be_enabled()
     capture("secretary")
+    expect(page.locator(".ss-queue").get_by_role("button", name="Ανοιχτά · —")).to_be_visible()
+    expect(page.locator(".ss-chips").get_by_role("button", name="Αποτελέσματα 1")).to_be_visible()
+    page.locator(".ss-queue").get_by_role("button", name="Όλα · 2").click()
+    page.locator(".ss-chips").get_by_role("button", name="Αποτελέσματα 1").click()
+    expect(page.locator(".desk-request")).to_have_count(1)
+    page.locator(".ss-chips").get_by_role("button", name="Όλα 2").click()
     if width == 1440:
         for w in (1024, 1252, 1440):
             page.set_viewport_size({"width":w, "height":960})
             assert page.evaluate("""() => [...document.querySelectorAll('.ce-global-actions > :not([hidden])')]
                 .filter(x=>x.offsetWidth && getComputedStyle(x).position!=='absolute')
                 .every(x=>x.scrollWidth<=x.clientWidth+1)"""), w
-    page.locator(".desk-request").get_by_text("Διαχείριση").click()
+    page.locator(".desk-request").filter(has_text="Δείγμα κλήσης").get_by_text("Διαχείριση").click()
     panel=page.locator("dialog[open] .desk-lookup")
     panel.locator("summary").click()
     panel.locator("input").fill("Συνθετικό")
@@ -253,11 +270,21 @@ def exercise(browser, width, tmp_path):
     expect(panel).to_contain_text("Μαγνητική")
     expect(panel).to_contain_text("Αναμονή αποτελέσματος")
     page.locator("dialog[open]").get_by_text("Κλείσιμο", exact=True).click()
-    page.locator(".desk-queue").get_by_text("Εισερχόμενα αιτήματα", exact=False).click()
     expect(page.locator(".desk-queue")).to_contain_text("Ασαφής")
-    expect(page.locator(".desk-request button.cd-main")).to_have_count(0)
+    uncertain = page.locator(".desk-request").filter(has_text="Ασαφής")
+    expect(uncertain.locator("input[type=checkbox]")).to_be_disabled()
+    expect(uncertain.locator("button.cd-main")).to_have_count(0)
+    page.locator(".desk-request").filter(has_text="Δείγμα κλήσης").locator("input[type=checkbox]").check()
+    expect(page.locator(".cd-feedback").first).to_contain_text("Καταχωρίστηκε η διεκπεραίωση")
+    page.locator(".cd-feedback").first.get_by_text("Αναίρεση").click()
+    expect(page.locator(".cd-feedback").first).to_contain_text("Η εκκρεμότητα επανήλθε")
+    assigned.pop(0)
+    page.evaluate("""() => {const h=document.getElementById('visitWorkspaceHome');
+      h.hidden=true; h.hidden=false;}""")
+    expect(page.locator(".ss-side")).not_to_contain_text("Ζητήθηκε επανεξέταση")
+    expect(page.locator(".desk-handoff")).to_have_count(1)
     page.evaluate("window.dispatchEvent(new Event('clinical:unauthenticated'))")
     expect(page.locator("#doctorAttentionList")).not_to_contain_text("Δείγμα κλήσης")
     expect(page.locator("#doctorAttentionList")).not_to_contain_text("Ζητήθηκε επανεξέταση")
-    assert not errors and not writes, (errors, writes)
+    assert not errors and writes == [True, False], (errors, writes)
     page.close()

@@ -205,7 +205,8 @@ def registry(db):
     for t in db.scalars(select(ClinicalPendingORM).where(ClinicalPendingORM.status.in_(ACTIVE))):
         if t.patient_id in result:
             result[t.patient_id]["tasks"].append(dict(id=t.id, text=t.description, status=t.status,
-                due=t.review_date, owner=(t.external_dependency_json or {}).get("actor"), kind=t.item_type))
+                due=t.review_date, owner=(t.external_dependency_json or {}).get("actor"),
+                responsible_role=t.responsible_role, kind=t.item_type))
     extra = {}
     closed = set()
     for e in db.scalars(select(ChartEntry).where(ChartEntry.body["kind"].as_string().in_(("task", "done")))):

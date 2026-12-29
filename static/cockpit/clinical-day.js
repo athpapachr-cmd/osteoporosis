@@ -71,7 +71,7 @@
     home.classList.add("cd-secretary");
     hero.replaceChildren(el("div","",el("h1","","Γραμματέας"),el("div","cd-meta",clock,sources)),
       el("div","cd-actions",link("Ιστορικό κλήσεων","?view=calls"),link("Ημέρα μου","?view=day")));
-    tools.hidden=true;hero.append(tools);
+    tools.hidden=true;hero.append(tools,sourceNotice);
   }
   const hours=secretary?null:window.CockpitClinicHours?.create({
     valid:()=>!!session&&!home.hidden&&!$("doctorMainView").hidden&&!home.classList.contains("db-open"),
@@ -90,7 +90,7 @@
   }
   home.classList.add("cd");
   const dock=el("details","day-dock");
-  if(!secretary)$("doctorMainView").prepend(dock);
+  $("doctorMainView").prepend(dock);
   const footer=el("div","cd-between cd-foot",last);
   home.append(footer);
   // Keep the command owners and their live badges. The peeks are distinct
@@ -198,7 +198,11 @@
       }
     }catch{if(session===active)retries.clear();}
   }
-  let handoffs=null, section="out", directoryTicket=0;
+  let handoffs=null, section="open", directoryTicket=0;
+  let handoffsAt=0, secretaryCategory="all", secretaryPeriod="all", secretaryQuery="", secretarySort="priority", secretaryCallbacks=false, secretaryFrom="", secretaryTo="", secretaryMore=false;
+  let secretarySide=false;
+  try { secretarySide=localStorage.getItem("ce.secretary.side.v1")==="open"; } catch {}
+  const hiddenAlerts=new Map();
   async function loadHandoffs(){
     if(!secretary||!session||window.CockpitStaffRole==="secretary")return;
     const active=session,ticket=++directoryTicket;
@@ -210,12 +214,15 @@
       for(const person of data){
         if(!person.id||typeof person.name!=="string"||!Array.isArray(person.tasks))throw Error();
         for(const t of person.tasks){
-          if(t.personal===true&&t.owner==="Γραμματεία"&&typeof t.text==="string"){
-            waiting.push({id:person.id,name:person.name,text:t.text,due:t.due});
-          }
+          if(typeof t.text!=="string")continue;
+          if(t.personal===true&&t.owner==="Γραμματεία")
+            waiting.push({id:person.id,name:person.name,text:t.text,due:t.due,personal:true});
+          else if(t.personal!==true&&t.responsible_role==="secretary"&&t.id)
+            waiting.push({id:person.id,name:person.name,text:t.text,due:t.due,personal:false,pending:t.id});
         }
       }
       handoffs=waiting.sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
+      handoffsAt=Date.now();
     }catch{
       if(active!==session||ticket!==directoryTicket)return;
       handoffs=false;
@@ -257,44 +264,116 @@
     if(window.CockpitStaffRole==="secretary"){
       root.replaceChildren(el("p","cd-warning","Η σελίδα είναι διαθέσιμη στον γιατρό."));return;
     }
-    const queue=el("section","cd-panel desk-queue");
-    const filters=el("div","cd-filters");
-    const rows=calls||[];
-    const tabs=[["out","Επανακλήσεις",rows.filter(callable)],
-      ["in","Εισερχόμενα αιτήματα",rows.filter(x=>x.handled!==true)],
-      ["done","Διεκπεραιωμένα",rows.filter(x=>x.handled===true)]];
-    for(const [key,text,items] of tabs){
-      const b=button(text+(calls&&!failed.includes("Αιτήματα")?" · "+items.length:""),()=>{section=key;draw();},"cd-tab");
-      b.setAttribute("aria-pressed",String(key===section));filters.append(b);
+    const available=!!calls&&!failed.includes("Αιτήματα"),rows=available?calls:[];
+    const uncertain=rows.some(r=>r.handled===null);
+    const categories={all:["Όλα",[]],appointment:["Ραντεβού",["appointment"]],results:["Αποτελέσματα",["results"]],
+      referral:["Παραπεμπτικά",["referral"]],documents:["Έγγραφα",["documents"]],message:["Μηνύματα",["message"]],
+      medication:["Φάρμακα",["medication","prescription"]],other:["Λοιπά",["osteoporosis"]]};
+    const inCategory=(r,key)=>key==="all"||categories[key][1].some(t=>r.types.includes(t))||
+      (key==="other"&&!r.types.some(t=>Object.entries(categories).some(([k,v])=>k!=="all"&&k!=="other"&&v[1].includes(t))));
+    const dateOf=r=>{const d=Date.parse(r.logged_at);return Number.isFinite(d)?iso.format(d):"";};
+    const matchesOtherFilters=r=>{
+      const d=dateOf(r);
+      if(secretaryPeriod==="today"&&d!==today()||secretaryPeriod==="earlier"&&(!d||d>=today())||
+        secretaryPeriod==="custom"&&(!d||(secretaryFrom&&d<secretaryFrom)||(secretaryTo&&d>secretaryTo)))return false;
+      if(secretaryCallbacks&&!r.types.includes("callback"))return false;
+      return !secretaryQuery||norm([r.name,r.phone,r.summary,r.narrative].filter(Boolean).join(" ")).includes(norm(secretaryQuery));
+    };
+    const filteredRows=rows.filter(matchesOtherFilters);
+    const baseRows=filteredRows.filter(r=>section==="all"||(section==="done"?r.handled===true:r.handled!==true));
+    const visible=baseRows.filter(r=>inCategory(r,secretaryCategory));
+    const priority=r=>({red:3,amber:2,blue:0}[cardColor(r)]??(r.urgent?3:1));
+    visible.sort((a,b)=>secretarySort==="oldest"?Date.parse(a.logged_at)-Date.parse(b.logged_at):
+      secretarySort==="newest"?Date.parse(b.logged_at)-Date.parse(a.logged_at):
+      priority(b)-priority(a)||Date.parse(b.logged_at)-Date.parse(a.logged_at));
+    let {flags}=work();
+    if(!available)flags=flags.filter(f=>!f.caller);
+    for(const row of rows.filter(r=>r.repeat>1&&r.handled!==true)){
+      if(!flags.some(f=>f.caller===row))flags.push({name:row.name,text:lead(row),caller:row,
+        hint:"Επαναλαμβανόμενο αίτημα · έλεγξε τις προηγούμενες κλήσεις.",category:"Επαναλαμβανόμενη κλήση",
+        label:"Έλεγχος κλήσης",action:()=>manage([row])});
     }
-    queue.append(el("div","cd-head cd-between",heading("phone","Κλήσεις γιατρού"),link("Όλα τα αιτήματα",requests)),filters,
-      el("p","cd-hint","Χειροκίνητη κλήση από τη συσκευή σου. Επιβεβαίωσε την ταυτότητα πριν δώσεις πληροφορίες. Η κλήση δεν ολοκληρώνει το αίτημα."));
-    const work=tabs.find(([k])=>k===section)[2];
-    if(failed.includes("Αιτήματα")||!calls)queue.append(el("p","cd-warning",loading?"Ανανέωση…":"Δεν επιβεβαιώθηκαν τα αιτήματα. Κάνε επανέλεγχο."));
-    else if(!work.length)queue.append(el("p","cd-hint","Δεν υπάρχουν εγγραφές σε αυτή την επιλογή."));
-    else for(const row of work.slice().sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent)||
-      Number(b.types.includes("appointment"))-Number(a.types.includes("appointment")))){
-      const remind=retries.get(row.todo_id)?.date;
-      const match=fresh(calendar)&&!failed.includes("Κρατήσεις")&&calendar.matches?.[row.todo_id];
-      const info=el("div","",el("small","desk-tag",stamp(row.logged_at)+" · "+(title[row.types[0]]||"Αίτημα")),
-        el("h3","",row.name||"Άγνωστος καλών"),el("p","",lead(row)));
+    const partial=sourceStatus();updateDock(flags,partial);
+    const alerts=el("section","ss-attention",el("div","cd-between",heading("flag","Χρειάζονται προσοχή",pill(flags.length)),link("Όλα τα αιτήματα →",requests)));
+    const grid=el("div","ss-alerts");
+    const activeFlags=flags.filter(x=>!x.caller?.todo_id || !hiddenAlerts.has(x.caller.todo_id) || hiddenAlerts.get(x.caller.todo_id)<=Date.now());
+    for(const f of activeFlags.slice(0,secretaryMore?8:4)){
+      const card=el("article","ss-alert"+(f.urgent?" ss-alert-urgent":f.calm?" ss-alert-blue":""),
+        el("small","",f.category||"Επισήμανση"),el("strong","",f.name||"Άγνωστος καλών"),el("p","",f.text),el("small","",f.hint||""));
+      const actions=el("div","ss-alert-actions",button(f.label||"Άνοιγμα",f.action,"cd-btn"));
+      if(f.caller?.todo_id){
+        const hide=(duration)=>{hiddenAlerts.set(f.caller.todo_id,Date.now()+duration);draw();};
+        actions.append(button("Το είδα",()=>hide(86400000),"cd-link"),button("Αργότερα",()=>hide(30*60000),"cd-link"));
+      }
+      card.append(actions);grid.append(card);
+    }
+    if(!activeFlags.length)grid.append(el("p","cd-hint",available?"Δεν υπάρχουν εμφανείς επισημάνσεις.":"Οι επισημάνσεις δεν επιβεβαιώθηκαν."));
+    alerts.append(grid,el("small","cd-hint","Η απόκρυψη αφορά μόνο αυτή τη συνεδρία και δεν ολοκληρώνει το αίτημα. Διατίθεται για ταυτοποιημένα αιτήματα κλήσεων."));
+    if(activeFlags.length>4)alerts.append(button(secretaryMore?"Λιγότερα":"Περισσότερα",()=>{secretaryMore=!secretaryMore;draw();},"cd-link"));
+    const queue=el("section","cd-panel desk-queue ss-queue");
+    const side=button((secretarySide?"Απόκρυψη αναθέσεων":"Προς γραμματεία")+" · "+(handoffs===null||handoffs===false?"—":handoffs.length),()=>{
+      secretarySide=!secretarySide;try{localStorage.setItem("ce.secretary.side.v1",secretarySide?"open":"closed");}catch{}draw();
+    },"cd-btn");side.setAttribute("aria-expanded",String(secretarySide));
+    queue.append(el("div","cd-head cd-between",heading("phone","Προς εμένα",pill(available&&!uncertain?rows.filter(r=>r.handled===false).length:"—")),side));
+    const tools=el("div","ss-tools"),statuses=el("div","cd-filters");
+    for(const [key,label] of [["open","Ανοιχτά"],["done","Ολοκληρωμένα"],["all","Όλα"]]){
+      const n=key==="open"?rows.filter(r=>r.handled!==true).length:key==="done"?rows.filter(r=>r.handled===true).length:rows.length;
+      const b=button(label+" · "+(available&&(!uncertain||key==="all")?n:"—"),()=>{section=key;draw();},"cd-tab");b.setAttribute("aria-pressed",String(section===key));statuses.append(b);
+    }
+    const input=el("input","ss-search");input.type="search";input.placeholder="Ασθενής, τηλέφωνο ή θέμα…";input.value=secretaryQuery;input.setAttribute("aria-label","Αναζήτηση αιτήματος");
+    input.oninput=()=>{const pos=input.selectionStart;secretaryQuery=input.value;draw();const next=root.querySelector(".ss-search");next?.focus();next?.setSelectionRange(pos,pos);};
+    tools.append(el("div","ss-filterline",statuses,input));
+    const chips=el("div","ss-chips");
+    for(const [key,[label]] of Object.entries(categories)){
+      const categoryUncertain=section!=="all"&&filteredRows.some(r=>r.handled===null&&inCategory(r,key));
+      const b=button(label+" "+(available&&!categoryUncertain?baseRows.filter(r=>inCategory(r,key)).length:"—"),()=>{secretaryCategory=key;draw();},"desk-pill");b.setAttribute("aria-pressed",String(secretaryCategory===key));chips.append(b);
+    }
+    const period=el("select");period.setAttribute("aria-label","Περίοδος");
+    for(const [v,label] of [["all","Όλες οι ημερομηνίες"],["today","Σήμερα"],["earlier","Παλαιότερα"],["custom","Επιλεγμένο διάστημα"]])period.append(new Option(label,v));
+    period.value=secretaryPeriod;period.onchange=()=>{secretaryPeriod=period.value;draw();};
+    const controls=el("div","ss-filterline",period);
+    if(secretaryPeriod==="custom")for(const [label,value,update] of [["Από",secretaryFrom,v=>secretaryFrom=v],["Έως",secretaryTo,v=>secretaryTo=v]]){
+      const date=el("input");date.type="date";date.value=value;date.setAttribute("aria-label",label);date.onchange=()=>{update(date.value);draw();};controls.append(date);
+    }
+    const only=button("Μόνο επανακλήσεις",()=>{secretaryCallbacks=!secretaryCallbacks;draw();},"cd-tab");only.setAttribute("aria-pressed",String(secretaryCallbacks));
+    const sort=el("select");sort.setAttribute("aria-label","Ταξινόμηση");for(const [v,l] of [["priority","Προτεραιότητα"],["newest","Νεότερα"],["oldest","Παλαιότερα"]])sort.append(new Option(l,v));sort.value=secretarySort;sort.onchange=()=>{secretarySort=sort.value;draw();};
+    controls.append(only,sort);tools.append(chips,controls);queue.append(tools);
+    if(!available)queue.append(el("p","cd-warning",loading?"Ανανέωση αιτημάτων…":"Τα αιτήματα δεν επιβεβαιώθηκαν. Κάνε επανέλεγχο."));
+    else if(!visible.length)queue.append(el("p","cd-hint","Δεν βρέθηκαν αιτήματα με αυτά τα φίλτρα."));
+    for(const row of visible){
+      const check=el("input");check.type="checkbox";check.checked=row.handled===true;check.disabled=typeof row.handled!=="boolean"||!row.todo_id||busy||!valid(row,false);
+      check.setAttribute("aria-label",(check.checked?"Επαναφορά":"Διεκπεραίωση")+" · "+(row.name||"Άγνωστος καλών"));check.onchange=()=>save([row]);
+      const info=el("div","ss-request-copy",el("strong","",row.name||"Άγνωστος καλών"),el("p","",lead(row)),
+        el("small","desk-tag",(dateOf(row)?stamp(row.logged_at):"Χωρίς ημερομηνία")+" · "+(row.types.map(t=>title[t]||t).join(" · ")||"Χωρίς κατηγορία")));
+      if(row.handled===null)info.append(el("small","cd-warning","Η κατάσταση χρειάζεται ταυτοποίηση στη Γραμματεία."));
+      if(row.urgent)info.append(el("small","cd-warning","Ένδειξη προτεραιότητας από τη γραμματεία"));
+      if(cardColor(row))info.append(el("small","desk-tag","Δική σου επιλογή · "+colorLabels[cardColor(row)]));
       if(row.repeat>1)info.append(el("small","cd-hint","Επαναλαμβανόμενο αίτημα · έλεγξε τις προηγούμενες κλήσεις."));
+      const remind=retries.get(row.todo_id)?.date;
+      if(remind)info.append(el("small","desk-next","Νέα προσπάθεια · "+stamp(remind)));
+      const match=fresh(calendar)&&!failed.includes("Κρατήσεις")&&calendar.matches?.[row.todo_id];
       if(match?.possible)info.append(el("small","cd-warning","Πιθανή αντιστοίχιση · έλεγχος ταυτότητας"));
       else if(match?.bookings?.length)for(const slot of match.bookings)info.append(el("small","desk-next",stamp(slot.start)+" · "+slot.clinic));
       else if(row.types.includes("appointment"))info.append(el("small","cd-hint","Χρειάζεται έλεγχος στο ημερολόγιο."));
-      if(remind)info.append(el("p","desk-next","Νέα προσπάθεια · "+stamp(remind)));
-      const controls=el("div","cd-actions",section==="out"?dial(row):null,
-        button("Διαχείριση",()=>manage([row])),row.types.includes("appointment")?link("Πρόγραμμα ↗",week,"cd-link",true):null);
-      queue.append(el("article","desk-request"+(row.urgent?" desk-hot":""),info,controls));
+      const action=el("div","cd-actions",dial(row),requestTool(row),
+        row.types.includes("appointment")?link("Πρόγραμμα ↗",week,"cd-link",true):null,
+        button("Διαχείριση",()=>manage([row]),"cd-link"));
+      const color=cardColor(row);
+      const tone=color==="red"||(!color&&row.urgent)?" desk-hot":color==="amber"?" ss-amber":color==="blue"?" ss-blue":"";
+      queue.append(el("article","desk-request ss-request"+tone,check,info,action));
     }
-    const aside=el("section","cd-panel",el("div","cd-head",heading("tasks","Αναμονή από Γραμματεία")),
-      el("p","cd-hint","Εργασίες που όρισες στον φάκελο. Δεν έχουν σταλεί στην τηλεφωνική υπηρεσία."));
+    queue.append(el("p","ss-foot","Η κλήση από μόνη της δεν ολοκληρώνει το αίτημα. ",link("Ιστορικό όλων των κλήσεων →","?view=calls")));
+    const aside=el("section","cd-panel ss-side",el("div","cd-head cd-between",heading("tasks","Προς γραμματεία"),link("Νέα εργασία στον φάκελο →","?view=patients")),
+      el("p","ss-service","Οι εργασίες είναι καταχωρισμένες στο Cockpit. Δεν τεκμηριώνεται αποστολή ή εκτέλεση από την τηλεφωνική υπηρεσία."));
     if(!handoffs?.length)aside.append(el("p","cd-hint",handoffs===false?"Το μητρώο δεν είναι διαθέσιμο.":handoffs===null?"Ανάκτηση εργασιών…":"Καμία εργασία σε αναμονή."));
-    else for(const t of handoffs)aside.append(el("article","desk-handoff",el("strong","",t.name),
-      el("p","",t.text),el("small","",t.due?dayLabel(t.due):"Χωρίς ημερομηνία"),
-      button("Φάκελος και ενέργειες",()=>{if(session&&handoffs?.includes(t))window.CockpitDeskTasks?.(t.id);},"cd-link")));
-    aside.append(el("div","cd-head",link("Ασθενείς →","?view=patients")));
-    root.replaceChildren(queue,aside);
+    else for(const t of handoffs)aside.append(el("article","desk-handoff",el("strong","",t.name),el("p","",t.text),
+      el("small","",(t.due?dayLabel(t.due):"Χωρίς ημερομηνία")+(t.personal?" · Εργασία φακέλου":" · Υποχρέωση γραμματείας")),
+      button("Φάκελος και ενέργειες",()=>{if(session&&handoffs?.includes(t)){
+        if(t.personal)window.CockpitDeskTasks?.(t.id);else nav.obligations(t.pending);
+      }},"cd-link")));
+    aside.append(el("p","ss-foot",handoffsAt?"Μητρώο · έλεγχος "+stamp(handoffsAt):"Μητρώο · χωρίς επιβεβαίωση"));
+    const workspace=el("div","ss-workspace"+(secretarySide?" ss-expanded":""),queue,secretarySide?aside:null);
+    root.replaceChildren(alerts,workspace);
     last.replaceChildren(loading?"Ανανέωση…":loaded?"Έλεγχος · "+time.format(loaded):"",button("Επανέλεγχος",refresh,"cd-link"));
   }
 
@@ -358,7 +437,7 @@
     more.open=false;
     clearStatus();
     window.CockpitDailyBrief?.reset?.();
-    handoffs=null;directoryTicket++;section="out";
+    handoffs=null;handoffsAt=0;directoryTicket++;section="open";secretaryCategory="all";secretaryQuery="";hiddenAlerts.clear();
     session?.abort();session=null;clearTimeout(timer);clearTimeout(dueTimer);
     calls=calendar=missingSummary=null;loaded=0;failed=[];changed=[];retries.clear();confirmed.clear();pendingReplies.clear();expanded=false;
     tab="today";topic="";all=busy=loading=queued=false;
@@ -489,6 +568,9 @@
       refresh();
     },200);
   }
+  if(secretary)new MutationObserver(()=>{
+    if(!home.hidden && !$("doctorMainView").hidden && session) schedule();
+  }).observe(home,{attributes:true,attributeFilter:["hidden"]});
   window.addEventListener("focus",schedule);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();});
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
@@ -754,6 +836,7 @@
       lines.push(label+" · "+(observed.has(key)?stamp(observed.get(key))+" · ":"")+(data==null?"Δεν επιβεβαιώθηκε":data.partial?"Μερική προβολή":"Διαθέσιμη προβολή"));
     }
     lines.push(window.CockpitDayMail?.()?"Email · σύνοψη έως 4 μηνυμάτων, όχι ολόκληρη η θυρίδα":"Email · η σύνοψη δεν επιβεβαιώθηκε");
+    if(secretary)lines.push("Μητρώο και αναθέσεις · "+(handoffs===false?"Δεν επιβεβαιώθηκε":handoffs===null?"Ανάκτηση":(handoffsAt?stamp(handoffsAt)+" · ":"")+"Διαθέσιμο"));
     if(clinical?.tasks&&!clinical.tasks.actionsAvailable)lines.push("Υποχρεώσεις · περιορισμένη ταυτοποίηση");
     if(failed.length)lines.push("Απέτυχε η ανανέωση · "+failed.join(", "));
     return lines;
