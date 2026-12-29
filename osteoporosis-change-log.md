@@ -2275,3 +2275,8 @@ PR #387 7e784d4 installed on Render dep-dcq0dq8u01pc73djm9tg. Independent review
 ## 2026-12-29 — Secretary Studio first release
 
 The approved Secretary workspace was released in PR #389 at 54c3a7f and verified live on Render dep-dcq170ss728c739l60sg. Reception remains the owner of request completion; chart entries and clinical pending items remain owned by their respective clinical sources. Independent R2 passed and 12 connected synthetic tests and hosted checks passed. Signed-in production UI and responsive widths were checked without clinical writes. The prior release 7e784d4, dep-dcq0dq8u01pc73djm9tg, is the rollback point. First-release limitations and source boundaries are recorded in cockpit/CURRENT.md.
+
+
+## 29 Dec 2026 · Secretary assignment fields installed
+
+PR #391 `f179c61` is live on Render `dep-dcq1uelbedkc73eth9ug`. Chart tasks and ClinicalPending retain their owners while exposing category, priority and instructions across the relevant views. Independent R2 and all hosted checks, including Pending PostgreSQL, passed. Health, protected access and seven deployed assets were checked. Authenticated live visual verification remains open because the available session required sign-in. No production clinical writes. Previous live `4b141cd` / `dep-dcq1afec6qcc73erk7p0` is the rollback point.
