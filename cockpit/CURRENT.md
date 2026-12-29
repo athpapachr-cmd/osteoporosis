@@ -1,3 +1,11 @@
+## 29 Dec 2026 · Secretary assignments · LIVE / PARTIAL PRODUCTION CHECK
+
+PR #391 merged `f179c61d9e5fa61375f57ef31af0089f134e4e5d`, live on Render `dep-dcq1uelbedkc73eth9ug`. Independent R2 PASS on runtime `749df60` and test-only deltas through `823bc33`; all 17 hosted checks passed, including SQLite/PostgreSQL Pending integrity. Local browser/API checks passed across desktop and narrow widths. Production health 200, seven assets match, unauthenticated chart assignments and registry return 401. No production clinical writes. Authenticated production visual check remains unverified: the available in-app browser required sign-in and the existing browser interaction timed out. Previous live `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`, is rollback. Writer released; next inspect the real signed-in views when a session is available.
+
+## 29 Dec 2026 · Secretary assignments · MERGED / DEPLOY PENDING
+
+PR #391 merged `f179c61d9e5fa61375f57ef31af0089f134e4e5d` from reviewed head `823bc33115ebddd38c0b2d46e9cc2aa9327e991d`. Independent R2 PASS and all hosted checks passed, including repeated browser and unrelated referral checks after transient failures. Render auto-deploy and read-only production verification pending. Previous live `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`, remains rollback. Writer remains active.
+
 ## 29 Dec 2026 · Secretary assignments · IMPLEMENTED / TESTED
 
 Writer `cockpit-secretary-assignments` from `4b141cd`. Category, priority and instructions are saved against the original ChartEntry task or secretary-owned ClinicalPending audit, with shared presentation in the chart, registry, Secretary, Day and Obligations. Existing clinical status, worklist choice and request owner remain authoritative. Independent R2 reviewed the complete diff; findings on chart/registry coverage, priority and unavailable sources were fixed and independently rechecked PASS. Isolated checks: 13 browser/API tests including 1440/634/390 layouts; 85 Pending and clinical-owner tests passed, with 59 PostgreSQL variants skipped because no disposable database was configured; shared navigation and doctor shell node checks passed. Production is still `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0` and is the rollback point. Next: hosted checks and installation, then signed-in read-only verification.

@@ -1,3 +1,7 @@
+## Secretary assignments · 29 Dec 2026 · LIVE / PARTIAL PRODUCTION CHECK
+
+PR #391 `f179c61` is live on `dep-dcq1uelbedkc73eth9ug`; independent R2 and all hosted checks passed. Health, seven exact assets and protected access verified; authenticated production visual verification remains open because the available session required sign-in. Previous `4b141cd` / `dep-dcq1afec6qcc73erk7p0` is rollback. [Details](cockpit/CURRENT.md).
+
 ## Secretary assignments · 29 Dec 2026 · IMPLEMENTED / TESTED
 
 Both chart tasks and clinical pending assigned to the secretary retain their existing owners and now expose category, priority and instructions in the relevant views. Independent R2 PASS after corrections. Isolated browser/API checks passed at desktop and narrow widths, as did clinical owner and shared navigation checks; PostgreSQL variants require a disposable database and were skipped locally. Hosted checks and approved installation remain. [Design and source ownership](cockpit/SECRETARY_ASSIGNMENTS_V2.md). Rollback `4b141cd`, deploy `dep-dcq1afec6qcc73erk7p0`.
