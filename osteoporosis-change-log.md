@@ -2280,3 +2280,7 @@ The approved Secretary workspace was released in PR #389 at 54c3a7f and verified
 ## 29 Dec 2026 · Secretary assignment fields installed
 
 PR #391 `f179c61` is live on Render `dep-dcq1uelbedkc73eth9ug`. Chart tasks and ClinicalPending retain their owners while exposing category, priority and instructions across the relevant views. Independent R2 and all hosted checks, including Pending PostgreSQL, passed. Health, protected access and seven deployed assets were checked. Authenticated live visual verification remains open because the available session required sign-in. No production clinical writes. Previous live `4b141cd` / `dep-dcq1afec6qcc73erk7p0` is the rollback point.
+
+## 2026-12-29 — Call summary review indications installed
+
+PR #393 `40cf31a` / Render `dep-dcq2lslbedkc73ev0vg0` installed read-only provisional call-summary review indicators without automatic requests or status changes. Independent R2 and hosted checks passed. Real source pre-deploy aggregate probe found 13 candidate indications; authenticated post-deploy review remains unverified after SSH access closed. Health and protected anonymous access checked, assets match. Rollback: `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`.
