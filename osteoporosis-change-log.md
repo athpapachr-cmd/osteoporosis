@@ -2266,3 +2266,7 @@ PR #373 23b61361b749e63b56d2ed5264842b6d4592e01c matches R1 PASS 5a93d0ead08c93d
 ## 2026-12-29 — Compact attention card and clear priority source
 
 PR #385 d1d2d02 installed on Render dep-dcpl55c9v7es73f2f2h0. Read-only live and synthetic checks, limitations and rollback are recorded in cockpit/CURRENT.md.
+
+## 2026-12-29 — Patient request category counts
+
+PR #387 7e784d4 installed on Render dep-dcq0dq8u01pc73djm9tg. Independent review, real read-only verification, synthetic coverage and rollback details are recorded in cockpit/CURRENT.md.
