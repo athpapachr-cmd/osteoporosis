@@ -1,3 +1,5 @@
+## 29 Dec 2026 · Render dep-dcpl55c9v7es73f2f2h0 LIVE at d1d2d027772e833565751e853e3e05cb993c1500, 06:28:11 UTC. Production asset and signed-in UI verification pending.
+
 ## 29 Dec 2026 · Render dep-dcpl55c9v7es73f2f2h0 building merged d1d2d02. Previous d3d47df remains live. Await deployment and verify served assets and signed-in UI.
 
 ## 29 Dec 2026 · PR #385 merged d1d2d027772e833565751e853e3e05cb993c1500. R1 PASS cd4fae0, 15/15 hosted checks and focused browser checks passed. Render automatic deployment and production read-only verification pending; rollback dep-dcp17ak9v7es73e3k2p0. Writer remains active.
