@@ -193,6 +193,13 @@ def exercise(browser, width, tmp_path):
     count("all", "–")
     count("callback", "–")
     expect(page.locator("article")).to_contain_text("Άγνωστος καλών")
+    unknown["urgent"] = False
+    visit["delivery_issue"] = True
+    page.locator("#refresh").click()
+    count("all", "1")
+    count("callback", "1")
+    count("results", "1")
+    expect(page.locator("article")).to_contain_text("Συνθετική Παππά")
     page.locator("#views").get_by_role("button", name="Για ταυτοποίηση").click()
 
     state["calendar_online"] = False

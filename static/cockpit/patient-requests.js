@@ -587,6 +587,7 @@ function draw() {
     // An unknown handled state could belong to either open or done; do not
     // present an exact status count for a category affected by that uncertainty.
     const uncertain = rows.some(row => row.handled === null && matchesQuery(row) &&
+      (selected.view !== "attention" || findings(row).length > 0) &&
       (key === "all" || row.types.includes(key)));
     const count = countsAvailable && !uncertain ? String(matchingRows.filter(row =>
       key === "all" || row.types.includes(key)).length +
