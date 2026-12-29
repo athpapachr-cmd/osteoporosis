@@ -902,7 +902,7 @@
     const meta=el("span","day-card-meta",icon(glyph),el("span","",category),timing);
     const copy=button(meta,details,"cd-summary"+(x.urgent?" cd-urgent":""));
     copy.append(el("strong","day-reason",x.text));
-    if(x.text.length>90)copy.append(el("span","day-more","Πλήρες μήνυμα ›"));
+    copy.append(el("span","cd-card-details","Λεπτομέρειες ›"));
     copy.append(el("span","day-who",x.name||"Άγνωστος καλών"));
     if(x.caller?.urgent&&cardColor(x.caller))copy.append(el("small","cd-source-note","Ένδειξη γραμματείας · προτεραιότητα"));
     const options=button("•••",details,"day-options");

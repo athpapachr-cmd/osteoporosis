@@ -159,7 +159,7 @@ def exercise(browser, width):
         referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
         expect(referral.locator(".cd-urgent")).to_have_count(1)
         expect(referral.locator(".day-time strong")).to_have_text("πριν 6 ημέρες")
-        expect(referral.locator(".day-more")).to_have_text("Πλήρες μήνυμα ›")
+        expect(referral.locator(".cd-card-details")).to_have_text("Λεπτομέρειες ›")
         referral.locator(".cd-summary").click()
         expect(dialog).to_contain_text("Έχει ήδη κάνει θεραπείες")
         page.keyboard.press("Escape")
