@@ -1,6 +1,6 @@
-## Summary caller label · 30 Dec 2026 · LOCAL CORRECTION VERIFIED
+## Summary caller label · 30 Dec 2026 · LIVE / VERIFIED
 
-Writer fix/summary-caller-label from 65a8251. Show the same call’s recorded number only when the summary indication lacks a name. Preserve the existing review selection and source ownership. Local verification passed (16 protected API tests and two synthetic browser flows including the caller label and details). Clinician approved installation after checks. R1 display-only change using the existing protected call projection. Independent review and hosted checks pending. Production remains 65a8251 / dep-dcqb4g8u01pc73e2lufg.
+PR #399 `a15e6d1` live on Render `dep-dcqbjo3ncjis7393t9fg`. R1 PASS on `43cec81`, 18 local and 11 hosted checks passed, post-merge Cockpit Home `52707601494` PASS. Health 200, anonymous review 401. Signed-in Secretary showed six review cards, including all four requested named labels and one unnamed caller with the matching recorded number. Read-only verification. Rollback `65a8251` / `dep-dcqb4g8u01pc73e2lufg`. Writer released.
 
 ## Secretary attention stability · 30 Dec 2026 · LIVE / VERIFIED
 
