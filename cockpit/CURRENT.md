@@ -1,3 +1,7 @@
+## Secretary attention stability · 30 Dec 2026 · REVIEW FINDING CORRECTED
+
+Post-code R2 found potential keyboard focus transfer between different same-named request checkboxes after removal. Focus restoration is now limited to stable search/filter controls; a connected synthetic same-name/removal/Space regression passed along with source tests. One independent delta and affected cumulative closure review remains. No request or clinical writes. Writer `fix/secretary-attention-stability`; production remains `074b6e2`.
+
 ## Secretary attention stability · 30 Dec 2026 · IMPLEMENTED / REVIEW PENDING
 
 Handled source calls are excluded only from derived summary alerts; independent open requests remain. Accessible dialog ×, explicitly labelled last-confirmed indicators during refresh, truthful failure state, fewer unchanged-source redraws and focus preservation implemented. Same synthetic focus trace: four redraws and flicker before, one redraw with focus preserved and stable indicators after. Protected source and connected browser regressions passed, including unavailable source and 1440/634/390 layouts. Independent pre-code R2 PASS; exact-code R2 and hosted CI pending. Writer `fix/secretary-attention-stability`; rollback `074b6e2` / `dep-dcqale4s728c73a2a5fg`.

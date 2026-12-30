@@ -309,7 +309,9 @@
     if(window.CockpitStaffRole==="secretary"){
       root.replaceChildren(el("p","cd-warning","Η σελίδα είναι διαθέσιμη στον γιατρό."));return;
     }
-    const focused=root.contains(document.activeElement)?document.activeElement:null;
+    // Never transfer focus between request actions, which can share a label.
+    const activeElement=document.activeElement;
+    const focused=root.contains(activeElement)&&activeElement.matches('.ss-tools .ss-search, .ss-tools select, .ss-tools input[type="date"]')?activeElement:null;
     const focusLabel=focused?.getAttribute("aria-label"),focusTag=focused?.tagName;
     let selection=null;
     if(focused instanceof HTMLInputElement && ["search","text","tel"].includes(focused.type))

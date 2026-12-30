@@ -42,6 +42,7 @@ def exercise(browser, width, tmp_path):
           for i in range(6)]
     request = dict(todo_id="req-1", name="Δείγμα κλήσης", summary="Νέο ραντεβού", types=["appointment", "results"],
                    logged_at=DAY+"T08:00:00Z", phone="+357 00 000000", handled=False, urgent=False, repeat=0)
+    extra_requests = []
     assigned = [dict(personal=True, owner="Γραμματεία", text="Ζητήθηκε επανεξέταση"),
                 dict(personal=False, id="0", responsible_role="secretary", owner="Κέντρο", text="Εργασία γραμματείας"),
                 dict(personal=False, owner="Γραμματεία", responsible_role="clinician", text="Άλλη υποχρέωση")]
@@ -128,7 +129,7 @@ def exercise(browser, width, tmp_path):
         if path.endswith("/clinical-updates"):
             return reply(dict(items=pending+(more if decisions else []),next_after=None))
         if path.endswith("/reception-calls/requests"):
-            return reply(dict(source="reception_requests", requests=[request, dict(request, name="Ασαφής", handled=None, todo_id=None, types=["callback"])]))
+            return reply(dict(source="reception_requests", requests=[request, *extra_requests, dict(request, name="Ασαφής", handled=None, todo_id=None, types=["callback"])]))
         if path.endswith("/requests/context"):
             return reply(dict(coverage_start=DAY, coverage_end="2027-01-01", fetched_at=DAY+"T08:15:00Z",
                               checks=[], matches={}, possible_groups=[]))
@@ -334,6 +335,21 @@ def exercise(browser, width, tmp_path):
         page.get_by_role("button",name="Προς γραμματεία",exact=False).click()
     expect(page.locator(".ss-side")).to_contain_text("Ενημέρωση μετά την παραλαβή")
     expect(page.locator(".ss-side")).to_contain_text("Προτεραιότητα · Αυξημένη")
+    # A removed request must not pass keyboard focus to a different request
+    # with the same displayed name and therefore the same checkbox label.
+    extra_requests.append(dict(request,todo_id='req-2'))
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    same_name=page.locator('.desk-request').filter(has_text='Δείγμα κλήσης')
+    expect(same_name).to_have_count(2)
+    page.wait_for_timeout(350)
+    same_name.nth(1).locator('input[type=checkbox]').focus()
+    extra_requests.clear()
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(same_name).to_have_count(1)
+    remaining=same_name.locator('input[type=checkbox]')
+    assert not remaining.evaluate('(n) => document.activeElement === n')
+    page.keyboard.press('Space')
+    assert request['handled'] is False
     review_source["items"]=[dict(name="Συνθετική ένδειξη",logged_at=DAY+"T09:00:00Z",
         excerpt="Η υπόθεση παραμένει εκκρεμής.",call_handled=False),
         dict(name="Συνθετική σημειωμένη",logged_at=DAY+"T08:30:00Z",
