@@ -1,3 +1,7 @@
+## Patient chart startup · 30 Dec 2026 · MERGED / DEPLOY BUILDING
+
+PR #395 `80d490f` merged after independent R1 and hosted checks; Render `dep-dcqaijmk1f9s738i6900` building. Post-merge Cockpit Home `52697682160` running; prior failure causation remains unproven. Synthetic delayed-module regression passed. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Next verify live, assets and post-merge check; authenticated real-data indicator check remains open. Writer `fix/patient-chart-startup-closure`.
+
 ## Patient chart startup · 30 Dec 2026 · CORRECTION IMPLEMENTED / REVIEW PENDING
 
 Protected chart response now waits for existing deferred UI modules before deciding presentation. A controlled synthetic browser reproduction with chart response before the workspace module produced legacy before the fix and unified after; actual historical CI failure mechanism remains unproven. Targeted early-response and patient flow passed; connected regressions and independent R1 remain. Writer `fix/patient-chart-startup-order`; live rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`.
