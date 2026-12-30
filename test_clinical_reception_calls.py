@@ -290,7 +290,8 @@ def test_summary_review_uses_exact_existing_sources_without_creating_requests(cl
             first_name="Συνθετικό",call_narrative_status="complete",call_narrative=text,
             handled=False,todo_id="td_"+call_id,**extra)
     long_id="RM-"+"a"*130
-    rows=[row("missing-1","Η κράτηση δεν ολοκληρώθηκε και εκκρεμεί."),
+    rows=[dict(row("missing-1","Η κράτηση δεν ολοκληρώθηκε και εκκρεμεί."),
+               first_name="", phone="+357 00 000000"),
           row(long_id,"Συνθετικό ιστορικό. "+"α"*800+" Η υπόθεση παραμένει εκκρεμής."),
           row("known-open","Παραμένει εκκρεμής η επιβεβαίωση."),
           row("known-done","Η υπόθεση παραμένει εκκρεμής."),
@@ -323,6 +324,7 @@ def test_summary_review_uses_exact_existing_sources_without_creating_requests(cl
     assert result.headers["cache-control"]=="private, no-store"
     body=result.json()
     assert body["coverage"]=="available" and len(body["items"])==2
+    assert [x["name"] for x in body["items"]] == ["Άγνωστος καλών · +357 00 000000", "Συνθετικό"]
     assert all("εκκρεμ" in x["excerpt"] for x in body["items"])
     assert all(set(x)=={"name","logged_at","excerpt","call_handled"} for x in body["items"])
     assert not any(x["call_handled"] for x in body["items"])

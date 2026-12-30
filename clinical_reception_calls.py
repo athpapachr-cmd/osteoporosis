@@ -224,7 +224,10 @@ def _review_projection(data: dict[str, Any], before: dict, after: dict) -> dict:
         if when is None:
             raise HTTPException(503,"Reception call coverage unavailable")
         name=" ".join(filter(None,(_value(raw,"first_name",100),_value(raw,"last_name",100))))
-        name=name or _value(raw,"caller_name",160) or "Άγνωστος καλών"
+        name = name or _value(raw, "caller_name", 160)
+        if not name or name == "Άγνωστος καλών":
+            phone = _value(raw, "phone", 40)
+            name = f"Άγνωστος καλών · {phone}" if phone else "Άγνωστος καλών"
         items.append({"name":name,"logged_at":when.isoformat(),"excerpt":excerpt,"call_handled":raw["handled"]})
     items.sort(key=lambda row:row["logged_at"],reverse=True)
     return {"source":"call_summary_review", "coverage":"partial" if partial else "available", "items":items}
