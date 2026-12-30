@@ -1,3 +1,15 @@
+## Patient chart startup and call summary review · 30 Dec 2026 · LIVE / VERIFIED
+
+PR #395 `80d490fb41bcd6ead8e9fb74e814f6e5dde880ae` is live on Render `dep-dcqaijmk1f9s738i6900`. Independent R1, all PR checks, 12 connected local tests and post-merge Cockpit Home `52697682160` passed; health 200, anonymous review 401 and deployed chart/index assets match. Reproduced early-chart/late-module failure corrected; cause of historical CI failure remains unproven. Signed-in production Secretary display on 30 Dec showed 12 provisional summary-review indications: 7 for checked calls and 5 for unchecked calls; all 12 linked to call history and none had a completion checkbox. Summary-review source was not flagged unavailable; Email was unavailable. No clinical or request writes. This is indication visibility, not clinical adjudication of the cases. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Writer released.
+
+## Patient chart startup · 30 Dec 2026 · LIVE / AUTHENTICATED CHECK PENDING
+
+PR #395 `80d490fb41bcd6ead8e9fb74e814f6e5dde880ae` is live on Render `dep-dcqaijmk1f9s738i6900`. Independent R1, all PR checks, 12 connected local tests and post-merge Cockpit Home run `52697682160` passed. Same synthetic slow-module/early-chart scenario produced legacy UI before and unified UI after; historical failure causation remains unproven. Health 200, anonymous review endpoint 401 and both deployed assets match. No production clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Writer `fix/patient-chart-startup-closure`; next request clinician sign-in to the in-app Cockpit and verify real summary-review display using aggregate-only observations.
+
+## Patient chart startup · 30 Dec 2026 · MERGED / DEPLOY BUILDING
+
+PR #395 merged `80d490fb41bcd6ead8e9fb74e814f6e5dde880ae` after exact-code independent R1 PASS, 12 connected local tests, controlled slow-module reproduction, and all hosted checks. Render `dep-dcqaijmk1f9s738i6900` building; main-branch Cockpit Home run `52697682160` in progress. Live rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. No production clinical writes. Writer `fix/patient-chart-startup-closure`; after live and main CI check verify health and exact assets, then seek signed-in aggregate-only verification of the call-summary indicator.
+
 ## Patient chart startup · 30 Dec 2026 · CORRECTION IMPLEMENTED / REVIEW PENDING
 
 Writer `fix/patient-chart-startup-order`. Existing protected chart fetch proceeds immediately but presentation waits for deferred workspace scripts before deciding unified vs legacy UI. Existing patient/clinical ownership and identity unchanged. Same controlled synthetic slow-module/early-chart scenario reproduced legacy UI before and unified UI after; targeted failing patient flow and regression passed. Connected regression suite and independent exact-head R1 review pending. Historical CI failure causation remains unproven. Production remains `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`; authenticated summary-review verification still open, aggregate-only.

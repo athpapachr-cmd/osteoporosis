@@ -1,3 +1,15 @@
+## Patient chart startup and call summary review · 30 Dec 2026 · LIVE / VERIFIED
+
+PR #395 `80d490f`, Render `dep-dcqaijmk1f9s738i6900` live. Independent R1, local connected tests, all PR checks and post-merge Cockpit Home `52697682160` passed. Health 200, anonymous review 401, chart/index assets match. Signed-in real Secretary view showed 12 provisional call-summary review indicators (7 checked calls, 5 unchecked), all with call-history access and no completion checkbox. Summary review was not among unavailable sources; Email was unavailable. This verifies aggregate UI rendering, not whether the matters remain clinically pending. No clinical/request writes. Original CI failure mechanism remains unknown; controlled early-response/late-module race fixed. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`; writer released.
+
+## Patient chart startup · 30 Dec 2026 · LIVE / AUTHENTICATED CHECK PENDING
+
+PR #395 `80d490f` is live on `dep-dcqaijmk1f9s738i6900`. Independent R1, hosted CI, 12 local connected checks and post-merge Cockpit Home `52697682160` passed. The source-proven early-chart/late-module failure was reproduced and corrected; the original failure cause remains unproven. Health and anonymous access verified; two served assets match. No clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Writer `fix/patient-chart-startup-closure`; a signed-in in-app session is needed to finish aggregate-only real summary-review verification.
+
+## Patient chart startup · 30 Dec 2026 · MERGED / DEPLOY BUILDING
+
+PR #395 `80d490f` merged after independent R1 and hosted checks; Render `dep-dcqaijmk1f9s738i6900` building. Post-merge Cockpit Home `52697682160` running; prior failure causation remains unproven. Synthetic delayed-module regression passed. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Next verify live, assets and post-merge check; authenticated real-data indicator check remains open. Writer `fix/patient-chart-startup-closure`.
+
 ## Patient chart startup · 30 Dec 2026 · CORRECTION IMPLEMENTED / REVIEW PENDING
 
 Protected chart response now waits for existing deferred UI modules before deciding presentation. A controlled synthetic browser reproduction with chart response before the workspace module produced legacy before the fix and unified after; actual historical CI failure mechanism remains unproven. Targeted early-response and patient flow passed; connected regressions and independent R1 remain. Writer `fix/patient-chart-startup-order`; live rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`.
