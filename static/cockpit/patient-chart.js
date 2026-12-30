@@ -3,6 +3,12 @@
   'use strict';
   if(window.CockpitSynthetic)return;
   const $=id=>document.getElementById(id);
+  // The protected chart can return before later deferred workspace scripts load.
+  const workspaceScriptsReady=new Promise(resolve=>{
+    if(document.readyState==='complete')return resolve();
+    document.addEventListener('DOMContentLoaded',resolve,{once:true});
+    window.addEventListener('load',resolve,{once:true});
+  });
   let draftGeneration=0,journeyObserver=null,pendingBusy=false,chartPending=[],chartVisits=[],amendment=null,pendingBindings=new Map();
   let generation=0,patientId=null,contextId=null,candidate=null,source='',busy=false,chartScroll=0,chartReturnPoint=null;
   let audioRecorder=null,audioStream=null,audioChunks=[],audioTimer=null,audioAbort=null,audioBlob=null;
@@ -940,7 +946,7 @@
     $('visitWorkspaceHome').hidden=true;$('visitWorkspacePatient').hidden=false;
     for(const name of ['visitIdentityStatus','visitIdentityNote','visitBookingConfirmation','visitChoosePatient','visitDiaComposer','visitDiaPreview'])$(name).hidden=true;
     document.querySelector('.clinical-visit-actions').hidden=true;
-    try{const data=await request('/patient/'+encodeURIComponent(id)+'/chart');if(ticket!==generation)return;
+    try{const data=await request('/patient/'+encodeURIComponent(id)+'/chart');await workspaceScriptsReady;if(ticket!==generation)return;
       if(data.patient_id!==id)throw Error('Δεν επιβεβαιώθηκε ο φάκελος.');patientId=id;chartPending=data.pending;chartVisits=data.visits;chart.replaceChildren();$('visitSelectedName').textContent=data.demographics.full_name||data.demographics.name||'Κλινικός φάκελος';
       $('visitSelectedReason').textContent=data.demographics.dob?'Γέννηση: '+date(data.demographics.dob):'';
       $('visitSelectedSource').textContent=data.demographics.synthetic_scenario?'ΔΟΚΙΜΑΣΤΙΚΗ ΚΑΡΤΕΛΑ':'ΚΑΡΤΕΛΑ ΑΣΘΕΝΟΥΣ';

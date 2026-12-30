@@ -1,3 +1,7 @@
+## Patient chart startup · 30 Dec 2026 · CORRECTION IMPLEMENTED / REVIEW PENDING
+
+Protected chart response now waits for existing deferred UI modules before deciding presentation. A controlled synthetic browser reproduction with chart response before the workspace module produced legacy before the fix and unified after; actual historical CI failure mechanism remains unproven. Targeted early-response and patient flow passed; connected regressions and independent R1 remain. Writer `fix/patient-chart-startup-order`; live rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`.
+
 ## Patient chart startup · 30 Dec 2026 · INVESTIGATED / WRITER CLAIMED
 
 A controlled synthetic browser reproduction with delayed patient workspace module returned the legacy chart after the module loaded. This provides a concrete reachable cause compatible with, but not proven as the cause of, CI run 52621185577 attempt 1. User requested correction if needed. Writer `fix/patient-chart-startup-order`, base `bd4b0f3`; R1 bounded UI readiness and one exact-code independent review. Preserve data and identity owners, no patient/provider writes. Production `dep-dcq2oanf3r2c73bqkia0` is rollback; separately pursue aggregate-only authenticated verification of summary review.
