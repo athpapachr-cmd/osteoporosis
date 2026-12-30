@@ -2284,3 +2284,7 @@ PR #391 `f179c61` is live on Render `dep-dcq1uelbedkc73eth9ug`. Chart tasks and 
 ## 2026-12-29 — Call summary review indications installed
 
 PR #393 `40cf31a` / Render `dep-dcq2lslbedkc73ev0vg0` installed read-only provisional call-summary review indicators without automatic requests or status changes. Independent R2 and hosted checks passed. Real source pre-deploy aggregate probe found 13 candidate indications; authenticated post-deploy review remains unverified after SSH access closed. Health and protected anonymous access checked, assets match. Rollback: `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`.
+
+## 2026-12-30 — Patient chart startup order corrected
+
+PR #395 `80d490f` / Render `dep-dcqaijmk1f9s738i6900` corrects a reproduced UI script startup race, with exact-code R1, local and hosted tests, and post-merge Cockpit Home run `52697682160` PASS. The historical CI failure cause is not independently established. Health and protected anonymous access checked, two deployed assets match; no clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Authenticated call-summary review verification remains pending.

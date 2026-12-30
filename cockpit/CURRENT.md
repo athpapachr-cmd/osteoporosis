@@ -1,3 +1,7 @@
+## Patient chart startup · 30 Dec 2026 · LIVE / AUTHENTICATED CHECK PENDING
+
+PR #395 `80d490f` is live on `dep-dcqaijmk1f9s738i6900`. Independent R1, hosted CI, 12 local connected checks and post-merge Cockpit Home `52697682160` passed. The source-proven early-chart/late-module failure was reproduced and corrected; the original failure cause remains unproven. Health and anonymous access verified; two served assets match. No clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Writer `fix/patient-chart-startup-closure`; a signed-in in-app session is needed to finish aggregate-only real summary-review verification.
+
 ## Patient chart startup · 30 Dec 2026 · MERGED / DEPLOY BUILDING
 
 PR #395 `80d490f` merged after independent R1 and hosted checks; Render `dep-dcqaijmk1f9s738i6900` building. Post-merge Cockpit Home `52697682160` running; prior failure causation remains unproven. Synthetic delayed-module regression passed. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Next verify live, assets and post-merge check; authenticated real-data indicator check remains open. Writer `fix/patient-chart-startup-closure`.

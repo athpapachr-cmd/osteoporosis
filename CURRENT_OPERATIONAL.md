@@ -1,3 +1,7 @@
+## Patient chart startup · 30 Dec 2026 · LIVE / AUTHENTICATED CHECK PENDING
+
+PR #395 `80d490fb41bcd6ead8e9fb74e814f6e5dde880ae` is live on Render `dep-dcqaijmk1f9s738i6900`. Independent R1, all PR checks, 12 connected local tests and post-merge Cockpit Home run `52697682160` passed. Same synthetic slow-module/early-chart scenario produced legacy UI before and unified UI after; historical failure causation remains unproven. Health 200, anonymous review endpoint 401 and both deployed assets match. No production clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Writer `fix/patient-chart-startup-closure`; next request clinician sign-in to the in-app Cockpit and verify real summary-review display using aggregate-only observations.
+
 ## Patient chart startup · 30 Dec 2026 · MERGED / DEPLOY BUILDING
 
 PR #395 merged `80d490fb41bcd6ead8e9fb74e814f6e5dde880ae` after exact-code independent R1 PASS, 12 connected local tests, controlled slow-module reproduction, and all hosted checks. Render `dep-dcqaijmk1f9s738i6900` building; main-branch Cockpit Home run `52697682160` in progress. Live rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. No production clinical writes. Writer `fix/patient-chart-startup-closure`; after live and main CI check verify health and exact assets, then seek signed-in aggregate-only verification of the call-summary indicator.
