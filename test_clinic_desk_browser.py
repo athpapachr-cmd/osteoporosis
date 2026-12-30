@@ -51,6 +51,7 @@ def exercise(browser, width, tmp_path):
     chart_assignments = []
     assignment_source = {"available": True}
     review_source = {"source":"call_summary_review","coverage":"available","items":[]}
+    review_hold = {"enabled":False,"routes":[]}
     def handle(route):
         req = route.request
         path = urlsplit(req.url).path
@@ -116,6 +117,9 @@ def exercise(browser, width, tmp_path):
         if path.endswith("/patients-v2"):
             return reply([dict(id="sample", name="Συνθετικό", tasks=assigned)])
         if path.endswith("/reception-calls/summary-review"):
+            if review_hold["enabled"]:
+                review_hold["routes"].append(route)
+                return
             return reply(review_source)
         if path.endswith("/chart-assignments"):
             if not assignment_source["available"]:
@@ -300,7 +304,7 @@ def exercise(browser, width, tmp_path):
     panel.get_by_text("Δες εκκρεμότητες").click()
     expect(panel).to_contain_text("Μαγνητική")
     expect(panel).to_contain_text("Αναμονή αποτελέσματος")
-    page.locator("dialog[open]").get_by_text("Κλείσιμο", exact=True).click()
+    page.locator("dialog[open]").get_by_role("button",name="Κλείσιμο",exact=True).click()
     expect(page.locator(".desk-queue")).to_contain_text("Ασαφής")
     uncertain = page.locator(".desk-request").filter(has_text="Ασαφής")
     expect(uncertain.locator("input[type=checkbox]")).to_be_disabled()
@@ -342,10 +346,42 @@ def exercise(browser, width, tmp_path):
     expect(indication.locator("input[type=checkbox]")).to_have_count(0)
     expect(indication.get_by_role("button",name="Ιστορικό κλήσεων")).to_be_visible()
     checked=page.locator(".ss-alert").filter(has_text="Συνθετική σημειωμένη")
-    expect(checked).to_contain_text("Σημειωμένη κλήση · πιθανή εκκρεμότητα")
-    expect(checked).to_contain_text("έχει σημειωθεί ως διεκπεραιωμένη")
-    expect(checked.locator("input[type=checkbox]")).to_have_count(0)
+    expect(checked).to_have_count(0)
     expect(page.locator(".ss-queue")).to_contain_text("Ανοιχτά · —")
+    search=page.locator('.ss-search')
+    search.fill('Δείγμα')
+    search.evaluate('(n) => n.setSelectionRange(2, 2)')
+    page.evaluate("""() => {
+      window.__reviewTrace=[];
+      window.__reviewObserver=new MutationObserver(() => window.__reviewTrace.push(
+        [...document.querySelectorAll('.ss-alert')].some(n => n.textContent.includes('Συνθετική ένδειξη'))));
+      window.__reviewObserver.observe(document.querySelector('#doctorAttentionList'),{childList:true});
+    }""")
+    review_hold['enabled']=True
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(page.locator('.summary-review-refresh')).to_be_visible()
+    expect(indication).to_be_visible()
+    expect(search).to_be_focused()
+    expect(search).to_have_value('Δείγμα')
+    assert search.evaluate('(n) => n.selectionStart')==2
+    assert review_hold['routes']
+    review_hold['enabled']=False
+    review_hold['routes'].pop(0).fulfill(json=review_source)
+    expect(page.locator('.summary-review-refresh')).to_be_hidden()
+    expect(indication).to_be_visible()
+    expect(search).to_be_focused()
+    assert all(page.evaluate('window.__reviewTrace'))
+    page.evaluate('window.__reviewObserver.disconnect()')
+    search.fill('')
+    # If the source fails, last confirmed indications are cleared and coverage is partial.
+    review_hold['enabled']=True
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(page.locator('.summary-review-refresh')).to_be_visible()
+    assert review_hold['routes']
+    review_hold['enabled']=False
+    review_hold['routes'].pop(0).fulfill(status=503)
+    expect(indication).to_have_count(0)
+    expect(page.locator('.day-source-note')).to_contain_text('Έλεγχος συνοψών')
     review_source["items"]=[dict(name=f"Συνθετική δοκιμή {i}",logged_at=DAY+"T09:00:00Z",
         excerpt="Η υπόθεση παραμένει εκκρεμής.",call_handled=False) for i in range(10)]
     page.evaluate("window.dispatchEvent(new Event('focus'))")

@@ -304,15 +304,16 @@ def test_summary_review_uses_exact_existing_sources_without_creating_requests(cl
     def request(todo,handled):
         return dict(todo_id=todo,name="Συνθετικό",phone="",logged_at="2026-12-29T10:00:00+02:00",
                     summary="Συνθετικό",types=["message"],urgent=False,booking_confirmed=False,handled=handled)
-    requests=[request("td_known-open",False),request("td_known-done",True)]
+    requests=[request("td_known-open",False),request("td_known-done",True),request("td_handled",False)]
     def upstream(req):
         seen.append((req.method,req.url.path))
         assert req.headers["X-Cockpit-Calls-Key"]=="local-test-reception-key"
         if req.url.path.endswith("/reception-calls"):
-            return httpx.Response(200,json=source_snapshot(rows,count=9))
+            return httpx.Response(200,json=source_snapshot(rows,count=sum(not row['handled'] for row in rows)))
         if req.url.path.endswith("/reception-requests"):
             return httpx.Response(200,json=dict(source="reception_requests",coverage="known_reception_requests",
-                unhandled_count=1,actionable_count=1,uncertain_count=0,requests=requests))
+                unhandled_count=sum(not row['handled'] for row in requests),
+                actionable_count=sum(not row['handled'] for row in requests),uncertain_count=0,requests=requests))
         raise AssertionError("Unexpected source call")
     monkeypatch.setattr(calls.httpx,"AsyncClient",lambda **kwargs:actual_client(transport=httpx.MockTransport(upstream),**kwargs))
     path="/clinical/reception-calls/summary-review"
@@ -321,13 +322,22 @@ def test_summary_review_uses_exact_existing_sources_without_creating_requests(cl
     assert result.status_code==200
     assert result.headers["cache-control"]=="private, no-store"
     body=result.json()
-    assert body["coverage"]=="available" and len(body["items"])==3
+    assert body["coverage"]=="available" and len(body["items"])==2
     assert all("εκκρεμ" in x["excerpt"] for x in body["items"])
     assert all(set(x)=={"name","logged_at","excerpt","call_handled"} for x in body["items"])
-    assert sum(x["call_handled"] for x in body["items"])==1
+    assert not any(x["call_handled"] for x in body["items"])
     assert "missing-1" not in result.text and long_id not in result.text
     assert [v[0] for v in seen]==["GET","GET","GET"]
     assert [v[1].rsplit('/',1)[-1] for v in seen]==["reception-requests","reception-calls","reception-requests"]
+    # Handling the call does not hide an independently open Reception request.
+    queue=client.get('/clinical/reception-calls/requests',headers={"X-Clinical-Key":"local-test-clinical-key"})
+    assert any(r['todo_id']=='td_handled' and r['handled'] is False for r in queue.json()['requests'])
+    # Reopening the same call makes its provisional indication eligible again.
+    requests.pop()
+    rows[4]["handled"]=False
+    reopened=client.get(path,headers={"X-Clinical-Key":"local-test-clinical-key"})
+    assert reopened.status_code==200 and len(reopened.json()["items"])==3
+    assert all(v[0]=="GET" for v in seen)
 
 
 def test_summary_review_fails_closed_for_ambiguous_or_changing_sources(client,monkeypatch):
