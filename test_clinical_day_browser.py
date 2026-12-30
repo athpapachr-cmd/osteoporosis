@@ -59,7 +59,7 @@ def exercise(browser, width):
         if not state["authorized"]:
             return route.fulfill(status=401)
         if path=="/clinical/reception-calls/summary-review":
-            return route.fulfill(json=dict(source="call_summary_review",coverage="available",items=[]))
+            return route.fulfill(json=dict(source="call_summary_review",coverage="available",items=state.get("reviews", [])))
         if path=="/clinical/chart-assignments":
             return route.fulfill(json=dict(source="chart_assignments",items=[]))
         if path.endswith("/calendar/visit-brief/daily"):
@@ -151,6 +151,9 @@ def exercise(browser, width):
     expect(page.locator(".ce-shield")).to_be_visible()
     page.get_by_text("Εμφάνιση οθόνης", exact=True).click()
     if width in (1268, 634, 390):
+        caller = "Άγνωστος καλών · +357 00 000000"
+        state["reviews"] = [dict(name=caller, logged_at=DAY+"T08:30:00Z",
+            excerpt="Εκκρεμεί η επικοινωνία για το αίτημα.", call_handled=False)]
         calls.extend([
             dict(calls[0], todo_id="pain", repeat=0, urgent=True, name="Δείγμα Α",
                  summary="Έντονος πόνος μετά από ένεση · ζητά άμεση επικοινωνία"),
@@ -159,6 +162,12 @@ def exercise(browser, width):
                  logged_at="2026-12-05T08:15:00Z"),
         ])
         page.reload()
+        review = root.locator(".cd-flag").filter(has_text=caller)
+        expect(review).to_be_visible()
+        review.locator(".cd-summary").click()
+        expect(dialog).to_contain_text(caller)
+        page.keyboard.press("Escape")
+        state["reviews"] = []
         pain = root.locator(".cd-flag").filter(has_text="Δείγμα Α")
         referral = root.locator(".cd-flag").filter(has_text="Δείγμα Β")
         expect(referral.locator(".cd-urgent")).to_have_count(1)
