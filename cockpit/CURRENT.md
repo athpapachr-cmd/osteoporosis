@@ -1,3 +1,19 @@
+## Secretary attention stability · 30 Dec 2026 · REVIEW FINDING CORRECTED
+
+Post-code R2 found potential keyboard focus transfer between different same-named request checkboxes after removal. Focus restoration is now limited to stable search/filter controls; a connected synthetic same-name/removal/Space regression passed along with source tests. One independent delta and affected cumulative closure review remains. No request or clinical writes. Writer `fix/secretary-attention-stability`; production remains `074b6e2`.
+
+## Secretary attention stability · 30 Dec 2026 · IMPLEMENTED / REVIEW PENDING
+
+Handled source calls are excluded only from derived summary alerts; independent open requests remain. Accessible dialog ×, explicitly labelled last-confirmed indicators during refresh, truthful failure state, fewer unchanged-source redraws and focus preservation implemented. Same synthetic focus trace: four redraws and flicker before, one redraw with focus preserved and stable indicators after. Protected source and connected browser regressions passed, including unavailable source and 1440/634/390 layouts. Independent pre-code R2 PASS; exact-code R2 and hosted CI pending. Writer `fix/secretary-attention-stability`; rollback `074b6e2` / `dep-dcqale4s728c73a2a5fg`.
+
+## Secretary attention stability · 30 Dec 2026 · DESIGN R2 PASS
+
+Independent pre-code R2 PASS on `6863984`. Keep prior confirmed indicators only while explicitly labelling in-progress refresh; failure clears them and reports partial, logout cancels and clears. Exclude only source-confirmed handled calls from derived indicators, keep independent open requests; preserve focus and add top-right accessible ×. Next implement, test, exact-code review. Writer `fix/secretary-attention-stability`.
+
+## Secretary attention stability · 30 Dec 2026 · DESIGN / WRITER CLAIMED
+
+Clinician reported completed calls resurfacing, a missing popup ×, and repeated refreshes. Existing review projection includes source-confirmed handled calls; change only derived summary indicators so those calls do not resurface, while retaining independent real open requests and partial-source truth. Add accessible top-right ×. Controlled synthetic focus refresh reproduced four root redraws, search focus loss and indicators disappearing then reappearing, with no full page navigation; fix the proven UI behavior without stopping actual data refresh. R2 independent design/code review because completion semantics affect cross-source alerts. Writer `fix/secretary-attention-stability`; live rollback `074b6e2` / `dep-dcqale4s728c73a2a5fg`.
+
 ## Patient chart startup and call summary review · 30 Dec 2026 · LIVE / VERIFIED
 
 PR #395 `80d490f`, Render `dep-dcqaijmk1f9s738i6900` live. Independent R1, local connected tests, all PR checks and post-merge Cockpit Home `52697682160` passed. Health 200, anonymous review 401, chart/index assets match. Signed-in real Secretary view showed 12 provisional call-summary review indicators (7 checked calls, 5 unchecked), all with call-history access and no completion checkbox. Summary review was not among unavailable sources; Email was unavailable. This verifies aggregate UI rendering, not whether the matters remain clinically pending. No clinical/request writes. Original CI failure mechanism remains unknown; controlled early-response/late-module race fixed. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`; writer released.

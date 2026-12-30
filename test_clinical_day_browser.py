@@ -166,6 +166,14 @@ def exercise(browser, width):
         expect(referral.locator(".cd-card-details")).to_have_text("Λεπτομέρειες ›")
         referral.locator(".cd-summary").click()
         expect(dialog).to_contain_text("Έχει ήδη κάνει θεραπείες")
+        close=dialog.get_by_role("button",name="Κλείσιμο",exact=True)
+        expect(close).to_be_visible()
+        box, close_box = dialog.bounding_box(), close.bounding_box()
+        assert close_box['x'] + close_box['width'] > box['x'] + box['width'] * .8
+        assert close_box['y'] - box['y'] < 40
+        close.click()
+        expect(dialog).not_to_be_visible()
+        referral.locator(".cd-summary").click()
         page.keyboard.press("Escape")
         referral.locator(".day-options").click()
         choice = dialog.get_by_label("Χρώμα καρτέλας")

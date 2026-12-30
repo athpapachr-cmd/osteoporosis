@@ -203,6 +203,10 @@ def _review_projection(data: dict[str, Any], before: dict, after: dict) -> dict:
             type(raw.get("handled")) is not bool):
             partial=True
             continue
+        # A handled call no longer needs a derived summary-review indication.
+        # Independently recorded open requests remain owned by Reception.
+        if raw["handled"] is True:
+            continue
         if raw.get("call_narrative_status") != "complete":
             continue
         text=raw.get("call_narrative")
