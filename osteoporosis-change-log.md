@@ -2288,3 +2288,7 @@ PR #393 `40cf31a` / Render `dep-dcq2lslbedkc73ev0vg0` installed read-only provis
 ## 2026-12-30 — Patient chart startup order corrected
 
 PR #395 `80d490f` / Render `dep-dcqaijmk1f9s738i6900` corrects a reproduced UI script startup race, with exact-code R1, local and hosted tests, and post-merge Cockpit Home run `52697682160` PASS. The historical CI failure cause is not independently established. Health and protected anonymous access checked, two deployed assets match; no clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Authenticated call-summary review verification remains pending.
+
+## 2026-12-30 — Call summary indication verified in production
+
+Signed-in Secretary UI verification returned 12 provisional review indicators (7 checked calls, 5 unchecked); each provided history access and none had a completion checkbox. Aggregate observation only; clinical status of individual matters was not assessed. Summary review was not an unavailable source; Email was unavailable. No clinical or request write. PR #395 startup fix was live; post-merge Cockpit Home run `52697682160` passed.

@@ -1,3 +1,7 @@
+## Call summary review and patient chart startup · 30 Dec 2026 · LIVE / VERIFIED
+
+PR #393 indications and PR #395 startup fix are installed. Signed-in production Secretary aggregate UI verified 12 provisional indications (7 checked, 5 unchecked), all with history access, no completion checkboxes; no clinical writes. Patient startup correction passed R1, local tests, hosted checks and post-merge Cockpit Home. Historical CI failure cause remains unproven. Rollback for the startup fix `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. [Details](cockpit/CURRENT.md).
+
 ## Call summary review · 29 Dec 2026 · LIVE / PARTIAL PRODUCTION CHECK
 
 PR #393 `40cf31a` live on `dep-dcq2lslbedkc73ev0vg0`; independent R2 and all hosted checks passed. Anonymous access and served assets verified. Pre-deploy real source aggregate comparison returned 13 provisional candidates; authenticated post-deploy verification remains open after SSH access closed. No request creation or status writes. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`. Writer released. [Details](cockpit/CURRENT.md).

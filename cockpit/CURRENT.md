@@ -1,3 +1,7 @@
+## Patient chart startup and call summary review · 30 Dec 2026 · LIVE / VERIFIED
+
+PR #395 `80d490f`, Render `dep-dcqaijmk1f9s738i6900` live. Independent R1, local connected tests, all PR checks and post-merge Cockpit Home `52697682160` passed. Health 200, anonymous review 401, chart/index assets match. Signed-in real Secretary view showed 12 provisional call-summary review indicators (7 checked calls, 5 unchecked), all with call-history access and no completion checkbox. Summary review was not among unavailable sources; Email was unavailable. This verifies aggregate UI rendering, not whether the matters remain clinically pending. No clinical/request writes. Original CI failure mechanism remains unknown; controlled early-response/late-module race fixed. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`; writer released.
+
 ## Patient chart startup · 30 Dec 2026 · LIVE / AUTHENTICATED CHECK PENDING
 
 PR #395 `80d490f` is live on `dep-dcqaijmk1f9s738i6900`. Independent R1, hosted CI, 12 local connected checks and post-merge Cockpit Home `52697682160` passed. The source-proven early-chart/late-module failure was reproduced and corrected; the original failure cause remains unproven. Health and anonymous access verified; two served assets match. No clinical writes. Rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. Writer `fix/patient-chart-startup-closure`; a signed-in in-app session is needed to finish aggregate-only real summary-review verification.
