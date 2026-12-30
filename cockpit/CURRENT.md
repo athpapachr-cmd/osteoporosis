@@ -1,6 +1,6 @@
-## Summary caller label · 30 Dec 2026 · IMPLEMENTATION TESTED
+## Summary caller label · 30 Dec 2026 · LIVE / VERIFIED
 
-The clinician approved showing the recorded phone for unnamed callers in protected review cards and details, keeping the four named indications. Local API and browser checks passed. Independent R1 review and hosted checks pending. Rollback 65a8251 / dep-dcqb4g8u01pc73e2lufg.
+PR #399 `a15e6d1` live on Render `dep-dcqbjo3ncjis7393t9fg`. R1 PASS on `43cec81`, 18 local and 11 hosted checks passed, post-merge Cockpit Home `52707601494` PASS. Health 200, anonymous review 401. Signed-in Secretary showed six review cards, including all four requested named labels and one unnamed caller with the matching recorded number. Read-only verification. Rollback `65a8251` / `dep-dcqb4g8u01pc73e2lufg`. Writer released.
 
 ## Secretary attention stability · 30 Dec 2026 · LIVE / VERIFIED
 
