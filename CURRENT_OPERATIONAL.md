@@ -1,3 +1,11 @@
+## Patient chart startup · 30 Dec 2026 · CORRECTION IMPLEMENTED / REVIEW PENDING
+
+Writer `fix/patient-chart-startup-order`. Existing protected chart fetch proceeds immediately but presentation waits for deferred workspace scripts before deciding unified vs legacy UI. Existing patient/clinical ownership and identity unchanged. Same controlled synthetic slow-module/early-chart scenario reproduced legacy UI before and unified UI after; targeted failing patient flow and regression passed. Connected regression suite and independent exact-head R1 review pending. Historical CI failure causation remains unproven. Production remains `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`; authenticated summary-review verification still open, aggregate-only.
+
+## Patient chart startup · 30 Dec 2026 · INVESTIGATED / WRITER CLAIMED
+
+Writer `fix/patient-chart-startup-order`, base `bd4b0f33e3b01f37f424c7ff40b8c158034f3227`. User requested investigation and correction if needed of failed patient-chart browser check, plus aggregate-only live verification of call summary review. A real controlled synthetic HTTP/browser reproduction shows chart can load before deferred `patients-v2.js` and render the legacy chart after reload; this is a source-proven reachable defect but its causation of the historical CI failure is not established by that log. Scope: synchronize existing chart startup with existing module readiness, preserve all patient data and chart owners; focused browser/API regression, one independent R1 review, hosted checks, authorized production installation and protected aggregate-only smoke. Existing live `bd4b0f3` / Render `dep-dcq2oanf3r2c73bqkia0` is rollback. No patient/provider writes.
+
 ## Call summary review · 29 Dec 2026 · LIVE / PARTIAL PRODUCTION CHECK
 
 PR #393 `40cf31a`, Render `dep-dcq2lslbedkc73ev0vg0` live after R2 and hosted checks. Health 200, protected endpoint 401 without auth, served assets match. Pre-deploy real-source aggregate probe returned 13 provisional cases; authenticated production review remains unverified because two SSH attempts closed. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`; writer released. [Details](cockpit/CURRENT.md).

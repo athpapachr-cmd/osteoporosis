@@ -1,3 +1,11 @@
+## Patient chart startup · 30 Dec 2026 · CORRECTION IMPLEMENTED / REVIEW PENDING
+
+Protected chart response now waits for existing deferred UI modules before deciding presentation. A controlled synthetic browser reproduction with chart response before the workspace module produced legacy before the fix and unified after; actual historical CI failure mechanism remains unproven. Targeted early-response and patient flow passed; connected regressions and independent R1 remain. Writer `fix/patient-chart-startup-order`; live rollback `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`.
+
+## Patient chart startup · 30 Dec 2026 · INVESTIGATED / WRITER CLAIMED
+
+A controlled synthetic browser reproduction with delayed patient workspace module returned the legacy chart after the module loaded. This provides a concrete reachable cause compatible with, but not proven as the cause of, CI run 52621185577 attempt 1. User requested correction if needed. Writer `fix/patient-chart-startup-order`, base `bd4b0f3`; R1 bounded UI readiness and one exact-code independent review. Preserve data and identity owners, no patient/provider writes. Production `dep-dcq2oanf3r2c73bqkia0` is rollback; separately pursue aggregate-only authenticated verification of summary review.
+
 ## 29 Dec 2026 · Call summary review indications · LIVE / PARTIAL PRODUCTION CHECK
 
 PR #393 merged `40cf31a5a8a3961d0279a0e16304c13fce1b6de0`, Render `dep-dcq2lslbedkc73ev0vg0` live. Independent R2 PASS on `5901b86`; all hosted checks passed, including repeated browser smoke, plus 16 API, 13 connected browser/patient and shell checks locally. Health 200, anonymous review endpoint 401 and both served assets match. Before deployment, the exact candidate projection against real sources returned available coverage with 13 provisional candidates (8 checked, 5 unchecked); these are not confirmed unresolved requests. Authenticated post-deployment endpoint and signed-in UI remain unverified: two read-only SSH attempts to Cockpit closed with 255; no clinical data was returned or changed. Detection is heuristic and bounded to 200 accessible calls; Reception excludes older checked calls. Rollback `ecfdcba` / `dep-dcq21f6k1f9s7386lsmg`. Writer released; verify authenticated live view when an available session permits.

@@ -222,6 +222,76 @@ def test_chart_review(clinical, heidi_provider, monkeypatch):
     assert all(e["revision"] != amended["revision"] for e in amended["entries"])
 
 
+def test_chart_waits_for_deferred_workspace_module(clinical, heidi_provider):
+    """An early chart response must not select the legacy UI on reload."""
+    import threading
+    import time
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    from playwright.sync_api import sync_playwright, expect
+
+    c, _ = clinical
+    saved_visit(c, heidi_provider)
+    chart = c.get(ROOT + '/chart').json()
+    workspace = c.get(ROOT + '/workspace').json()
+    chart_sent, module_sent = threading.Event(), threading.Event()
+    arrived_early = []
+
+    class Handler(SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(Path(__file__).parent), **kwargs)
+
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path == '/static/cockpit/patients-v2.js':
+                # The module response is held until the chart has arrived.
+                if not chart_sent.wait(5):
+                    raise AssertionError('Chart request did not reach the server')
+                time.sleep(0.5)
+                module_sent.set()
+                return super().do_GET()
+            if path.startswith('/clinical/'):
+                if path == ROOT + '/chart':
+                    arrived_early.append(not module_sent.is_set())
+                    data = chart
+                elif path == ROOT + '/workspace':
+                    data = workspace
+                else:
+                    data = dict(authenticated=True, staff_role='clinician', applications=[],
+                                cases=[], items=[], appointments=[], total=0, upcoming=[])
+                payload = json.dumps(data).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                if path == ROOT + '/chart':
+                    chart_sent.set()
+                return
+            return super().do_GET()
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'))
+            try:
+                page = browser.new_page()
+                page.goto(f'http://127.0.0.1:{server.server_port}/static/cockpit/?chart={PID}')
+                expect(page.locator('.pv-ready')).to_have_count(1)
+                expect(page.locator('.pv-stop')).to_have_count(1)
+                assert arrived_early == [True]
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
 def test_patient_flow(clinical, heidi_provider, tmp_path):
     from playwright.sync_api import sync_playwright, expect
     c,engine=clinical
