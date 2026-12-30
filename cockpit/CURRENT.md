@@ -1,3 +1,7 @@
+## Secretary attention stability · 30 Dec 2026 · DESIGN R2 PASS
+
+Independent pre-code R2 PASS on `6863984`. Keep prior confirmed indicators only while explicitly labelling in-progress refresh; failure clears them and reports partial, logout cancels and clears. Exclude only source-confirmed handled calls from derived indicators, keep independent open requests; preserve focus and add top-right accessible ×. Next implement, test, exact-code review. Writer `fix/secretary-attention-stability`.
+
 ## Secretary attention stability · 30 Dec 2026 · DESIGN / WRITER CLAIMED
 
 Clinician reported completed calls resurfacing, a missing popup ×, and repeated refreshes. Existing review projection includes source-confirmed handled calls; change only derived summary indicators so those calls do not resurface, while retaining independent real open requests and partial-source truth. Add accessible top-right ×. Controlled synthetic focus refresh reproduced four root redraws, search focus loss and indicators disappearing then reappearing, with no full page navigation; fix the proven UI behavior without stopping actual data refresh. R2 independent design/code review because completion semantics affect cross-source alerts. Writer `fix/secretary-attention-stability`; live rollback `074b6e2` / `dep-dcqale4s728c73a2a5fg`.
