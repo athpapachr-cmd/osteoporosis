@@ -1,3 +1,7 @@
+## Secretary attention stability · 30 Dec 2026 · DESIGN
+
+Bounded correction of three clinician-observed problems: suppress provisional summary alerts only for calls confirmed handled by Reception; keep independent open requests and uncertain-source reporting; show an accessible × at the top-right of attention detail dialogs; keep confirmed summary indications visible during refresh, accurately mark pending/error state, avoid redundant redraws and preserve focus. Maintain source refresh, call/request status owners, existing functions, no writes or automatic requests. Synthetic focus refresh reproduced four redraws, lost search focus and indicator flicker without page navigation. Independent R2 review before and after the code; current live `074b6e2` / `dep-dcqale4s728c73a2a5fg` is rollback.
+
 ## Call summary review and patient chart startup · 30 Dec 2026 · LIVE / VERIFIED
 
 PR #393 indications and PR #395 startup fix are installed. Signed-in production Secretary aggregate UI verified 12 provisional indications (7 checked, 5 unchecked), all with history access, no completion checkboxes; no clinical writes. Patient startup correction passed R1, local tests, hosted checks and post-merge Cockpit Home. Historical CI failure cause remains unproven. Rollback for the startup fix `bd4b0f3` / `dep-dcq2oanf3r2c73bqkia0`. [Details](cockpit/CURRENT.md).
